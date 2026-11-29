@@ -45,7 +45,7 @@ public:
         ~NfProjectsAdapter() override;
 
         void requestProjects();
-        void addProject(NfCore::NfProjectInfo info);
+        bool addProject(NfCore::NfProjectInfo info);
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
         void removeProject(uint64_t id);
 

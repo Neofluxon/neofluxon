@@ -46,12 +46,14 @@ void NfProjectsAdapter::requestProjects()
 
 }
 
-void NfProjectsAdapter::addProject(NfProjectInfo info)
+bool NfProjectsAdapter::addProject(NfProjectInfo info)
 {
         auto project = m_projectsManager->addProject(std::move(info));
-        if (project && project->id >= 0)
-                emit projectAdded(std::move(*project));
+        if (!project || project->id < 0)
+                return false;
 
+        emit projectAdded(std::move(*project));
+        return true;
 }
 
 void NfProjectsAdapter::updateProject(uint64_t id, NfProjectInfo info)

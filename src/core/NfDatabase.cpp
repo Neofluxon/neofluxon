@@ -47,6 +47,7 @@ sqliteColumnTimePoint(sqlite3_stmt* stmt, int index)
         const auto timestamp = sqlite3_column_int64(stmt, index);
         return time_point{std::chrono::seconds{timestamp}};
 }
+
 } // namespace
 
 NfDatabase::Transaction::Transaction(NfDatabase* db,
@@ -218,8 +219,8 @@ bool NfDatabase::initializeSchema()
             description      TEXT,
             path             TEXT NOT NULL UNIQUE,
             status           INTEGER NOT NULL DEFAULT 0,
-            creation_date    INTEGER NOT NULL,
-            modified_date    INTEGER NOT NULL,
+            creation_date    INTEGER NOT NULL DEFAULT (unixepoch()),
+            modified_date    INTEGER NOT NULL DEFAULT (unixepoch()),
             archived_date    INTEGER
        );
 
@@ -1339,7 +1340,51 @@ std::vector<NfProjectData> NfDatabase::getProjects() const
 
 std::optional<NfProjectData> NfDatabase::addProject(NfProjectInfo info)
 {
-        return std::nullopt;
+        const char* sql = R"(INSERT INTO projects
+                            (name, description, path)
+                            VALUES (?, ?, ?)
+                            RETURNING id, modified_date)";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare sql statemenet");
+                return std::nullopt;
+        }
+
+        int index = 1;
+        sqlite3_bind_text(stmt, index++, info.name.data(),
+                          static_cast<int>(info.name.size()),
+                          SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, index++, info.description.data(),
+                          static_cast<int>(info.description.size()),
+                          SQLITE_TRANSIENT);
+        auto path = NfFileUtils::pathToUtf8(info.path);
+        auto rc = sqlite3_bind_text(stmt, index++, path.data(),
+                                    static_cast<int>(path.size()),
+                                    SQLITE_TRANSIENT);
+
+        NfProjectData project;
+        project.id = -1;
+        if (sqlite3_step(stmt) == SQLITE_ROW) {
+                project.id = sqlite3_column_int64(stmt, 0);
+                project.updated =  std::chrono::system_clock::time_point{
+                        std::chrono::seconds{sqlite3_column_int64(stmt, 1)}
+                };
+        } else {
+                NF_LOG_ERROR("sql insert failed: "
+                             << sqlite3_errmsg(m_db));
+        }
+
+        sqlite3_finalize(stmt);
+
+        if (project.id < 0)
+                return std::nullopt;
+
+        project.name = std::move(info.name);
+        project.description = std::move(info.description);
+        project.path = std::move(info.path);
+
+        return project;
 }
 
 std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInfo info)

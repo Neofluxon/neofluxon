@@ -54,8 +54,11 @@ NeofluxonCore::NeofluxonCore()
 NeofluxonCore::~NeofluxonCore()
 {
         NF_LOG_DEBUG("called");
-        m_foregroundScheduler->cancelAll();
-        m_backgroundScheduler->cancelAll();
+        if (m_foregroundScheduler)
+                m_foregroundScheduler->cancelAll();
+        if (m_foregroundScheduler)
+                m_backgroundScheduler->cancelAll();
+
         m_foregroundThreadPool.reset();
         m_backgroundThreadPool.reset();
 }

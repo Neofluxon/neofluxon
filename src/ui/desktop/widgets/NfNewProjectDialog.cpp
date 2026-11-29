@@ -26,6 +26,7 @@
 #include "NfQtPathUtils.h"
 #include "core/NfSettings.h"
 #include "core/NeofluxonCore.h"
+#include "core/NfLogger.h"
 
 #include <QDialogButtonBox>
 #include <QDir>
@@ -63,6 +64,7 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         m_descriptionEdit = new QTextEdit(this);
         m_descriptionEdit->setPlaceholderText(tr("Enter a project description..."));
         m_descriptionEdit->setFixedHeight(75);
+        m_descriptionEdit->setTabChangesFocus(true);
 
         formLayout->addRow(tr("Project name:"), m_nameEdit);
         formLayout->addRow(tr("Description:"), m_descriptionEdit);
@@ -73,8 +75,15 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         auto* locationLabel = new QLabel(tr("Project location:"), this);
         auto* pathLayout = new QHBoxLayout;
 
+        m_parentPath = ctx.core()->settings().projectsPath;
+        auto pathText = NfQtPathUtils::fromPath(m_parentPath);
         m_pathEdit = new QLineEdit(this);
-        m_pathEdit->setReadOnly(true);
+        m_pathEdit->setText(pathText.endsWith(QDir::separator())
+                            ? pathText : pathText + QDir::separator());
+        QObject::connect(m_pathEdit,
+                         &QLineEdit::editingFinished,
+                         this,
+                         &NfNewProjectDialog::updatePath);
 
         m_browseButton = new QPushButton(tr("Browse..."), this);
 
@@ -98,8 +107,6 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         dialogButton->setText(tr("Cancel"));
         dialogButton->setIcon(QIcon());
         mainLayout->addWidget(m_buttonBox);
-
-        m_parentPath = ctx.core()->settings().projectsPath;
 
         QObject::connect(m_nameEdit,
                          &QLineEdit::textChanged,
@@ -138,7 +145,7 @@ std::filesystem::path NfNewProjectDialog::path() const
 
 void NfNewProjectDialog::updatePath()
 {
-        m_pathEdit->setText(NfQtPathUtils::fromPath(path()));
+        m_parentPath = NfQtPathUtils::toPath(m_pathEdit->text());
 }
 
 void NfNewProjectDialog::browse()
@@ -150,7 +157,8 @@ void NfNewProjectDialog::browse()
         if (directory.isEmpty())
                 return;
 
-        m_parentPath = NfQtPathUtils::toPath(directory);
+        m_pathEdit->setText(directory.endsWith(QDir::separator())
+                            ? directory : directory + QDir::separator());
 
         updatePath();
 }

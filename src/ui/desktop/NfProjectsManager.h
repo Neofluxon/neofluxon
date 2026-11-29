@@ -28,6 +28,10 @@
 
 class QWidget;
 
+namespace NfUi {
+class NfProjectsAdapter;
+}
+
 namespace NfDesktop {
 
 class NfDesktopContext;
@@ -44,8 +48,9 @@ class NfProjectsManager: public QObject
          void addNewProject();
 
  private:
-         const NfDesktopContext& m_context;
-         QWidget *m_parentWidget;
+        const NfDesktopContext& m_context;
+        NfUi::NfProjectsAdapter* m_projectsAdapter;
+        QWidget *m_parentWidget;
 };
 
 } // namespace NfDesktopContext

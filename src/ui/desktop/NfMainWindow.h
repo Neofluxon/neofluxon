@@ -53,7 +53,7 @@ private:
 
         NfDesktopContext m_context;
         QSplitter *m_splitter;
-        NfProjectsManager *m_rojectsManager;
+        NfProjectsManager *m_rojectsManager{nullptr};
 };
 
 } // namespace NfDesktop

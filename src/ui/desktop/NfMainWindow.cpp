@@ -55,7 +55,6 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
         : QMainWindow()
         , m_context{NfDesktopContext(ctx)}
         , m_splitter{new QSplitter(Qt::Horizontal)}
-        , m_rojectsManager{new NfProjectsManager(m_context, this)}
 {
         auto* uiContext = m_context.uiContext;
         setWindowTitle(QStringLiteral("%1").arg(QGuiApplication::applicationDisplayName()));
@@ -68,6 +67,7 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
         uiContext->library = new NfLibraryAdapter(uiContext->core()->libraryManager(), this);
         uiContext->metadataProvider = new NfMetadataProvider(uiContext->core(), this);
         m_context.libraryTreeModel = new NfLibraryTreeModel(m_context, this);
+        m_rojectsManager = new NfProjectsManager(m_context, this);
 
         resize(1400, 800);
         setGeometry(200, 200, 1400, 800);

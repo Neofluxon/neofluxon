@@ -23,11 +23,15 @@
 
 #include "NfProjectsManager.h"
 #include "NfUiState.h"
+#include "NfContext.h"
 #include "NfDesktopContext.h"
+#include "NfProjectsAdapter.h"
 #include "NfNewProjectDialog.h"
 #include "NfUiProjectsModeState.h"
 
 #include <QWidget>
+#include <QDialog>
+#include <QString>
 
 using namespace NfUi;
 
@@ -38,6 +42,7 @@ NfProjectsManager::NfProjectsManager(const NfDesktopContext &ctx,
         : QObject(parent)
         , m_parentWidget{parent}
         , m_context{ctx}
+        , m_projectsAdapter{m_context.uiContext->projectsAdapter}
 {
         QObject::connect(m_context.uiState()->projectsModeState(),
                          &NfUiProjectsModeState::addNewProject,
@@ -51,7 +56,15 @@ void NfProjectsManager::addNewProject()
                 return;
 
         NfNewProjectDialog dialog(*m_context.uiContext, m_parentWidget);
-        dialog.exec();
+        if (dialog.exec() == QDialog::Accepted) {
+                NfProjectInfo info {
+                        .name = dialog.name().toStdString(),
+                        .description = dialog.description().toStdString(),
+                        .path = dialog.path()
+                };
+
+                m_projectsAdapter->addProject(std::move(info));
+        }
 }
 
 } // namespace NfDesktop

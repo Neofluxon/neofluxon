@@ -51,8 +51,9 @@ struct NfContext {
                   NfUiState* state)
                 : neofluxonCore{core}
                 , uiState{state}
-                , library{nullptr},
-                  metadataProvider{nullptr} {}
+                , library{nullptr}
+                , projectsAdapter{nullptr}
+                ,  metadataProvider{nullptr} {}
 };
 
 } // namespace NfUi
