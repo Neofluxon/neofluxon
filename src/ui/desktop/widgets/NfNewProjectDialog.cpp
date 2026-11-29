@@ -71,10 +71,12 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
 
         mainLayout->addLayout(formLayout);
 
-        auto* locationLayout = new QVBoxLayout;
-        auto* locationLabel = new QLabel(tr("Project location:"), this);
+        // Project folder
+        auto* folderLayout = new QVBoxLayout;
+        auto* folderLabel = new QLabel(tr("Project folder:"), this);
+        m_pathErrorLabel = new QLabel(tr("Path already exists"), this);
+        m_pathErrorLabel->hide();
         auto* pathLayout = new QHBoxLayout;
-
         m_parentPath = ctx.core()->settings().projectsPath;
         auto pathText = NfQtPathUtils::fromPath(m_parentPath);
         m_pathEdit = new QLineEdit(this);
@@ -84,21 +86,19 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
                          &QLineEdit::editingFinished,
                          this,
                          &NfNewProjectDialog::updatePath);
-
         m_browseButton = new QPushButton(tr("Browse..."), this);
-
         pathLayout->addWidget(m_pathEdit);
         pathLayout->addWidget(m_browseButton);
+        folderLayout->addWidget(folderLabel);
+        folderLayout->addLayout(pathLayout);
+        folderLayout->addWidget(m_pathErrorLabel);
+        mainLayout->addLayout(folderLayout);
 
-        locationLayout->addWidget(locationLabel);
-        locationLayout->addLayout(pathLayout);
-
-        mainLayout->addLayout(locationLayout);
-
+        // Dialog buttons
         m_buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel |
                                            QDialogButtonBox::Ok,
                                            this);
-        auto* dialogButton = m_buttonBox->button(QDialogButtonBox::Ok);
+        m_dialogButtonOk = m_buttonBox->button(QDialogButtonBox::Ok);
         dialogButton->setText(tr("Create project"));
         dialogButton->setIcon(QIcon());
         mainLayout->addWidget(m_buttonBox);
@@ -107,11 +107,6 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         dialogButton->setText(tr("Cancel"));
         dialogButton->setIcon(QIcon());
         mainLayout->addWidget(m_buttonBox);
-
-        QObject::connect(m_nameEdit,
-                         &QLineEdit::textChanged,
-                         this,
-                         &NfNewProjectDialog::updatePath);
         QObject::connect(m_browseButton,
                          &QPushButton::clicked,
                          this,
@@ -146,6 +141,12 @@ std::filesystem::path NfNewProjectDialog::path() const
 void NfNewProjectDialog::updatePath()
 {
         m_parentPath = NfQtPathUtils::toPath(m_pathEdit->text());
+        std::error_code ec;
+        if (std::filesystem::exists(m_parentPath, ec)) {
+                m_pathErrorLabel.setText("Path aready exists");
+                m_pathErrorLabel.show();
+                m_dialogButtonOk->disable();
+        }
 }
 
 void NfNewProjectDialog::browse()

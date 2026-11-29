@@ -30,6 +30,7 @@
 #include <filesystem>
 
 class QLineEdit;
+class QLabel;
 class QTextEdit;
 class QDialogButtonBox;
 class QPushButton;
@@ -61,6 +62,7 @@ class NfNewProjectDialog: public QDialog
         QLineEdit* m_nameEdit{nullptr};
         QTextEdit* m_descriptionEdit{nullptr};
         QLineEdit* m_pathEdit{nullptr};
+        QLabel* m_pathErrorLabel{nullptr};
         QPushButton* m_browseButton{nullptr};
         QDialogButtonBox* m_buttonBox{nullptr};
         std::filesystem::path m_parentPath;
