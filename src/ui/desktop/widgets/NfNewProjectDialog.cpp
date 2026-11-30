@@ -24,9 +24,12 @@
 #include "NfNewProjectDialog.h"
 #include "NfContext.h"
 #include "NfQtPathUtils.h"
+#include "core/projects/NfProjectInfo.h"
 #include "core/NfSettings.h"
 #include "core/NeofluxonCore.h"
 #include "core/NfLogger.h"
+#include "core/NfErrorCode.h"
+#include "NfProjectsAdapter.h"
 
 #include <QDialogButtonBox>
 #include <QDir>
@@ -41,6 +44,7 @@
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QRegularExpression>
+#include <QDate>
 
 using namespace NfUi;
 using namespace NfCore;
@@ -49,6 +53,8 @@ namespace NfDesktop {
 
 NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         : QDialog(parent)
+        , m_context{ctx}
+        , m_projectsDefaultPath{m_context.core()->settings().projectsPath}
 {
         setWindowTitle(tr("New Project"));
         setModal(true);
@@ -60,6 +66,13 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         m_nameEdit = new QLineEdit(this);
         m_nameEdit->setPlaceholderText(tr("Project name"));
         m_nameEdit->setText(tr("New Project"));
+        m_nameErrorLabel = new QLabel(this);
+        m_nameErrorLabel->hide();
+        QObject::connect(m_nameEdit,
+                         &QLineEdit::textEdited,
+                         this,
+                         &NfNewProjectDialog::projectNameEdited);
+
 
         m_descriptionEdit = new QTextEdit(this);
         m_descriptionEdit->setPlaceholderText(tr("Enter a project description..."));
@@ -67,50 +80,71 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         m_descriptionEdit->setTabChangesFocus(true);
 
         formLayout->addRow(tr("Project name:"), m_nameEdit);
+        formLayout->addRow(m_nameErrorLabel);
         formLayout->addRow(tr("Description:"), m_descriptionEdit);
 
         mainLayout->addLayout(formLayout);
 
-        // Project folder
+        // Project path
         auto* folderLayout = new QVBoxLayout;
-        auto* folderLabel = new QLabel(tr("Project folder:"), this);
-        m_pathErrorLabel = new QLabel(tr("Path already exists"), this);
+        auto* folderLabel = new QLabel(tr("Project path:"), this);
+        folderLayout->addWidget(folderLabel);
+
+        m_pathErrorLabel = new QLabel(this);
         m_pathErrorLabel->hide();
+        folderLayout->addWidget(m_pathErrorLabel);
+
         auto* pathLayout = new QHBoxLayout;
-        m_parentPath = ctx.core()->settings().projectsPath;
-        auto pathText = NfQtPathUtils::fromPath(m_parentPath);
         m_pathEdit = new QLineEdit(this);
+        auto pathText = NfQtPathUtils::fromPath(m_projectsDefaultPath);
         m_pathEdit->setText(pathText.endsWith(QDir::separator())
                             ? pathText : pathText + QDir::separator());
         QObject::connect(m_pathEdit,
-                         &QLineEdit::editingFinished,
+                         &QLineEdit::textEdited,
                          this,
-                         &NfNewProjectDialog::updatePath);
+                         &NfNewProjectDialog::projectPathEdited);
         m_browseButton = new QPushButton(tr("Browse..."), this);
+        QObject::connect(m_browseButton,
+                         &QPushButton::clicked,
+                         this,
+                         &NfNewProjectDialog::browse);
         pathLayout->addWidget(m_pathEdit);
         pathLayout->addWidget(m_browseButton);
-        folderLayout->addWidget(folderLabel);
         folderLayout->addLayout(pathLayout);
         folderLayout->addWidget(m_pathErrorLabel);
         mainLayout->addLayout(folderLayout);
+
+        // Project folder name
+        auto* folderNameLabel = new QLabel(tr("Project folder name:"), this);
+        folderLayout->addWidget(folderNameLabel);
+        m_folderNameEdit = new QLineEdit(this);
+        m_folderNameEdit->setText(generateFolderName(m_nameEdit->text()));
+        QObject::connect(m_folderNameEdit,
+                         &QLineEdit::textEdited,
+                         this,
+                         &NfNewProjectDialog::folderNameEdited);
+        folderLayout->addWidget(m_folderNameEdit);
+        m_folderNameErrorLabel = new QLabel(this);
+        folderLayout->addWidget(m_folderNameErrorLabel);
+        m_folderNameErrorLabel->hide();
+
+        m_createErrorLabel = new QLabel(this);
+        folderLayout->addWidget(m_createErrorLabel);
+        m_createErrorLabel->hide();
 
         // Dialog buttons
         m_buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel |
                                            QDialogButtonBox::Ok,
                                            this);
         m_dialogButtonOk = m_buttonBox->button(QDialogButtonBox::Ok);
-        dialogButton->setText(tr("Create project"));
-        dialogButton->setIcon(QIcon());
+        m_dialogButtonOk->setText(tr("Create project"));
+        m_dialogButtonOk->setIcon(QIcon());
         mainLayout->addWidget(m_buttonBox);
 
-        dialogButton = m_buttonBox->button(QDialogButtonBox::Cancel);
+        auto dialogButton = m_buttonBox->button(QDialogButtonBox::Cancel);
         dialogButton->setText(tr("Cancel"));
         dialogButton->setIcon(QIcon());
         mainLayout->addWidget(m_buttonBox);
-        QObject::connect(m_browseButton,
-                         &QPushButton::clicked,
-                         this,
-                         &NfNewProjectDialog::browse);
         QObject::connect(m_buttonBox,
                          &QDialogButtonBox::accepted,
                          this,
@@ -120,7 +154,7 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
                          this,
                          &NfNewProjectDialog::reject);
 
-        updatePath();
+        validateInputs();
 }
 
 QString NfNewProjectDialog::name() const
@@ -135,25 +169,31 @@ QString NfNewProjectDialog::description() const
 
 std::filesystem::path NfNewProjectDialog::path() const
 {
-        return m_parentPath;
+        return NfQtPathUtils::toPath(m_pathEdit->text().trimmed())
+                / NfQtPathUtils::toPath(m_folderNameEdit->text().trimmed());
 }
 
-void NfNewProjectDialog::updatePath()
+void NfNewProjectDialog::projectNameEdited()
 {
-        m_parentPath = NfQtPathUtils::toPath(m_pathEdit->text());
-        std::error_code ec;
-        if (std::filesystem::exists(m_parentPath, ec)) {
-                m_pathErrorLabel.setText("Path aready exists");
-                m_pathErrorLabel.show();
-                m_dialogButtonOk->disable();
+        if (!m_isCustomFolderName) {
+                auto text = m_nameEdit->text().isEmpty()
+                        ? m_nameEdit->placeholderText() : m_nameEdit->text();
+                m_folderNameEdit->setText(generateFolderName(text));
         }
+
+        validateInputs();
+}
+
+void NfNewProjectDialog::projectPathEdited()
+{
+        validateInputs();
 }
 
 void NfNewProjectDialog::browse()
 {
         const auto directory = QFileDialog::getExistingDirectory(this,
                                                                  tr("Select Project Location"),
-                                                                 NfQtPathUtils::fromPath(m_parentPath));
+                                                                 NfQtPathUtils::fromPath(m_folderPath));
 
         if (directory.isEmpty())
                 return;
@@ -161,57 +201,179 @@ void NfNewProjectDialog::browse()
         m_pathEdit->setText(directory.endsWith(QDir::separator())
                             ? directory : directory + QDir::separator());
 
-        updatePath();
+        projectPathEdited();
 }
 
-void NfNewProjectDialog::accept()
+void NfNewProjectDialog::folderNameEdited()
 {
-        const auto projectName = name();
-        if (!isValidProjectName(projectName)) {
-                QMessageBox::warning(
-                                     this,
-                                     tr("Invalid Project Name"),
-                                     tr("Please enter a valid project name."));
-                m_nameEdit->setFocus();
-                return;
-        }
-
-        std::error_code ec;
-        if (std::filesystem::exists(path(), ec)) {
-                QMessageBox::warning(
-                                     this,
-                                     tr("Project Already Exists"),
-                                     tr("A directory with this project name "
-                                        "already exists at the selected location."));
-                return;
-        }
-
-        QDialog::accept();
+        m_isCustomFolderName = true;
+        validateInputs();
 }
 
-bool NfNewProjectDialog::isValidProjectName(const QString& name) const
+void NfNewProjectDialog::validateInputs()
 {
-        const QString value = name.trimmed();
-        if (value.isEmpty())
-                return false;
+        bool isOk = false;
+        m_createErrorLabel->setText("");
+        m_createErrorLabel->hide();
 
-        if (value.size() > 100)
+        QString errorText;
+        if (!validateProjectName(errorText)) {
+                m_nameErrorLabel->setText(errorText);
+                m_nameErrorLabel->show();
+                m_dialogButtonOk->setEnabled(false);
+        } else {
+                m_nameErrorLabel->setText("");
+                m_nameErrorLabel->hide();
+                m_dialogButtonOk->setEnabled(true);
+                isOk = true;
+        }
+
+        errorText.clear();
+        if (!validateParentPath(errorText)) {
+                m_pathErrorLabel->setText(errorText);
+                m_pathErrorLabel->show();
+                m_dialogButtonOk->setEnabled(false);
+                isOk = false;
+        } else {
+                isOk = isOk && true;
+                m_pathErrorLabel->setText("");
+                m_pathErrorLabel->hide();
+                m_dialogButtonOk->setEnabled(isOk);
+        }
+
+        errorText.clear();
+        if (!validateFolderName(errorText)) {
+                m_folderNameErrorLabel->setText(errorText);
+                m_folderNameErrorLabel->show();
+                m_dialogButtonOk->setEnabled(false);
+                isOk = false;
+        } else {
+                isOk = isOk && true;
+                m_folderNameErrorLabel->setText("");
+                m_folderNameErrorLabel->hide();
+                m_dialogButtonOk->setEnabled(isOk);
+        }
+}
+
+bool NfNewProjectDialog::validateProjectName(QString &errorText) const
+{
+        const QString value = m_nameEdit->text().trimmed();
+        if (value.isEmpty()) {
+                errorText = "Project name is empty";
                 return false;
+        }
+
+        if (value.size() > 100) {
+                errorText = "Project name too long, max 100 characters";
+                return false;
+        }
 
         const QRegularExpression invalidChars(R"([<>:"/\\|?*\x00-\x1F])");
-        if (value.contains(invalidChars))
+        if (value.contains(invalidChars) || value.endsWith('.')) {
+                errorText = "Poject name contains invalid characters";
                 return false;
-
-        if (value.endsWith('.'))
-                return false;
+        }
 
         const QRegularExpression reservedNames(
                    R"(^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$)",
                    QRegularExpression::CaseInsensitiveOption);
-        if (value.contains(reservedNames))
+        if (value.contains(reservedNames)) {
+                errorText = "Poject name contains invalid characters";
                 return false;
+        }
 
         return true;
+}
+
+bool NfNewProjectDialog::validateParentPath(QString &errorText) const
+{
+        auto parentPath = m_pathEdit->text().trimmed();
+        if (parentPath.isEmpty()) {
+                errorText = tr("Porject path is empty");
+                return false;
+        }
+
+        std::error_code ec;
+        if (!std::filesystem::exists(NfQtPathUtils::toPath(parentPath), ec)) {
+                errorText = tr("Porject path doesn't exist");
+                return false;
+        }
+
+        return true;
+}
+
+bool NfNewProjectDialog::validateFolderName(QString &errorText) const
+{
+        auto folderName = m_folderNameEdit->text().trimmed();
+        if (folderName.isEmpty()) {
+                errorText = tr("Porject name is empty");
+                return false;
+        }
+
+        auto projectPath = path();
+        std::error_code ec;
+        if (std::filesystem::exists(projectPath, ec)) {
+                errorText = tr("Porject folder '%1' already exists").arg(folderName);
+                return false;
+        }
+
+        return true;
+}
+
+QString NfNewProjectDialog::generateFolderName(const QString &text)
+{
+        const auto date = QDate::currentDate().toString("yyyy-MM-dd");
+        QString sufixText = text.trimmed();
+        sufixText.replace(QRegularExpression(R"([<>:"/\\|?*\x00-\x1F])"), "_");
+
+        while (sufixText.endsWith('.') || sufixText.endsWith(' '))
+                sufixText.chop(1);
+
+        return date + "-" + sufixText;
+}
+
+void NfNewProjectDialog::accept()
+{
+        m_createErrorLabel->setText("");
+        m_createErrorLabel->hide();
+
+        NfProjectInfo info {
+                .name = name().toStdString(),
+                .description = description().toStdString(),
+                .path = path()
+        };
+
+        NfErrorCode ec;
+        auto res = m_context.projectsAdapter->addProject(std::move(info), ec);
+        if (ec == NfErrorCode::NoError) {
+                QDialog::accept();
+                return;
+        }
+
+        QString errorMessage;
+
+        switch (ec) {
+        case NfErrorCode::ProjectExists:
+                errorMessage = tr("A project with the name '%1' already exists.")
+                        .arg(name());
+                break;
+
+        case NfErrorCode::CreatePathError:
+                errorMessage = tr("Can't create project directory '%1'.")
+                        .arg(m_folderNameEdit->text());
+                break;
+
+        case NfErrorCode::DbError:
+                errorMessage = tr("Database error: can't add project.");
+                break;
+
+        default:
+                errorMessage = tr("An error occurred while adding the project.");
+                break;
+        }
+
+        m_createErrorLabel->setText(errorMessage);
+        m_createErrorLabel->show();
 }
 
 } // namespace NfDesktop

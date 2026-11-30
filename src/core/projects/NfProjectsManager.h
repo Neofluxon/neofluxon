@@ -26,6 +26,7 @@
 
 #include "NfProjectInfo.h"
 #include "NfProjectData.h"
+#include "NfErrorCode.h"
 
 #include <vector>
 #include <optional>
@@ -45,11 +46,14 @@ public:
         NfProjectsManager(const NfProjectsManager&) = delete;
         NfProjectsManager& operator=(const NfProjectsManager&) = delete;
         std::vector<NfProjectData> getProjects() const;
-        std::optional<NfProjectData> addProject(NfCore::NfProjectInfo info);
-        std::optional<NfProjectData> updateProject(uint64_t id, NfCore::NfProjectInfo info);
+        std::optional<NfProjectData> addProject(NfProjectInfo info, NfErrorCode &ec);
+        std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
         bool removeProject(uint64_t id);
 
 private:
+        bool createProjectPath(const NfProjectInfo& info);
+        bool projectExists(const NfProjectInfo& info);
+
         NfDatabase *m_db;
 };
 

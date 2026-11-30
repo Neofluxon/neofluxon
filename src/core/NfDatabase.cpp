@@ -1397,6 +1397,67 @@ bool NfDatabase::removeProject(uint64_t id)
         return false;
 }
 
+std::optional<NfProjectData>
+NfDatabase::getProjectByName(const std::string& name) const
+{
+        const char* sql = R"(SELECT
+                            id,
+                            name,
+                            description,
+                            path,
+                            modified_date
+                            FROM projects
+                            WHERE name = ? LIMIT 1)";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("Can't prepare project lookup: "
+                             << sqlite3_errmsg(m_db));
+                return std::nullopt;
+        }
+
+        sqlite3_bind_text(stmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+
+        NfProjectData project;
+        const int rc = sqlite3_step(stmt);
+        if (rc == SQLITE_ROW) {
+                size_t index = 0;
+                project.id = static_cast<int64_t>(sqlite3_column_int64(stmt, index++));
+                const auto* text = reinterpret_cast<const char*>(sqlite3_column_text(stmt,
+                                                                                     index++));
+                if (text)
+                        project.name = text;
+
+                text = reinterpret_cast<const char*>(sqlite3_column_text(stmt,
+                                                                         index++));
+                if (text)
+                        project.description = text;
+
+                text = reinterpret_cast<const char*>(sqlite3_column_text(stmt,
+                                                                         index++));
+                if (text)
+                        project.path = NfFileUtils::pathFromUtf8(text);
+
+                project.status = static_cast<NfProjectStatus>(sqlite3_column_int(stmt,
+                                                                                 index++));
+                project.updated = sqliteColumnTimePoint(stmt, index++);
+                project.numberOfPhotos = sqlite3_column_int(stmt, index++);
+        } else if (rc != SQLITE_DONE) {
+                NF_LOG_ERROR("Can't retrieve project: "
+                             << sqlite3_errmsg(m_db));
+
+                sqlite3_finalize(stmt);
+                return std::nullopt;
+        }
+
+        sqlite3_finalize(stmt);
+
+        if (rc == SQLITE_DONE)
+                return std::nullopt;
+
+        return project;
+}
+
 /*std::vector<std::unique_ptr<NfRepresentationRecord>>
 NfDatabase::getRepresentations(int libraryId) const
 {

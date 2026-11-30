@@ -46,9 +46,9 @@ void NfProjectsAdapter::requestProjects()
 
 }
 
-bool NfProjectsAdapter::addProject(NfProjectInfo info)
+bool NfProjectsAdapter::addProject(NfProjectInfo info, NfErrorCode& ec)
 {
-        auto project = m_projectsManager->addProject(std::move(info));
+        auto project = m_projectsManager->addProject(std::move(info), ec);
         if (!project || project->id < 0)
                 return false;
 

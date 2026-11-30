@@ -25,6 +25,8 @@
 #include "NfDatabase.h"
 #include "NfLogger.h"
 
+#include <fstream>
+
 namespace NfCore {
 
 NfProjectsManager::NfProjectsManager(NfDatabase *db)
@@ -39,16 +41,32 @@ std::vector<NfProjectData> NfProjectsManager::getProjects() const
         return m_db->getProjects();
 }
 
-std::optional<NfProjectData> NfProjectsManager::addProject(NfCore::NfProjectInfo info)
+std::optional<NfProjectData> NfProjectsManager::addProject(NfProjectInfo info,
+                                                           NfErrorCode &ec)
 {
+        if (projectExists(info)) {
+                ec = NfErrorCode::ProjectExists;
+                return std::nullopt;
+        }
+
+        if (!createProjectPath(info)) {
+                NF_LOG_ERROR("can't create project path: "
+                             << info.path);
+                ec = NfErrorCode::CreatePathError;
+                return std::nullopt;
+        }
+
         NfDatabase::Transaction tx(m_db);
         auto project = m_db->addProject(std::move(info));
         if (!project || project->id < 0) {
                 NF_LOG_ERROR("can't add project: " << info.name);
+                ec = NfErrorCode::DbError;
                 return std::nullopt;
         }
 
         tx.commit();
+
+        ec = NfErrorCode::NoError;
 
         return project;
 }
@@ -58,7 +76,8 @@ std::optional<NfProjectData> NfProjectsManager::updateProject(uint64_t id, NfCor
         NfDatabase::Transaction tx(m_db);
         auto project = m_db->updateProject(id, std::move(info));
         if (!project || project->id < 0) {
-                NF_LOG_ERROR("can't update project [id = " << id << "]: " << info.name);
+                NF_LOG_ERROR("can't update project [id = " << id << "]: "
+                             << info.name);
                 return std::nullopt;
         }
 
@@ -70,6 +89,42 @@ std::optional<NfProjectData> NfProjectsManager::updateProject(uint64_t id, NfCor
 bool NfProjectsManager::removeProject(uint64_t id)
 {
         return m_db->removeProject(id);
+}
+
+bool NfProjectsManager::createProjectPath(const NfProjectInfo& info)
+{
+        std::error_code ec;
+
+        std::filesystem::create_directories(info.path, ec);
+        if (ec) {
+                NF_LOG_ERROR("Can't create project directory " << info.path
+                             << ": " << ec.message());
+                return false;
+        }
+
+        const auto markerPath = info.path
+                / ("." + std::string(NEOFLUXON_APP_NAME) + "-project");
+        std::ofstream marker(markerPath);
+        if (!marker) {
+                NF_LOG_ERROR("Can't create project marker file "
+                             << markerPath);
+                std::filesystem::remove_all(info.path, ec);
+                if (ec) {
+                        NF_LOG_ERROR("Can't remove incomplete project directory "
+                                     << info.path << ": " << ec.message());
+                }
+
+                return false;
+        }
+
+        return true;
+}
+
+bool NfProjectsManager::projectExists(const NfProjectInfo& info)
+{
+        using Mode = NfDatabase::Transaction::Mode;
+        NfDatabase::Transaction tx(m_db, Mode::LockOnly);
+        return m_db->getProjectByName(info.name) != std::nullopt;
 }
 
 } // namespace NfCore

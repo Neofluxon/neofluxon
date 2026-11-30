@@ -17,6 +17,7 @@ endif()
 
 set(CORE_HEADERS
         NfLimits.h
+        NfErrorCode.h
         utils/NfFileUtils.h
         utils/NfStringUtils.h
         utils/NfTimeUtils.h

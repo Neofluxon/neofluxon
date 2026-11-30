@@ -54,18 +54,42 @@ class NfNewProjectDialog: public QDialog
         std::filesystem::path path() const;
 
  private:
+        void projectNameEdited();
+        void projectPathEdited();
         void browse();
-        void updatePath();
+        void folderNameEdited();
+        void validateInputs();
+        bool validateProjectName(QString &errorText) const;
+        bool validateParentPath(QString &errorText) const;
+        bool validateFolderName(QString &errorText) const;
+        QString generateFolderName(const QString &text);
+        void validateProjectPath(bool ignoreIfExists = false);
         void accept() override;
-        bool isValidProjectName(const QString& name) const;
 
+        const NfUi::NfContext& m_context;
+
+        // Project name
         QLineEdit* m_nameEdit{nullptr};
+        QLabel* m_nameErrorLabel{nullptr};
+
+        // Project description
         QTextEdit* m_descriptionEdit{nullptr};
+        // Project path
         QLineEdit* m_pathEdit{nullptr};
         QLabel* m_pathErrorLabel{nullptr};
         QPushButton* m_browseButton{nullptr};
+        // Folder name
+        QLineEdit* m_folderNameEdit{nullptr};
+        QLabel* m_folderNameErrorLabel{nullptr};
+        bool m_isCustomFolderName{false};
+
+        QLabel *m_createErrorLabel{nullptr};
+
         QDialogButtonBox* m_buttonBox{nullptr};
-        std::filesystem::path m_parentPath;
+        QPushButton* m_dialogButtonOk{nullptr};
+
+        std::filesystem::path m_projectsDefaultPath;
+        std::filesystem::path m_folderPath;
 };
 
 } // namespace NfDesktop

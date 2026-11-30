@@ -27,6 +27,7 @@
 #include "core/projects/NfProjectInfo.h"
 #include "core/projects/NfProjectData.h"
 #include "core/projects/NfProjectsManager.h"
+#include "core/NfErrorCode.h"
 
 #include <QObject>
 
@@ -45,7 +46,7 @@ public:
         ~NfProjectsAdapter() override;
 
         void requestProjects();
-        bool addProject(NfCore::NfProjectInfo info);
+        bool addProject(NfCore::NfProjectInfo info, NfCore::NfErrorCode &ec);
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
         void removeProject(uint64_t id);
 

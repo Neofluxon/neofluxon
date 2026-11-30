@@ -32,6 +32,8 @@
 #include <QWidget>
 #include <QDialog>
 #include <QString>
+#include <QCoreApplication>
+#include <QMessageBox>
 
 using namespace NfUi;
 
@@ -55,16 +57,9 @@ void NfProjectsManager::addNewProject()
         if (!m_parentWidget)
                 return;
 
-        NfNewProjectDialog dialog(*m_context.uiContext, m_parentWidget);
-        if (dialog.exec() == QDialog::Accepted) {
-                NfProjectInfo info {
-                        .name = dialog.name().toStdString(),
-                        .description = dialog.description().toStdString(),
-                        .path = dialog.path()
-                };
-
-                m_projectsAdapter->addProject(std::move(info));
-        }
+        if (NfNewProjectDialog(*m_context.uiContext, m_parentWidget).exec()
+            != QDialog::Accepted)
+                return;
 }
 
 } // namespace NfDesktop
