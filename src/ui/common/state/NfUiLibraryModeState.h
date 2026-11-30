@@ -28,6 +28,8 @@
 
 #include <QObject>
 
+#include <cstdint>
+
 namespace NfUi {
 
 class NfUiBrowserState;
@@ -49,7 +51,7 @@ signals:
         void queryChanged(const NfCore::NfLibraryQuery& query);
 
 private:
-        int64_t m_currentLibrary{0};
+        int64_t m_currentLibrary{1};
         NfCore::NfLibraryQuery m_query;
         NfUiBrowserState *m_browserState;
 };

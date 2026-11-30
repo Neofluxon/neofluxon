@@ -26,6 +26,8 @@
 
 #include <QObject>
 
+#include <cstdint>
+
 namespace NfUi {
 
 class NfUiProjectsModeState : public QObject
@@ -34,9 +36,15 @@ class NfUiProjectsModeState : public QObject
 
 public:
         explicit NfUiProjectsModeState(QObject* parent = nullptr);
+        void setCurrentProject(int64_t projectId);
+        int64_t currentProject() const;
 
 signals:
         void addNewProject();
+        void currentProjectChanged(int64_t projectId);
+
+private:
+        int64_t m_currentProject{1};
 };
 
 } // namespace NfUi

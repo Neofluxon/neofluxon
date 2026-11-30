@@ -30,4 +30,15 @@ NfUiProjectsModeState::NfUiProjectsModeState(QObject* parent)
 {
 }
 
+void NfUiProjectsModeState::setCurrentProject(int64_t projectId)
+{
+        m_currentProject = projectId;
+        emit currentProjectChanged(m_currentProject);
+}
+
+int64_t NfUiProjectsModeState::currentProject() const
+{
+        return m_currentProject;
+}
+
 } // namespace NfUi

@@ -34,14 +34,24 @@ NfProjectsManager::NfProjectsManager(NfDatabase *db)
 {
 }
 
-std::vector<NfProjectData> NfProjectsManager::getProjects() const
+std::optional<NfProjectData>
+NfProjectsManager::getProject(int64_t id) const
+{
+        using Mode = NfDatabase::Transaction::Mode;
+        NfDatabase::Transaction tx(m_db, Mode::LockOnly);
+        return m_db->getProjectById(id);
+}
+
+std::vector<NfProjectData>
+NfProjectsManager::getProjects() const
 {
         using Mode = NfDatabase::Transaction::Mode;
         NfDatabase::Transaction tx(m_db, Mode::LockOnly);
         return m_db->getProjects();
 }
 
-std::optional<NfProjectData> NfProjectsManager::addProject(NfProjectInfo info,
+std::optional<NfProjectData>
+NfProjectsManager::addProject(NfProjectInfo info,
                                                            NfErrorCode &ec)
 {
         if (projectExists(info)) {

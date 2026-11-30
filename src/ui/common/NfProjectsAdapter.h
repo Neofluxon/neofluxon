@@ -33,6 +33,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <optional>
 
 namespace NfUi {
 
@@ -46,9 +47,10 @@ public:
         ~NfProjectsAdapter() override;
 
         void requestProjects();
-        bool addProject(NfCore::NfProjectInfo info, NfCore::NfErrorCode &ec);
+        int64_t addProject(NfCore::NfProjectInfo info, NfCore::NfErrorCode &ec);
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
         void removeProject(uint64_t id);
+        std::optional<NfCore::NfProjectData> getProject(uint64_t id) const;
 
 signals:
         void projectsListUpdated(std::vector<NfCore::NfProjectData> projects);

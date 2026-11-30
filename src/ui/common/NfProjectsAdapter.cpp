@@ -46,14 +46,14 @@ void NfProjectsAdapter::requestProjects()
 
 }
 
-bool NfProjectsAdapter::addProject(NfProjectInfo info, NfErrorCode& ec)
+int64_t NfProjectsAdapter::addProject(NfProjectInfo info, NfErrorCode& ec)
 {
         auto project = m_projectsManager->addProject(std::move(info), ec);
         if (!project || project->id < 0)
-                return false;
+                return project->id;
 
         emit projectAdded(std::move(*project));
-        return true;
+        return project->id;
 }
 
 void NfProjectsAdapter::updateProject(uint64_t id, NfProjectInfo info)
@@ -69,6 +69,11 @@ void NfProjectsAdapter::removeProject(uint64_t id)
         if (m_projectsManager->removeProject(id))
                 emit projectRemoved(id);
 
+}
+
+std::optional<NfCore::NfProjectData> NfProjectsAdapter::getProject(uint64_t id) const
+{
+        return m_projectsManager->getProject(id);
 }
 
 } // namespace NfUi

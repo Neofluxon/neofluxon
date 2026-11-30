@@ -30,6 +30,8 @@
 #include "core/NfLogger.h"
 #include "core/NfErrorCode.h"
 #include "NfProjectsAdapter.h"
+#include "NfUiState.h"
+#include "NfUiProjectsModeState.h"
 
 #include <QDialogButtonBox>
 #include <QDir>
@@ -344,8 +346,9 @@ void NfNewProjectDialog::accept()
         };
 
         NfErrorCode ec;
-        auto res = m_context.projectsAdapter->addProject(std::move(info), ec);
-        if (ec == NfErrorCode::NoError) {
+        auto id = m_context.projectsAdapter->addProject(std::move(info), ec);
+        if (id > 0 && ec == NfErrorCode::NoError) {
+                m_context.uiState->projectsModeState()->setCurrentProject(id);
                 QDialog::accept();
                 return;
         }

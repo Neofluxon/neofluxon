@@ -29,6 +29,7 @@
 namespace NfUi {
 class NfUiState;
 class NfLibraryAdapter;
+class NfProjectsAdapter;
 }
 
 namespace NfDesktop {
@@ -45,6 +46,7 @@ struct NfDesktopContext
 public:
         NfUi::NfUiState* uiState() const { return uiContext->uiState; }
         NfUi::NfLibraryAdapter* library() const { return uiContext->library; }
+        NfUi::NfProjectsAdapter* projects() const { return uiContext->projectsAdapter; }
 
         NfUi::NfContext* uiContext;
         NfLibraryTreeModel* libraryTreeModel;

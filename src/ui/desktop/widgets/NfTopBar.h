@@ -57,10 +57,13 @@ protected slots:
 private:
         void showBrowserViewModeBar(NfUi::NfUiBrowserState* state);
         void updateLibraryName(uint64_t libraryId);
+        void updateProjectName(uint64_t projectId);
 
         const NfDesktopContext& m_context;
         NfBrowserViewModeBar *m_browserViewModeBar{nullptr};
         QLabel* m_libraryName{nullptr};
+        QLabel* m_currentProjectIcon{nullptr};
+        QLabel* m_projectName{nullptr};
 };
 
 } // namespace NfDesktop

@@ -125,6 +125,7 @@ public:
                              int rating);
 
         // Projects related methods
+        std::optional<NfProjectData> getProjectById(int64_t id) const;
         std::vector<NfProjectData> getProjects() const;
         std::optional<NfProjectData> addProject(NfProjectInfo info);
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);

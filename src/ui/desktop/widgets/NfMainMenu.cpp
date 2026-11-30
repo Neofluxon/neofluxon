@@ -48,7 +48,7 @@ NfMainMenu::NfMainMenu(QWidget* parent)
         menuLayout->setSpacing(2);
 
         m_projectsButton = new QPushButton(tr("Projects"), this);
-        m_projectsButton->setIcon(QIcon(":/icons/nav-projects.svg"));
+        m_projectsButton->setIcon(QIcon(":/icons/project.svg"));
         m_projectsButton->setIconSize(QSize(16, 16));
         m_projectsButton->setCheckable(true);
         m_projectsButton->setAutoExclusive(true);

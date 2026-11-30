@@ -27,10 +27,13 @@
 #include "NfBrowserViewModeBar.h"
 #include "NfSettingsDialog.h"
 #include "NfLibraryAdapter.h"
+#include "NfProjectsAdapter.h"
 #include "core/library/NfLibrary.h"
+#include "core/projects/NfProjectData.h"
 #include "NfUiProjectsModeState.h"
 #include "NfUiFolderModeState.h"
 #include "NfUiLibraryModeState.h"
+#include "NfUiProjectsModeState.h"
 #include "NfUiBrowserState.h"
 #include "NfSeparator.h"
 
@@ -97,6 +100,24 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
                          m_context.uiState()->projectsModeState(),
                          &NfUiProjectsModeState::addNewProject);
 
+        // Current project
+        topBarLayout->addSpacing(4);
+        m_currentProjectIcon = new QLabel(this);
+        m_currentProjectIcon->setObjectName("CurrentProjectIcon");
+        m_currentProjectIcon->setPixmap(QIcon(":/icons/project.svg").pixmap(16, 16));
+        m_currentProjectIcon->setAlignment(Qt::AlignCenter);
+        topBarLayout->addWidget(m_currentProjectIcon, 0, Qt::AlignLeft);
+
+        m_projectName = new QLabel(this);
+        m_projectName->setObjectName("CurrentLibraryName");
+        topBarLayout->addWidget(m_projectName, 0, Qt::AlignLeft);
+
+        topBarLayout->addSpacing(4);
+        separator = new NfSeparator(this, NfSeparator::Orientation::Vertical);
+        separator->setObjectName("TopBarSeparator");
+        separator->setFixedHeight(26);
+        topBarLayout->addWidget(separator);
+
         topBarLayout->addStretch(1);
 
         // Settings
@@ -135,6 +156,12 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
                          this,
                          &NfTopBar::updateLibraryName);
         updateLibraryName(libraryState->currentLibrary());
+        auto projectState = m_context.uiState()->projectsModeState();
+        QObject::connect(projectState,
+                         &NfUiProjectsModeState::currentProjectChanged,
+                         this,
+                         &NfTopBar::updateProjectName);
+        updateProjectName(projectState->currentProject());
 
         onModeChanged(m_context.uiState()->mode());
 }
@@ -186,6 +213,19 @@ void NfTopBar::updateLibraryName(uint64_t libraryId)
         m_libraryName->setText(library
                                ? QString::fromStdString(library->name())
                                : QString{});
+}
+
+void NfTopBar::updateProjectName(uint64_t projectId)
+{
+        const auto project = m_context.projects()->getProject(projectId);
+        if (!project) {
+                m_currentProjectIcon->hide();
+                m_projectName->setText({});
+                m_projectName->hide();
+                return;
+        }
+
+        m_projectName->setText(QString::fromStdString(project->name));
 }
 
 } // namespace NfDesktop

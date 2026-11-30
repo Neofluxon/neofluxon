@@ -45,6 +45,7 @@ public:
         explicit NfProjectsManager(NfDatabase *db);
         NfProjectsManager(const NfProjectsManager&) = delete;
         NfProjectsManager& operator=(const NfProjectsManager&) = delete;
+        std::optional<NfProjectData> getProject(int64_t id) const;
         std::vector<NfProjectData> getProjects() const;
         std::optional<NfProjectData> addProject(NfProjectInfo info, NfErrorCode &ec);
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);

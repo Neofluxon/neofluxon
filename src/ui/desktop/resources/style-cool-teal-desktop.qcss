@@ -513,7 +513,9 @@ QLabel#TaskPopupCount {
 }
 
 #NfTopBar QLabel#CurrentLibraryIcon,
-#NfTopBar QLabel#CurrentLibraryName {
+#NfTopBar QLabel#CurrentLibraryName,
+#NfTopBar QLabel#CurrentProjectIcon,
+#NfTopBar QLabel#CurrentProjectName {
     background-color: transparent;
     color: #c5c7d3;
     font-size: 13px;
