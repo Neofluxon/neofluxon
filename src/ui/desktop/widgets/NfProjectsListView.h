@@ -27,6 +27,10 @@
 #include <QListView>
 #include <cstdint>
 
+namespace NfUi {
+class NfUiProjectsModeState;
+}
+
 namespace NfDesktop {
 
 class NfDesktopContext;
@@ -41,13 +45,13 @@ public:
         };
 
         explicit NfProjectsListView(const NfDesktopContext &ctx,
-                                    NfProjectsModel* m_model,
+                                    NfProjectsModel* projectModel,
                                     QWidget* parent = nullptr);
         ~NfProjectsListView() override = default;
 
 private:
         const NfDesktopContext& m_context;
-        NfProjectsModel* m_model;
+        NfUi::NfUiProjectsModeState* m_state;
 };
 
 } // namespace NfDesktop

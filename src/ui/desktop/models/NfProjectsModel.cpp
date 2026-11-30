@@ -76,6 +76,8 @@ QVariant NfProjectsModel::data(const QModelIndex& index, int role) const
         const auto& project = m_projects[static_cast<std::size_t>(index.row())];
 
         switch (role) {
+        case ProjectIdRole:
+                return QVariant::fromValue(project.id);
         case Qt::DecorationRole:
                 return QPixmap(":/placeholder_thumbnail.svg");
         case Qt::DisplayRole:

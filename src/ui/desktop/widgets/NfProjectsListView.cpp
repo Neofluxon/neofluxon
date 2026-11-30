@@ -22,24 +22,28 @@
  */
 
 #include "NfProjectsListView.h"
+#include "NfContext.h"
 #include "NfDesktopContext.h"
+#include "NfUiState.h"
+#include "NfUiProjectsModeState.h"
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
 
 namespace NfDesktop {
 
 NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
-                                       NfProjectsModel* model,
+                                       NfProjectsModel* projectModel,
                                        QWidget* parent)
         : QListView(parent)
         , m_context{ctx}
+        , m_state{m_context.uiState()->projectsModeState()}
 {
         setAttribute(Qt::WA_StyledBackground, true);
 
         auto delegate = new NfProjectCardDelegate(this);
         setItemDelegate(delegate);
 
-        setModel(model);
+        setModel(projectModel);
 
         setViewMode(QListView::IconMode);
         setFlow(QListView::LeftToRight);
@@ -52,6 +56,19 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
         setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
         setIconSize({250, 250});
         setGridSize({250, 250});
+        setSelectionMode(QAbstractItemView::SingleSelection);
+
+        QObject::connect(selectionModel(),
+                         &QItemSelectionModel::currentChanged,
+                         this,
+                         [this](const QModelIndex& current, const QModelIndex&) {
+                                 if (!current.isValid())
+                                         return;
+                                 auto data = model()->data(current,
+                                                           NfProjectsModel::ProjectIdRole);
+                                 m_state->setCurrentProject(data.toLongLong());
+                         });
+
 }
 
 } // namespace NfDesktop
