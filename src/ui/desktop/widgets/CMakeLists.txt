@@ -44,6 +44,7 @@ set(WIDGETS_HEADERS
     NfProjectsListView.h
     NfProjectsView.h
     NfProjectCardDelegate.h
+    NfProjectView.h
 )
 
 set(WIDGETS_UTILS
@@ -97,6 +98,7 @@ set(WIDGETS_SOURCES
     NfProjectsListView.cpp
     NfProjectsView.cpp
     NfProjectCardDelegate.cpp
+    NfProjectView.cpp
 )
 
 add_library(NfDesktopWidgets STATIC

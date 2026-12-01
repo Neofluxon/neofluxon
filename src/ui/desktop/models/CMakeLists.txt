@@ -9,6 +9,7 @@ set(MODEL_HEADERS
     NfMetadataFilterProxy.h
     NfPhotoMetadataModel.h
     NfProjectsModel.h
+    NfProjectModel.h
 )
 
 set(MODEL_SOURCES
@@ -21,6 +22,7 @@ set(MODEL_SOURCES
     NfMetadataFilterProxy.cpp
     NfPhotoMetadataModel.cpp
     NfProjectsModel.cpp
+    NfProjectModel.cpp
 )
 
 add_library(NfDesktopModels STATIC

@@ -71,4 +71,40 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
 
 }
 
+void NfProjectsListView::mouseDoubleClickEvent(QMouseEvent* event) override
+{
+        auto index = indexAt(event->pos());
+        if (index.isValid())
+                emit projectActivated(index);
+
+        QListView::mouseDoubleClickEvent(event);
+}
+
+void NfProjectsListView::keyPressEvent(QKeyEvent *event) override
+{
+        QListView::keyPressEvent(event);
+
+        switch (event->key()) {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+                processEnterKey(event);
+                break;
+        default:
+                break;
+        }
+}
+
+void NfProjectsListView::processEnterKey(QKeyEvent* event)
+{
+        if (event->modifiers() != Qt::NoModifier)
+                return;
+
+        const auto index = currentIndex();
+        if (!index.isValid())
+                return;
+
+        emit projectActivated(index);
+        event->accept();
+}
+
 } // namespace NfDesktop

@@ -22,6 +22,7 @@
  */
 
 #include "NfUiState.h"
+#include "NfUiProjectModeState.h"
 #include "NfUiProjectsModeState.h"
 #include "NfUiFolderModeState.h"
 #include "NfUiLibraryModeState.h"
@@ -245,6 +246,7 @@ void restoreLibraryQuery(QSettings& settings,
 NfUiState::NfUiState(QObject* parent)
         : QObject(parent)
         , m_uiMode{NfUiMode::Projects}
+          m_projectModeState{new NfUiProjectModeState(this)}
         , m_projectsModeState{new NfUiProjectsModeState(this)}
         , m_folderModeState{new NfUiFolderModeState(this)}
         , m_libraryModeState{new NfUiLibraryModeState(this)}
@@ -348,11 +350,16 @@ NfUiBrowserState* NfUiState::browserState() const
                 return folderModeState()->browser();
         case NfUi::NfUiMode::Library:
                 return libraryModeState()->browser();
-        case NfUi::NfUiMode::Projects:
+        case NfUi::NfUiMode::Project:
+                return projectModeState()->browser();
         default:
-                Q_ASSERT(false);
                 return nullptr;
         }
+}
+
+NfUiProjectModeState* NfUiState::projectModeState() const
+{
+        return m_projectModeState;
 }
 
 NfUiProjectsModeState* NfUiState::projectsModeState() const

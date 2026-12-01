@@ -80,7 +80,10 @@ set(CORE_HEADERS
         library/NfLibraryTreeTask.h
         projects/NfProjectInfo.h
         projects/NfProjectData.h
-        projects/NfProjectsManager.h)
+        projects/NfProjectsManager.h
+        projects/NfProjectQuery.h
+        projects/NfProjectPhotoSuorce.h
+ )
 
 set(CORE_SOURCES
         utils/NfTimeUtils.cpp
@@ -133,7 +136,8 @@ set(CORE_SOURCES
         library/NfLibraryTreeNode.cpp
         library/NfLibraryTreeTask.cpp
         projects/NfProjectsManager.cpp
-        )
+        projects/NfProjectPhotoSuorce.cpp
+)
 
 add_library(NfCore STATIC
     ${CORE_SOURCES}

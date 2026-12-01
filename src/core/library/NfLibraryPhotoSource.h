@@ -1,5 +1,5 @@
 /**
- * File name: NfPhotoSource.h
+ * File name: NfLibraryPhotoSource.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor

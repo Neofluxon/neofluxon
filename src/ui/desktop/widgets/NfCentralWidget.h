@@ -43,6 +43,7 @@ class NfCentralWidget : public QWidget
                                  QWidget* parent = nullptr);
 
  protected slots:
+        void showProjectView();
         void showProjectsView();
         void showFolderView();
         void showLibraryView();

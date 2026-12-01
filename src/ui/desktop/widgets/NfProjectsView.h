@@ -29,7 +29,7 @@
 class QVBoxLayout;
 
 namespace NfUi {
-class NfUiProjectsModeState;
+class NfUiState;
 }
 
 namespace NfDesktop {
@@ -47,7 +47,7 @@ class NfProjectsView : public QWidget
                                 QWidget* parent = nullptr);
 
 private:
-        NfUi::NfUiProjectsModeState *m_state;
+        NfUi::NfUiState *m_state;
         NfProjectsModel* m_model;
         QVBoxLayout* m_mainLayout;
         NfProjectsListView* m_projectsListView;

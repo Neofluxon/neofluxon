@@ -1,5 +1,5 @@
 /**
- * File name: NfUiLibraryModeState.h
+ * File name: NfUiLibraryModeState.cpp
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor

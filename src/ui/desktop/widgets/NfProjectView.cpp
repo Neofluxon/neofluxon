@@ -1,0 +1,65 @@
+/**
+ * File name: NfProjectView.cpp
+ * Project: Neofluxon (a photography workflow software)
+ *
+ * Copyright (C) 2026 Iurie Nistor
+ *
+ * This file is part of Neofluxon.
+ *
+ * Neofluxon is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ */
+
+#include "NfProjectView.h"
+#include "NfDesktopContext.h"
+#include "NfUiState.h"
+#include "NfUiProjectModeState.h"
+#include "NfProjectModel.h"
+#include "NfBrowserModel.h"
+#include "NfBrowserView.h"
+#include "NfBrowserTopBar.h"
+#include "core/NfPhotoSource.h"
+
+#include <QVBoxLayout>
+
+using namespace NfCore;
+
+using namespace NfUi;
+
+namespace NfDesktop {
+
+NfProjectView::NfProjectView(const NfDesktopContext &ctx,
+                             QWidget* parent)
+        : QWidget(parent)
+        , m_state{ctx.uiState()->projectModeState()}
+        , m_model{new NfProjectModel(ctx, this)}
+        , m_mainLayout{nullptr}
+        , m_browserView{nullptr}
+{
+        setAttribute(Qt::WA_StyledBackground, true);
+        m_mainLayout = new QVBoxLayout(this);
+        m_mainLayout->setContentsMargins(0, 0, 0, 0);
+        m_mainLayout->setSpacing(6);
+
+        auto* browserTopBar = new NfBrowserTopBar(ctx, this);
+        browserTopBar->setFixedHeight(36);
+        m_mainLayout->addWidget(browserTopBar);
+
+        m_browserView = new NfBrowserView(ctx, m_model->browser(), this);
+        m_model->setQuery(m_state->query());
+
+        m_mainLayout->addWidget(m_browserView);
+}
+
+} // namespace NfDesktop

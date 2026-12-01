@@ -26,6 +26,7 @@
 #include "NfUiState.h"
 #include "NfFolderView.h"
 #include "NfLibraryView.h"
+#include "NfProjectView.h"
 #include "NfProjectsView.h"
 
 #include <QVBoxLayout>
@@ -51,6 +52,11 @@ NfCentralWidget::NfCentralWidget(NfDesktopContext context, QWidget* parent)
                          &NfCentralWidget::updateView);
 
         updateView();
+}
+
+void NfCentralWidget::showProjectView()
+{
+        setCurrentView(new NfProjectView(m_context, this));
 }
 
 void NfCentralWidget::showProjectsView()
@@ -87,6 +93,9 @@ void NfCentralWidget::updateView()
 {
         auto mode = m_context.uiState()->mode();
         switch (mode) {
+        case NfUiMode::Project:
+                showProjectView();
+                break;
         case NfUiMode::Projects:
                 showProjectsView();
                 break;

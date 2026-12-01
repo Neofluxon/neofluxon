@@ -25,7 +25,12 @@
 #define NF_PROJECTS_LIST_VIEW_H
 
 #include <QListView>
+
 #include <cstdint>
+
+class QModelIndex;
+class QMouseEvent;
+class QKeyEvent;
 
 namespace NfUi {
 class NfUiProjectsModeState;
@@ -48,6 +53,13 @@ public:
                                     NfProjectsModel* projectModel,
                                     QWidget* parent = nullptr);
         ~NfProjectsListView() override = default;
+
+signals:
+        void projectActivated(const QModelIndex& index);
+
+pritected:
+        void mouseDoubleClickEvent(QMouseEvent* event) override;
+        void keyPressEvent(QKeyEvent *event) override;
 
 private:
         const NfDesktopContext& m_context;

@@ -1,5 +1,5 @@
 /**
- * File name: NfFolderModeState.h
+ * File name: NfLibraryModeState.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor

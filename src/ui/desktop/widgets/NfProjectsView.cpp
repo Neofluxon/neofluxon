@@ -38,7 +38,7 @@ namespace NfDesktop {
 NfProjectsView::NfProjectsView(const NfDesktopContext &ctx,
                              QWidget* parent)
         : QWidget(parent)
-        , m_state{ctx.uiState()->projectsModeState()}
+        , m_state{ctx.uiState()}
         , m_model{new NfProjectsModel(ctx, this)}
         , m_mainLayout{nullptr}
         , m_projectsListView{nullptr}
@@ -51,6 +51,12 @@ NfProjectsView::NfProjectsView(const NfDesktopContext &ctx,
 
         m_projectsListView = new NfProjectsListView(ctx, m_model, this);
         m_mainLayout->addWidget(m_projectsListView);
+
+        QObject::connect(m_projectsListView,
+                         &NfProjectsListView::projectActivated,
+                         [this](const QModelIndex&) {
+                                 m_state->setMode(NfUiMode::Project);
+                         });
 }
 
 } // namespace NfDesktop

@@ -37,6 +37,7 @@ namespace NfCore {
 class NfTask;
 class NfScheduler;
 class NfThreadPool;
+class NfProjectPhotoSource;
 class NfFileSystemPhotoSource;
 class NfLibraryPhotoSource;
 class NfLibraryManager;
@@ -49,6 +50,7 @@ public:
         std::vector<NfPhoto> takePhotos();
 
 private:
+        std::unique_ptr<NfTask> createTask(const NfProjectPhotoSource& source);
         std::unique_ptr<NfTask> createTask(const NfFilesystemPhotoSource& source);
         std::unique_ptr<NfTask> createTask(const NfLibraryPhotoSource& source);
 

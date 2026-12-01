@@ -23,6 +23,7 @@
 
 #include "NfPhotoScanner.h"
 #include "NfPhotoSource.h"
+#include "NfProjectPhotoScanTask.h"
 #include "NfFilesystemPhotoScanTask.h"
 #include "NfLibraryManager.h"
 #include "NfLibraryPhotoScanTask.h"
@@ -42,6 +43,24 @@ NfPhotoScanner::NfPhotoScanner(NfLibraryManager *library)
 NfPhotoScanner::~NfPhotoScanner()
 {
         NF_LOG_DEBUG("called");
+}
+
+std::unique_ptr<NfTask>
+NfPhotoScanner::createTask(const NfProjectPhotoSource& source)
+{
+        NF_LOG_DEBUG("called");
+        std::scoped_lock lock(m_mutex);
+        auto task = std::make_unique<NfProjectPhotoScanTask>(source);
+        task->setGenerationId(m_generationId);
+        task->setPhotoFoundCallback([this](NfPhoto photo, uint64_t genId) {
+                std::scoped_lock lock(m_mutex);
+                if (genId != m_generationId)
+                        return;
+
+                m_loadedPhotos.push_back(std::move(photo));
+        });
+
+        return task;
 }
 
 std::unique_ptr<NfTask>

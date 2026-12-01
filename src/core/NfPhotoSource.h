@@ -26,12 +26,22 @@
 
 #include "NfFilesystemPhotoSource.h"
 #include "NfLibraryPhotoSource.h"
+#include "NfProejctPhotoSource.h"
 
 #include <variant>
 
 namespace NfCore {
 
-using NfPhotoSource = std::variant<NfFilesystemPhotoSource, NfLibraryPhotoSource>;
+/**
+* These are types of sources of photos.
+* NfFilesystemPhotoSource - photos retrieved directly
+                            from the filesystem
+* NfLibraryPhotoSource - photos indexed the library (DB)
+* NfProjectPhotoSource - photos indexed in a project
+*/
+using NfPhotoSource = std::variant<NfFilesystemPhotoSource,
+                                   NfLibraryPhotoSource,
+                                   NfProejctPhotoSource>;
 
 }; // NfCore
 

@@ -32,12 +32,14 @@ namespace NfUi {
 
 enum class NfUiMode
 {
+        Project,
         Projects,
         Folders,
         Library
 };
 
 class NfUiBrowserState;
+class NfUiProjectModeState;
 class NfUiProjectsModeState;
 class NfUiFolderModeState;
 class NfUiLibraryModeState;
@@ -49,6 +51,7 @@ class NfUiState : public QObject
 public:
         explicit NfUiState(QObject* parent = nullptr);
         NfUiBrowserState* browserState() const;
+        NfUiProjectModeState* projectModeState() const;
         NfUiProjectsModeState* projectsModeState() const;
         NfUiFolderModeState* folderModeState() const;
         NfUiLibraryModeState* libraryModeState() const;
@@ -68,6 +71,7 @@ private:
         void saveState();
 
         NfUiMode m_uiMode;
+        NfUiProjectModeState *m_projectModeState;
         NfUiProjectsModeState *m_projectsModeState;
         NfUiFolderModeState *m_folderModeState;
         NfUiLibraryModeState *m_libraryModeState;
