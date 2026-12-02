@@ -38,6 +38,7 @@
 #include "core/NeofluxonCore.h"
 #include "NfProjectsManager.h"
 #include "NfUiProjectsModeState.h"
+#include "NfAssetIngest.h"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -68,6 +69,7 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
         uiContext->metadataProvider = new NfMetadataProvider(uiContext->core(), this);
         m_context.libraryTreeModel = new NfLibraryTreeModel(m_context, this);
         m_rojectsManager = new NfProjectsManager(m_context, this);
+        m_context.assetIngest = new NfAssetIngest(m_context, this);
 
         resize(1400, 800);
         setGeometry(200, 200, 1400, 800);

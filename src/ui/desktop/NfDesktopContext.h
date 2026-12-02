@@ -35,6 +35,7 @@ class NfProjectsAdapter;
 namespace NfDesktop {
 
 class NfLibraryTreeModel;
+class NfAssetIngest;
 
 /**
  * NfDesktopContext is a scoped context
@@ -50,10 +51,12 @@ public:
 
         NfUi::NfContext* uiContext;
         NfLibraryTreeModel* libraryTreeModel;
+        NfAssetIngest* assetIngest;
 
         NfDesktopContext(NfUi::NfContext* uiContext)
                 : uiContext{uiContext}
                 , libraryTreeModel{nullptr}
+                , assetIngest{nullptr}
         {
         }
 };

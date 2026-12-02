@@ -33,6 +33,7 @@
 #include "NfLibraryBrowser.h"
 #include "NfSeparator.h"
 #include "core/NfLogger.h"
+#include "NfAssetIngest.h"
 
 #include <QVBoxLayout>
 #include <QStackedWidget>
@@ -130,11 +131,7 @@ void NfLeftPanel::showLibraryBrowser()
 
 void NfLeftPanel::showImportWidget(const std::filesystem::path &path)
 {
-        auto* library =  m_context.library();
-        if (library) {
-                auto* state = m_context.uiState()->libraryModeState();
-                library->importPath(path, state->currentLibrary());
-        }
+        m_context.assetIngest->ingest();
 }
 
 } // namespace NfDesktop
