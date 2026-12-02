@@ -49,6 +49,9 @@
 
 #include <QDialog>
 #include <QString>
+#include <QIcon>
+#include <QLabel>
+#include <QFont>
 
 #include <filesystem>
 

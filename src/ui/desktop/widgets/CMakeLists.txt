@@ -4,6 +4,7 @@ set(WIDGETS_HEADERS
     NfUserTasksWidget.h
     NfUserTasksView.h
     NfScrollStack.h
+    NfActionCardButton.h
     NfCollapsibleSection.h
     NfThumbnailDelegate.h
     NfThumbnailsView.h
@@ -58,6 +59,7 @@ set(WIDGETS_SOURCES
     NfUserTaskDelegate.cpp
     NfUserTasksWidget.cpp
     NfUserTasksView.cpp
+    NfActionCardButton.cpp
     NfScrollStack.cpp
     NfCollapsibleSection.cpp
     NfThumbnailDelegate.cpp

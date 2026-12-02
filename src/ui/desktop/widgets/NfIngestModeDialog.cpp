@@ -45,29 +45,63 @@
  */
 
 #include "NfIngestModeDialog.h"
+#include "NfActionCardButton.h"
 
-namespace NfUi {
-class NfContext;
-}
+#include <QButtonGroup>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QFrame>
+
+using namespace NfUi;
 
 namespace NfDesktop {
 
-NfIngestModeDialog::NfIngestModeDialog(const NfUi::NfContext& ctx,
+NfIngestModeDialog::NfIngestModeDialog(const NfContext& ctx,
                                        QWidget* parent)
         : QDialog(parent, Qt::FramelessWindowHint | Qt::Dialog)
         , m_context{ctx}
 {
-        setFixedSize({600, 350});
+        setObjectName("IngestModeDialog");
+        setMinimumWidth(440);
         setAttribute(Qt::WA_StyledBackground, true);
-        //setAttribute(Qt::WA_TranslucentBackground, true);
+        setAttribute(Qt::WA_TranslucentBackground);
 
-        setStyleSheet(R"(
-            NfIngestModeDialog {
-                background-color: #242632;
-                border: 1px solid #3a3d4d;
-                border-radius: 12px;
-            }
-        )");
+        auto* card = new QFrame(this);
+        card->setObjectName(QStringLiteral("DialogCard"));
+        card->setAttribute(Qt::WA_StyledBackground, true);
+
+        auto* outerLayout = new QVBoxLayout(this);
+        outerLayout->setContentsMargins(0, 0, 0, 0);
+        outerLayout->setSpacing(0);
+        outerLayout->addWidget(card);
+
+        auto* mainLayout = new QVBoxLayout(card);
+        mainLayout->addWidget(new QLabel(tr("Choose how to import")));
+
+        auto newProjectButton = new NfActionCardButton(QIcon(":/icons/new-project.svg"),
+                                                       tr("Import into New Project"),
+                                                       tr("Create a project and import photos into it"));
+        newProjectButton->setCheckable(true);
+        mainLayout->addWidget(newProjectButton);
+
+        auto currentProjectButton = new NfActionCardButton(QIcon(":/icons/project.svg"),
+                                                           tr("Add to Current Project"),
+                                                           tr("Import photos into the current selected project"));
+        currentProjectButton->setCheckable(true);
+        mainLayout->addWidget(currentProjectButton);
+
+        auto currentLibraryButton = new NfActionCardButton(QIcon(":/icons/library.svg"),
+                                                           tr("Import into Current Library"),
+                                                           tr("Index photos into the current selected library"));
+        currentLibraryButton->setCheckable(true);
+        mainLayout->addWidget(currentLibraryButton);
+
+        auto buttonsGroup = new QButtonGroup(this);
+        buttonsGroup->addButton(currentProjectButton);
+        buttonsGroup->addButton(currentLibraryButton);
+        buttonsGroup->addButton(newProjectButton);
 }
 
 } // namespace NfDesktop

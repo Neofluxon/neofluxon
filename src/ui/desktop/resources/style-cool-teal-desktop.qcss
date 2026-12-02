@@ -1247,3 +1247,60 @@ NfDesktop--NfProjectsListView::item:selected:!active {
     background-color: #2c2f3a;
     border: 1px solid #484e5b;
 }
+
+/* ================= NfActionCardButton ========== */
+
+QPushButton#ActionCardButton {
+    text-align: left;
+    background-color: #2a2d3a;
+    border: 1px solid #3c4052;
+    border-radius: 10px;
+}
+
+QPushButton#ActionCardButton:hover {
+    background-color: #303444;
+    border-color: #5677fc;
+}
+
+QPushButton#ActionCardButton:focus,
+QPushButton#ActionCardButton[highlighted="true"] {
+    background-color: rgba(86, 119, 252, 0.14);
+    border: 1.5px solid #4a89ff;
+}
+
+QPushButton#ActionCardButton:disabled {
+    opacity: 0.45;
+}
+
+QLabel#CardIcon {
+    background: transparent;
+}
+
+QLabel#CardTitle {
+    color: #eef1f7;
+    background: transparent;
+}
+
+QLabel#CardSubtitle {
+    color: #9aa1b2;
+    background: transparent;
+}
+
+QLabel#CardChevron {
+    color: #7c8396;
+    font-size: 20px;
+    background: transparent;
+}
+
+/* ================= NfIngestModeDialog ========== */
+
+#IngestModeDialog {
+    background: transparent;
+}
+
+#DialogCard {
+    background-color: #242632;
+    border: 1px solid #3a3d4d;
+    border-radius: 10px;
+}
+
