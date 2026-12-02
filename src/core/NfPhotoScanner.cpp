@@ -25,6 +25,7 @@
 #include "NfPhotoSource.h"
 #include "NfProjectPhotoScanTask.h"
 #include "NfFilesystemPhotoScanTask.h"
+#include "NfProjectsManager.h"
 #include "NfLibraryManager.h"
 #include "NfLibraryPhotoScanTask.h"
 #include "NfScheduler.h"
@@ -33,8 +34,10 @@
 
 namespace NfCore {
 
-NfPhotoScanner::NfPhotoScanner(NfLibraryManager *library)
-        : m_library{library}
+NfPhotoScanner::NfPhotoScanner(NfProjectsManager* projects,
+                               NfLibraryManager *library)
+        : m_projects{projects}
+        , m_library{library}
         , m_scheduler{std::make_unique<NfScheduler>()}
         , m_threadPool{std::make_unique<NfThreadPool>(m_scheduler.get(), 1)}
 {
@@ -50,14 +53,27 @@ NfPhotoScanner::createTask(const NfProjectPhotoSource& source)
 {
         NF_LOG_DEBUG("called");
         std::scoped_lock lock(m_mutex);
-        auto task = std::make_unique<NfProjectPhotoScanTask>(source);
+        auto task = std::make_unique<NfProjectPhotoScanTask>(source, m_projects);
         task->setGenerationId(m_generationId);
-        task->setPhotoFoundCallback([this](NfPhoto photo, uint64_t genId) {
-                std::scoped_lock lock(m_mutex);
-                if (genId != m_generationId)
+        task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
+                NF_LOG_DEBUG("called");
+
+                if (status != NfTask::TaskStatus::Success)
                         return;
 
-                m_loadedPhotos.push_back(std::move(photo));
+                auto* projectTask = dynamic_cast<NfProjectPhotoScanTask*>(result);
+                if (projectTask) {
+                        std::scoped_lock lock(m_mutex);
+
+                        if (projectTask->generationId() != m_generationId)
+                                return;
+
+                        auto photos = projectTask->takePhotos();
+                        NF_LOG_DEBUG("photos from the project: " << photos.size());
+                        m_loadedPhotos.insert(m_loadedPhotos.end(),
+                                              std::make_move_iterator(photos.begin()),
+                                              std::make_move_iterator(photos.end()));
+                }
         });
 
         return task;

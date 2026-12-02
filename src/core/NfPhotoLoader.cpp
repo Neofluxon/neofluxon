@@ -34,7 +34,8 @@ namespace NfCore {
 
 NfPhotoLoader::NfPhotoLoader(NfPhotoLoaderContext ctx)
         : m_context {std::move(ctx)}
-        , m_photoScanner{std::make_unique<NfPhotoScanner>(m_context.libraryManager)}
+        , m_photoScanner{std::make_unique<NfPhotoScanner>(m_context.projectsManager,
+                                                          m_context.libraryManager)}
         , m_scheduler{m_context.scheduler}
         , m_thumbnailsCache{m_context.thumbnailCache}
         , m_previewsCache{m_context.previewCache}

@@ -27,6 +27,7 @@
 #include "NfProjectInfo.h"
 #include "NfProjectData.h"
 #include "NfErrorCode.h"
+#include "NfPhoto.h"
 
 #include <vector>
 #include <optional>
@@ -34,6 +35,7 @@
 namespace NfCore {
 
 class NfDatabase;
+class NfProjectQuery;
 
 /**
 * TODO: For now the projects manger makes synchronous requests to DB.
@@ -50,6 +52,7 @@ public:
         std::optional<NfProjectData> addProject(NfProjectInfo info, NfErrorCode &ec);
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
         bool removeProject(uint64_t id);
+        std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
 
 private:
         bool createProjectPath(const NfProjectInfo& info);

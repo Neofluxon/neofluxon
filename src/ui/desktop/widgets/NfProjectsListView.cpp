@@ -29,6 +29,9 @@
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
 
+#include <QMouseEvent>
+#include <QKeyEvent>
+
 namespace NfDesktop {
 
 NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
@@ -71,7 +74,7 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
 
 }
 
-void NfProjectsListView::mouseDoubleClickEvent(QMouseEvent* event) override
+void NfProjectsListView::mouseDoubleClickEvent(QMouseEvent* event)
 {
         auto index = indexAt(event->pos());
         if (index.isValid())
@@ -80,7 +83,7 @@ void NfProjectsListView::mouseDoubleClickEvent(QMouseEvent* event) override
         QListView::mouseDoubleClickEvent(event);
 }
 
-void NfProjectsListView::keyPressEvent(QKeyEvent *event) override
+void NfProjectsListView::keyPressEvent(QKeyEvent *event)
 {
         QListView::keyPressEvent(event);
 

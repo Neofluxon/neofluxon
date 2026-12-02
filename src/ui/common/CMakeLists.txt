@@ -6,6 +6,7 @@ set(COMMON_HEADERS
     state/NfUiBrowserState.h
     state/NfUiFolderModeState.h
     state/NfUiLibraryModeState.h
+    state/NfUiProjectModeState.h
     state/NfUiProjectsModeState.h
     state/NfUiState.h
     NfPhotoProvider.h
@@ -22,6 +23,7 @@ set(COMMON_SOURCES
     state/NfUiBrowserState.cpp
     state/NfUiFolderModeState.cpp
     state/NfUiLibraryModeState.cpp
+    state/NfUiProjectModeState.cpp
     state/NfUiProjectsModeState.cpp
     state/NfUiState.cpp
     NfPhotoProvider.cpp

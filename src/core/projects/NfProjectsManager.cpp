@@ -23,6 +23,8 @@
 
 #include "NfProjectsManager.h"
 #include "NfDatabase.h"
+#include "NfPhoto.h"
+#include "NfProjectQuery.h"
 #include "NfLogger.h"
 
 #include <fstream>
@@ -52,7 +54,7 @@ NfProjectsManager::getProjects() const
 
 std::optional<NfProjectData>
 NfProjectsManager::addProject(NfProjectInfo info,
-                                                           NfErrorCode &ec)
+                              NfErrorCode &ec)
 {
         if (projectExists(info)) {
                 ec = NfErrorCode::ProjectExists;
@@ -81,7 +83,8 @@ NfProjectsManager::addProject(NfProjectInfo info,
         return project;
 }
 
-std::optional<NfProjectData> NfProjectsManager::updateProject(uint64_t id, NfCore::NfProjectInfo info)
+std::optional<NfProjectData>
+NfProjectsManager::updateProject(uint64_t id, NfCore::NfProjectInfo info)
 {
         NfDatabase::Transaction tx(m_db);
         auto project = m_db->updateProject(id, std::move(info));
@@ -99,6 +102,12 @@ std::optional<NfProjectData> NfProjectsManager::updateProject(uint64_t id, NfCor
 bool NfProjectsManager::removeProject(uint64_t id)
 {
         return m_db->removeProject(id);
+}
+
+std::vector<NfPhoto>
+NfProjectsManager::queryPhotos(const NfProjectQuery &query) const
+{
+        return {};
 }
 
 bool NfProjectsManager::createProjectPath(const NfProjectInfo& info)

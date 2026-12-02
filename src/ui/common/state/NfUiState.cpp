@@ -246,7 +246,7 @@ void restoreLibraryQuery(QSettings& settings,
 NfUiState::NfUiState(QObject* parent)
         : QObject(parent)
         , m_uiMode{NfUiMode::Projects}
-          m_projectModeState{new NfUiProjectModeState(this)}
+        , m_projectModeState{new NfUiProjectModeState(this)}
         , m_projectsModeState{new NfUiProjectsModeState(this)}
         , m_folderModeState{new NfUiFolderModeState(this)}
         , m_libraryModeState{new NfUiLibraryModeState(this)}

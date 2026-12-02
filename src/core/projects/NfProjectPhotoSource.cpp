@@ -1,5 +1,5 @@
 /**
- * File name: NfLibraryPhotoSource.cpp
+ * File name: NfProjectPhotoSource.cpp
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,21 +21,21 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#include "NfLibraryPhotoSource.h"
+#include "NfProjectPhotoSource.h"
 
 namespace NfCore {
 
-NfLibraryPhotoSource::NfLibraryPhotoSource(const NfLibraryQuery& query)
+NfProjectPhotoSource::NfProjectPhotoSource(const NfProjectQuery& query)
         : m_query{query}
 {
 }
 
-void NfLibraryPhotoSource::setQuery(const NfLibraryQuery& q)
+void NfProjectPhotoSource::setQuery(const NfProjectQuery& q)
 {
         m_query = q;
 }
 
-const NfLibraryQuery& NfLibraryPhotoSource::query() const
+const NfProjectQuery& NfProjectPhotoSource::query() const
 {
         return m_query;
 }

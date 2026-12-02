@@ -26,7 +26,7 @@
 
 #include "NfFilesystemPhotoSource.h"
 #include "NfLibraryPhotoSource.h"
-#include "NfProejctPhotoSource.h"
+#include "NfProjectPhotoSource.h"
 
 #include <variant>
 
@@ -41,7 +41,7 @@ namespace NfCore {
 */
 using NfPhotoSource = std::variant<NfFilesystemPhotoSource,
                                    NfLibraryPhotoSource,
-                                   NfProejctPhotoSource>;
+                                   NfProjectPhotoSource>;
 
 }; // NfCore
 

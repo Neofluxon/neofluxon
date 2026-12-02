@@ -32,12 +32,12 @@
 
 namespace NfCore {
 
-class NfProjectManager;
+class NfProjectsManager;
 
 class NfProjectPhotoScanTask : public NfTask {
 public:
         NfProjectPhotoScanTask(const NfProjectPhotoSource& source,
-                               NfProjectManager *project);
+                               NfProjectsManager *projects);
         NfProjectPhotoScanTask(NfProjectPhotoScanTask&&) noexcept = default;
         NfProjectPhotoScanTask& operator=(NfProjectPhotoScanTask&&) noexcept = default;
         NfProjectPhotoScanTask(const NfProjectPhotoScanTask&) = delete;
@@ -48,7 +48,7 @@ public:
 
  private:
         NfProjectPhotoSource m_source;
-        NfProjectManager *m_project;
+        NfProjectsManager *m_projects;
         std::vector<NfPhoto> m_photos;
 };
 

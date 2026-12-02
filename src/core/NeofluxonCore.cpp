@@ -141,6 +141,7 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                         .previewCache = previewCache.get(),
                         .diskCache = diskCache.get(),
                         .scheduler = foregroundScheduler.get(),
+                        .projectsManager = projectsManager.get(),
                         .libraryManager = libraryManager.get()});
 
                 auto metadataLoader = std::make_unique<NfPhotoMetadataLoader>(NfPhotoMetadataLoaderContext{

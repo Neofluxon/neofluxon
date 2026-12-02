@@ -24,7 +24,7 @@
 #ifndef NF_UI_PROJECT_STATE_H
 #define NF_UI_PROJECT_STATE_H
 
-#include "core/project/NfProjectQuery.h"
+#include "core/projects/NfProjectQuery.h"
 
 #include <QObject>
 

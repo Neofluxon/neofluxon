@@ -82,7 +82,8 @@ set(CORE_HEADERS
         projects/NfProjectData.h
         projects/NfProjectsManager.h
         projects/NfProjectQuery.h
-        projects/NfProjectPhotoSuorce.h
+        projects/NfProjectPhotoSource.h
+        projects/NfProjectPhotoScanTask.h
  )
 
 set(CORE_SOURCES
@@ -136,7 +137,8 @@ set(CORE_SOURCES
         library/NfLibraryTreeNode.cpp
         library/NfLibraryTreeTask.cpp
         projects/NfProjectsManager.cpp
-        projects/NfProjectPhotoSuorce.cpp
+        projects/NfProjectPhotoSource.cpp
+        projects/NfProjectPhotoScanTask.cpp
 )
 
 add_library(NfCore STATIC

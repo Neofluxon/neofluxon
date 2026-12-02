@@ -22,15 +22,15 @@
  */
 
 #include "NfProjectPhotoScanTask.h"
-#include "NfProjectManager.h"
+#include "NfProjectsManager.h"
 #include "NfLogger.h"
 
 namespace NfCore {
 
 NfProjectPhotoScanTask::NfProjectPhotoScanTask(const NfProjectPhotoSource& source,
-                                               NfProjectManager *project)
+                                               NfProjectsManager *projects)
         : m_source{source}
-        , m_project{project}
+        , m_projects{projects}
 {
 }
 
@@ -40,7 +40,7 @@ NfProjectPhotoScanTask::TaskStatus
 NfProjectPhotoScanTask::execute()
 {
         NF_LOG_DEBUG("called");
-        m_photos = m_project->queryPhotos(m_source.query());
+        m_photos = m_projects->queryPhotos(m_source.query());
         return TaskStatus::Success;
 }
 

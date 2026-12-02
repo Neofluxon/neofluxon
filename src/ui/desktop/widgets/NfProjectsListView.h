@@ -57,11 +57,13 @@ public:
 signals:
         void projectActivated(const QModelIndex& index);
 
-pritected:
+protected:
         void mouseDoubleClickEvent(QMouseEvent* event) override;
         void keyPressEvent(QKeyEvent *event) override;
 
 private:
+        void processEnterKey(QKeyEvent* event);
+
         const NfDesktopContext& m_context;
         NfUi::NfUiProjectsModeState* m_state;
 };

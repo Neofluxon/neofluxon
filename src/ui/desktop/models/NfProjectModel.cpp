@@ -27,8 +27,8 @@
 #include "NfUiState.h"
 #include "NfUiProjectModeState.h"
 #include "NfBrowserModel.h"
-#include "core/project/NfProjectQuery.h"
-#include "core/project/NfProjectPhotoSource.h"
+#include "core/projects/NfProjectQuery.h"
+#include "core/projects/NfProjectPhotoSource.h"
 
 using namespace NfCore;
 using namespace NfUi;

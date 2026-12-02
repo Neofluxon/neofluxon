@@ -29,15 +29,17 @@ namespace NfCore {
 class NfCache;
 class NfDiskCache;
 class NfScheduler;
+class NfProjectsManager;
 class NfLibraryManager;
 
 struct NfPhotoLoaderContext
 {
-    NfCache* thumbnailCache{};
-    NfCache* previewCache{};
-    NfDiskCache* diskCache{};
-    NfScheduler* scheduler{};
-    NfLibraryManager* libraryManager{};
+        NfCache* thumbnailCache{};
+        NfCache* previewCache{};
+        NfDiskCache* diskCache{};
+        NfScheduler* scheduler{};
+        NfProjectsManager* projectsManager{};
+        NfLibraryManager* libraryManager{};
 };
 
 } // NfCore
