@@ -34,24 +34,11 @@
 namespace NfDesktop {
 
 NfIngestModeDialog::NfIngestModeDialog(QWidget* parent)
-        : QDialog(parent, Qt::FramelessWindowHint | Qt::Dialog)
+        : NfDialog(parent)
 {
-        setObjectName("IngestModeDialog");
         setMinimumWidth(440);
-        setAttribute(Qt::WA_StyledBackground, true);
-        setAttribute(Qt::WA_TranslucentBackground);
 
-        // TODO: implement reusage dialog like this that uses QFrame.
-        auto* card = new QFrame(this);
-        card->setObjectName(QStringLiteral("DialogCard"));
-        card->setAttribute(Qt::WA_StyledBackground, true);
-
-        auto* outerLayout = new QVBoxLayout(this);
-        outerLayout->setContentsMargins(0, 0, 0, 0);
-        outerLayout->setSpacing(0);
-        outerLayout->addWidget(card);
-
-        auto* mainLayout = new QVBoxLayout(card);
+        auto* mainLayout = new QVBoxLayout(contentWidget());
         mainLayout->addWidget(new QLabel(tr("Choose how to import")));
 
         auto buttonsGroup = new QButtonGroup(this);
@@ -92,7 +79,7 @@ NfIngestModeDialog::NfIngestModeDialog(QWidget* parent)
                       IngestMode::Library);
 
         auto buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel,
-                                              card);
+                                              contentWidget());
         auto cancelButton = buttonBox->button(QDialogButtonBox::Cancel);
         cancelButton->setText(tr("Cancel"));
         cancelButton->setIcon(QIcon());
@@ -109,4 +96,3 @@ NfIngestModeDialog::IngestMode NfIngestModeDialog::ingestMode() const
 }
 
 } // namespace NfDesktop
-

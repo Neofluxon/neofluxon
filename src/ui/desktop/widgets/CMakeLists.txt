@@ -1,5 +1,6 @@
 set(WIDGETS_HEADERS
     NfStyledWidget.h
+    NfDialog.h
     NfUserTaskDelegate.h
     NfUserTasksWidget.h
     NfUserTasksView.h
@@ -56,6 +57,7 @@ set(WIDGETS_UTILS
 
 set(WIDGETS_SOURCES
     NfStyledWidget.cpp
+    NfDialog.cpp
     NfUserTaskDelegate.cpp
     NfUserTasksWidget.cpp
     NfUserTasksView.cpp
