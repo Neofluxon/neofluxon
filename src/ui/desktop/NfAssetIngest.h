@@ -24,6 +24,8 @@
 #ifndef NF_ASSET_INGEST_H
 #define NF_ASSET_INGEST_H
 
+#include "core/NfPhotoSource.h"
+
 #include <QObject>
 
 class QWidget;
@@ -40,14 +42,17 @@ class NfAssetIngest: public QObject
 {
         Q_OBJECT
 
- public:
+public:
         explicit NfAssetIngest(const NfDesktopContext &ctx,
                                QWidget* parent = nullptr);
 
- public slots:
-         void ingest();
+public slots:
+        void ingest(const NfCore::NfPhotoSource& source = {});
+        void addNewProject(const NfCore::NfPhotoSource& source);
+        void addToCurrentProject(const NfCore::NfPhotoSource& source);
+        void addToLibrary(const NfCore::NfPhotoSource& source);
 
- private:
+private:
         const NfDesktopContext& m_context;
         QWidget *m_parentWidget;
 };

@@ -24,6 +24,8 @@
 #ifndef NF_PATH_TREE_VIEW_H
 #define NF_PATH_TREE_VIEW_H
 
+#include "core/NfPhotoSource.h"
+
 #include <QWidget>
 
 #include <filesystem>
@@ -39,16 +41,16 @@ class NfPathTreeView : public QWidget
     Q_OBJECT
 
 public:
-    explicit NfPathTreeView(QWidget* parent = nullptr);
-    void selectPath(const QString& path);
+        explicit NfPathTreeView(QWidget* parent = nullptr);
+        void selectPath(const QString& path);
 
 signals:
-    void folderSelected(const std::filesystem::path& path);
-    void importRequested(const std::filesystem::path& path);
+        void folderSelected(const std::filesystem::path& path);
+        void importRequested(const NfCore::NfPhotoSource& source);
 
 private:
-    QFileSystemModel* m_model;
-    QTreeView* m_treeView;
+        QFileSystemModel* m_model;
+        QTreeView* m_treeView;
 };
 
 } // namespace NfDesktop

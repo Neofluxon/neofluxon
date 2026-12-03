@@ -24,6 +24,8 @@
 #ifndef NF_SOURCE_BROWSER_H
 #define NF_SOURCE_BROWSER_H
 
+#include "core/NfPhotoSource.h"
+
 #include <QWidget>
 
 #include <filesystem>
@@ -48,7 +50,7 @@ public:
 
 signals:
         void folderSelected(const std::filesystem::path& path);
-        void importRequested(const std::filesystem::path& path);
+        void importRequested(const NfCore::NfPhotoSource& source);
 
 private:
         NfScrollStack* m_scrollStack{nullptr};

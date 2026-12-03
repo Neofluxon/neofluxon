@@ -141,12 +141,10 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         m_dialogButtonOk = m_buttonBox->button(QDialogButtonBox::Ok);
         m_dialogButtonOk->setText(tr("Create project"));
         m_dialogButtonOk->setIcon(QIcon());
-        mainLayout->addWidget(m_buttonBox);
 
         auto dialogButton = m_buttonBox->button(QDialogButtonBox::Cancel);
         dialogButton->setText(tr("Cancel"));
         dialogButton->setIcon(QIcon());
-        mainLayout->addWidget(m_buttonBox);
         QObject::connect(m_buttonBox,
                          &QDialogButtonBox::accepted,
                          this,
@@ -155,6 +153,7 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
                          &QDialogButtonBox::rejected,
                          this,
                          &NfNewProjectDialog::reject);
+        mainLayout->addWidget(m_buttonBox);
 
         validateInputs();
 }

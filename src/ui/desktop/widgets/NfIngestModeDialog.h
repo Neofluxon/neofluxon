@@ -48,16 +48,6 @@
 #define NF_INGEST_MODE_DIALOG_H
 
 #include <QDialog>
-#include <QString>
-#include <QIcon>
-#include <QLabel>
-#include <QFont>
-
-#include <filesystem>
-
-namespace NfUi {
-class NfContext;
-}
 
 namespace NfDesktop {
 
@@ -66,11 +56,17 @@ class NfIngestModeDialog: public QDialog
         Q_OBJECT
 
  public:
-        explicit NfIngestModeDialog(const NfUi::NfContext& ctx,
-                                    QWidget* parent = nullptr);
+        enum class IngestMode {
+                NewProject,
+                CurrentProject,
+                Library
+        };
+
+        explicit NfIngestModeDialog(QWidget* parent = nullptr);
+        IngestMode ingestMode() const;
 
  private:
-        const NfUi::NfContext& m_context;
+        IngestMode m_mode{IngestMode::NewProject};
 };
 
 } // namespace NfDesktop

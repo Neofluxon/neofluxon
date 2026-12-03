@@ -23,11 +23,13 @@
 
 #include "NfAssetIngest.h"
 #include "NfUiState.h"
+#include "NfUiProjectsModeState.h"
 #include "NfContext.h"
 #include "NfDesktopContext.h"
 #include "NfProjectsAdapter.h"
 #include "NfIngestModeDialog.h"
-#include "NfUiProjectsModeState.h"
+#include "NfNewProjectDialog.h"
+#include "core/NfPhotoSource.h"
 #include "core/NfLogger.h"
 
 #include <QWidget>
@@ -36,27 +38,51 @@
 #include <QCoreApplication>
 #include <QMessageBox>
 
+using namespace NfCore;
 using namespace NfUi;
 
 namespace NfDesktop {
 
 NfAssetIngest::NfAssetIngest(const NfDesktopContext &ctx,
-                                     QWidget* parent)
+                             QWidget* parent)
         : QObject(parent)
         , m_parentWidget{parent}
         , m_context{ctx}
 {
 }
 
-void NfAssetIngest::ingest()
+void NfAssetIngest::ingest(const NfPhotoSource& source)
 {
-        if (NfIngestModeDialog(*m_context.uiContext, m_parentWidget).exec()
-            != QDialog::Accepted) {
-                NF_LOG_DEBUG("close dialog called");
+        NfIngestModeDialog dialog(m_parentWidget);
+        if (dialog.exec() != QDialog::Accepted)
                 return;
-        }
 
-        NF_LOG_DEBUG("called");
+        switch(dialog.ingestMode()) {
+        case NfIngestModeDialog::IngestMode::NewProject:
+                addNewProject(source);
+                break;
+        case NfIngestModeDialog::IngestMode::CurrentProject:
+                addToCurrentProject(source);
+                break;
+        case NfIngestModeDialog::IngestMode::Library:
+                addToLibrary(source);
+                break;
+        }
+}
+
+void NfAssetIngest::addNewProject(const NfPhotoSource& source)
+{
+        NfNewProjectDialog dialog(*m_context.uiContext, m_parentWidget);
+        if (dialog.exec() != QDialog::Accepted)
+                return;
+}
+
+void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)
+{
+}
+
+void NfAssetIngest::addToLibrary(const NfPhotoSource& source)
+{
 }
 
 } // namespace NfDesktop

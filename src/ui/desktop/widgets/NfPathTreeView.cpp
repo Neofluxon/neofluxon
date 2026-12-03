@@ -26,6 +26,7 @@
 #include "NfLibraryAdapter.h"
 #include "core/NfLogger.h"
 #include "core/utils/NfFileUtils.h"
+#include "core/NfFilesystemPhotoSource.h"
 
 #include <QVBoxLayout>
 #include <QLabel>
@@ -109,7 +110,7 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
                          &NfFolderActionDelegate::importRequested,
                          this, [this](const std::filesystem::path& folderPath) {
                                  NF_LOG_DEBUG("import folder: " << folderPath);
-                                 emit importRequested(folderPath);
+                                 emit importRequested(NfFilesystemPhotoSource(folderPath));
                          });
 
         QObject::connect(m_treeView, &QTreeView::doubleClicked,

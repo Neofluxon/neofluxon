@@ -50,16 +50,9 @@ NfActionCardButton::NfActionCardButton(const QIcon& icon,
         iconLabel->setObjectName(QStringLiteral("CardIcon"));
 
         auto *titleLabel = new QLabel(title, this);
-        auto titleFont = titleLabel->font();
-        titleFont.setBold(true);
-        titleFont.setPointSizeF(titleFont.pointSizeF() * 1.05);
-        titleLabel->setFont(titleFont);
         titleLabel->setObjectName(QStringLiteral("CardTitle"));
 
         auto *subtitleLabel = new QLabel(subtitle, this);
-        auto subFont = subtitleLabel->font();
-        subFont.setPointSizeF(subFont.pointSizeF() * 0.9);
-        subtitleLabel->setFont(subFont);
         subtitleLabel->setObjectName(QStringLiteral("CardSubtitle"));
 
         auto* chevronLabel = new QLabel(QStringLiteral("›"), this);

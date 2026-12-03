@@ -48,7 +48,6 @@ public:
 protected slots:
         void showLibraryBrowser();
         void showPathBrowser();
-        void showImportWidget(const std::filesystem::path &path);
 
 private:
         const NfDesktopContext& m_context;

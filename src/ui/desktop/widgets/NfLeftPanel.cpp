@@ -32,8 +32,9 @@
 #include "NfLibraryAdapter.h"
 #include "NfLibraryBrowser.h"
 #include "NfSeparator.h"
-#include "core/NfLogger.h"
 #include "NfAssetIngest.h"
+#include "core/NfLogger.h"
+#include "core/NfPhotoSource.h"
 
 #include <QVBoxLayout>
 #include <QStackedWidget>
@@ -105,8 +106,8 @@ NfLeftPanel::NfLeftPanel(const NfDesktopContext& context, QWidget *parent)
                          &NfUiFolderModeState::setPath);
         QObject::connect(m_sourceBrowser,
                          &NfSourceBrowser::importRequested,
-                         this,
-                         &NfLeftPanel::showImportWidget);
+                         m_context.assetIngest,
+                         &NfAssetIngest::ingest);
 
         updateMode(m_context.uiState()->mode());
 }
@@ -127,11 +128,6 @@ void NfLeftPanel::showLibraryBrowser()
 
         m_stack->setCurrentWidget(m_libraryBrowser);
         m_libraryBrowser->show();
-}
-
-void NfLeftPanel::showImportWidget(const std::filesystem::path &path)
-{
-        m_context.assetIngest->ingest();
 }
 
 } // namespace NfDesktop
