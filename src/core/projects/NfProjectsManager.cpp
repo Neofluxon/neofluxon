@@ -25,6 +25,7 @@
 #include "NfDatabase.h"
 #include "NfPhoto.h"
 #include "NfProjectQuery.h"
+#include "NfImportToProjectTask.h"
 #include "NfLogger.h"
 
 #include <fstream>
@@ -147,13 +148,6 @@ bool NfProjectsManager::projectExists(const NfProjectInfo& info)
 }
 
 void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& source)
-{
-        if (const auto* fileSystemSource = std::get_if<NfFilesystemPhotoSource>(&source))
-                importFromFileSystem(projectId, *fileSystemSource);
-}
-
-void NfProjectsManager::importFromFileSystem(int64_t projectId,
-                                             const NfFilesystemPhotoSource& source)
 {
         auto project = getProject(projectId);
         if (!project) {
