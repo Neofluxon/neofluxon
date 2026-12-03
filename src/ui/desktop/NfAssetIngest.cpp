@@ -75,6 +75,8 @@ void NfAssetIngest::addNewProject(const NfPhotoSource& source)
         NfNewProjectDialog dialog(*m_context.uiContext, m_parentWidget);
         if (dialog.exec() != QDialog::Accepted)
                 return;
+
+        m_assetIngestManger->importToProject(source);
 }
 
 void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)

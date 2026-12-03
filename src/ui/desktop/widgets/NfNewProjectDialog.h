@@ -24,7 +24,8 @@
 #ifndef NF_NEW_PROJECT_DIALOG_H
 #define NF_NEW_PROJECT_DIALOG_H
 
-#include <QDialog>
+#include "NfDialog.h"
+
 #include <QString>
 
 #include <filesystem>
@@ -41,7 +42,7 @@ class NfContext;
 
 namespace NfDesktop {
 
-class NfNewProjectDialog: public QDialog
+class NfNewProjectDialog: public NfDialog
 {
         Q_OBJECT
 

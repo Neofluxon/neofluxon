@@ -146,5 +146,47 @@ bool NfProjectsManager::projectExists(const NfProjectInfo& info)
         return m_db->getProjectByName(info.name) != std::nullopt;
 }
 
-} // namespace NfCore
+void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& source)
+{
+        if (const auto* fileSystemSource = std::get_if<NfFilesystemPhotoSource>(&source))
+                importFromFileSystem(projectId, *fileSystemSource);
+}
 
+void NfProjectsManager::importFromFileSystem(int64_t projectId,
+                                             const NfFilesystemPhotoSource& source)
+{
+        auto project = getProject(projectId);
+        if (!project) {
+                NF_LOG_ERROR("projct doesn't exist, id = " << id);
+                return;
+        }
+
+        auto task = std::make_unique<NfImportToProjectTask>(source,
+                                                            std::move(project),
+                                                            m_userTaskManager);
+        task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
+                auto* importTask = dynamic_cast<NfImportToProjectTask*>(result);
+                if (!importTask) {
+                        NF_LOG_ERROR("not an import folder task");
+                        return;
+                }
+
+                if (status != NfTask::TaskStatus::Success) {
+                        NF_LOG_ERROR("import to project task failed");
+                        importTask->notifyRemoved();
+                        return;
+                }
+
+                importTask->notifyRemoved();
+
+                NF_LOG_DEBUG("import to project task finished");
+        });
+
+        task->notifySubmitted();
+        m_backgroundScheduler->submit(std::move(task));
+
+        NF_LOG_DEBUG("import to project task submitted for project ID : "
+                     << projectId);
+}
+
+} // namespace NfCore

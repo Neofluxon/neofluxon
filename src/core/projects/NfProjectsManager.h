@@ -28,6 +28,7 @@
 #include "NfProjectData.h"
 #include "NfErrorCode.h"
 #include "NfPhoto.h"
+#include "NfPhotoSource.h"
 
 #include <vector>
 #include <optional>
@@ -53,6 +54,7 @@ public:
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
         bool removeProject(uint64_t id);
         std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
+        void importSource(uint64_t projectId, const NfPhotoSource& source);
 
 private:
         bool createProjectPath(const NfProjectInfo& info);

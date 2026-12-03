@@ -54,7 +54,7 @@ using namespace NfCore;
 namespace NfDesktop {
 
 NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
-        : QDialog(parent)
+        : NfDialog(parent)
         , m_context{ctx}
         , m_projectsDefaultPath{m_context.core()->settings().projectsPath}
 {
@@ -62,13 +62,13 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         setModal(true);
         setMinimumWidth(440);
 
-        auto* mainLayout = new QVBoxLayout(this);
+        auto* mainLayout = new QVBoxLayout(contentWidget());
         auto* formLayout = new QFormLayout;
 
-        m_nameEdit = new QLineEdit(this);
+        m_nameEdit = new QLineEdit;
         m_nameEdit->setPlaceholderText(tr("Project name"));
         m_nameEdit->setText(tr("New Project"));
-        m_nameErrorLabel = new QLabel(this);
+        m_nameErrorLabel = new QLabel;
         m_nameErrorLabel->hide();
         QObject::connect(m_nameEdit,
                          &QLineEdit::textEdited,
@@ -76,7 +76,7 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
                          &NfNewProjectDialog::projectNameEdited);
 
 
-        m_descriptionEdit = new QTextEdit(this);
+        m_descriptionEdit = new QTextEdit;
         m_descriptionEdit->setPlaceholderText(tr("Enter a project description..."));
         m_descriptionEdit->setFixedHeight(75);
         m_descriptionEdit->setTabChangesFocus(true);
@@ -89,10 +89,10 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
 
         // Project path
         auto* folderLayout = new QVBoxLayout;
-        auto* folderLabel = new QLabel(tr("Project path:"), this);
+        auto* folderLabel = new QLabel(tr("Project path:"));
         folderLayout->addWidget(folderLabel);
 
-        m_pathErrorLabel = new QLabel(this);
+        m_pathErrorLabel = new QLabel;
         m_pathErrorLabel->hide();
         folderLayout->addWidget(m_pathErrorLabel);
 
@@ -105,7 +105,7 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
                          &QLineEdit::textEdited,
                          this,
                          &NfNewProjectDialog::projectPathEdited);
-        m_browseButton = new QPushButton(tr("Browse..."), this);
+        m_browseButton = new QPushButton(tr("Browse..."));
         QObject::connect(m_browseButton,
                          &QPushButton::clicked,
                          this,
@@ -117,20 +117,20 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         mainLayout->addLayout(folderLayout);
 
         // Project folder name
-        auto* folderNameLabel = new QLabel(tr("Project folder name:"), this);
+        auto* folderNameLabel = new QLabel(tr("Project folder name:"));
         folderLayout->addWidget(folderNameLabel);
-        m_folderNameEdit = new QLineEdit(this);
+        m_folderNameEdit = new QLineEdit;
         m_folderNameEdit->setText(generateFolderName(m_nameEdit->text()));
         QObject::connect(m_folderNameEdit,
                          &QLineEdit::textEdited,
                          this,
                          &NfNewProjectDialog::folderNameEdited);
         folderLayout->addWidget(m_folderNameEdit);
-        m_folderNameErrorLabel = new QLabel(this);
+        m_folderNameErrorLabel = new QLabel;
         folderLayout->addWidget(m_folderNameErrorLabel);
         m_folderNameErrorLabel->hide();
 
-        m_createErrorLabel = new QLabel(this);
+        m_createErrorLabel = new QLabel;
         folderLayout->addWidget(m_createErrorLabel);
         m_createErrorLabel->hide();
 
