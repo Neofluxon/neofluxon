@@ -105,6 +105,7 @@ NfTask::TaskStatus NfImportFolderTask::importFolder()
         notifyUpdated();
 
         NfDirectoryIterator dirIterator;
+        dirIterator->setRecursive(true);
         if (const auto result = dirIterator.setPath(m_path); !result) {
                 NF_LOG_ERROR("failed to scan folder " << m_path << ": "
                              << result.error().what());
@@ -167,7 +168,8 @@ NfImportFolderTask::importPhotosFromDirectory(const std::filesystem::path& path)
                 return TaskStatus::Failed;
         }
 
-        if (m_library->addFolder(path) == -1) {
+        auto foldeId = m_library->addFolder(path);
+        if (foldeId < 0) {
                 NF_LOG_ERROR("failed to add folder: " << path);
                 return TaskStatus::Failed;
         }
@@ -199,7 +201,7 @@ NfImportFolderTask::importPhotosFromDirectory(const std::filesystem::path& path)
                         continue;
                 }
 
-                m_library->addPhoto(photo);
+                m_library->addPhoto(photo, foldeId);
                 m_data.importedPhotos++;
 
                 m_progressTimer.tick();

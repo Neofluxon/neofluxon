@@ -27,10 +27,12 @@
 namespace NfCore {
 
 enum class NfErrorCode {
+        NfOk,
         NoError,
         ProjectExists,
         CreatePathError,
-        DbError
+        DbError,
+        DirectoryIterationError
 };
 
 } // namespace NfCore

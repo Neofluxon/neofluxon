@@ -93,19 +93,21 @@ bool NfLibrary::addFolder(const std::filesystem::path& folder)
         return true;
 }
 
-void NfLibrary::addPhoto(const NfPhoto& photo)
+void NfLibrary::addPhoto(const NfPhoto& photo, int64_t folderId)
 {
         NF_LOG_DEBUG("add photo: " << photo.path());
         if (!photo.isValid()) {
                 NF_LOG_ERROR("invalid photo: " << photo.path());
-                return;
+                return false;
         }
 
-        NfDatabase::Transaction tx(m_db);
-        auto folderId = m_db->addFolder(photo.path().parent_path(), id());
-        if (folderId < 0) {
-                NF_LOG_ERROR("Failed to add folder: " << photo.path());
-                return;
+        if (folderId >= 0) {
+                NfDatabase::Transaction tx(m_db);
+                auto folderId = m_db->addFolder(photo.path().parent_path(), id());
+                if (folderId < 0) {
+                        NF_LOG_ERROR("Failed to add folder: " << photo.path());
+                        return false;
+                }
         }
 
         NF_LOG_DEBUG("folder id: " << folderId);
@@ -125,12 +127,14 @@ void NfLibrary::addPhoto(const NfPhoto& photo)
 
         if (id < 0) {
                 NF_LOG_ERROR("Failed to add photo entry: " << photo.path());
-                return;
+                return false;
         }
 
         tx.commit();
 
         NF_LOG_DEBUG("photo added: " << photo.path());
+
+        return true;
 }
 
 std::vector<NfPhoto> NfLibrary::queryPhotos(const NfLibraryQuery &query) const

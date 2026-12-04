@@ -52,15 +52,15 @@ NfImportToProjectTask::~NfImportToProjectTask() = default;
 
 NfTask::TaskStatus NfImportToProjectTask::execute()
 {
-        if (const auto* fsSource = std::get_if<NfFilesystemPhotoSource>(m_source))
-                return importFromFileSystem(*fsSource);
+        if (const auto* fs = std::get_if<NfFilesystemPhotoSource>(m_source))
+                return importFromFileSystem(*fs);
 
         return TaskStatus::Failed;
 }
 
 void NfImportToProjectTask::importFromFileSystem(const NfFilesystemPhotoSource& source)
 
-        const auto result = importFolder();
+        const auto result = importFolder(source.path, source.isRecursive);
         switch (result) {
         case TaskStatus::Success:
                 m_data.status = NfImportToProjectTaskData::Status::Completed;
@@ -78,37 +78,47 @@ void NfImportToProjectTask::importFromFileSystem(const NfFilesystemPhotoSource& 
         return result;
 }
 
-void NfImportToProjectTask::notifySubmitted()
+/**
+ * Imports folder into the project.
+ *
+ * It will import all photos found in the path
+ * (and subpaths if recursive parameter is set).
+ * Folders that are empty or contain only other items
+ * than photos will not be registered in the database.
+ *
+ * @param path Path to the folder to import.
+ * @param recursive Whether to include subdirectories.
+ *
+ * @return The status of the import operation.
+ */
+NfTask::TaskStatus NfImportToProjectTask::importFolder(const std::filesystem::path &path,
+                                                       bool recusrsive)
 {
-        notifyTaskAdded(m_data);
-}
+        NF_LOG_DEBUG("import folder: " << path);
 
-void NfImportToProjectTask::notifyCanceled()
-{
-        // TODO: for now canceled is qualified as removed too
-        // Implement cancel nofication for UI
-        notifyRemoved();
-}
-
-void NfImportToProjectTask::notifyUpdated()
-{
-        notifyTaskUpdated(m_data);
-}
-
-void NfImportToProjectTask::notifyRemoved()
-{
-        notifyTaskRemoved();
-}
-
-NfTask::TaskStatus NfImportToProjectTask::importFolder()
-{
-        NF_LOG_DEBUG("scan folder: " << m_path);
-
-        m_data.status = NfImportToProjectTaskData::Status::Importing;
+        m_data.status = NfImportFolderTaskData::Status::Importing;
         notifyUpdated();
 
+        std::string settingsError;
+        const auto setting = NfSettings::load(&settingsError);
+        if (!settingsError.empty()) {
+                NF_LOG_ERROR("can't load settings: " << settingsError);
+                return TaskStatus::Failed;
+        }
+        m_extensions = std::vector<std::string>(setting.selectedFormats.begin(),
+                                                setting.selectedFormats.end());
+
+        auto res = scanForPhotos(path, recursive);
+        if (res != TaskStatus::Success)
+                return res;
+
+        if (m_foundPhotos.empty()) {
+                NF_LOG_DEBUG("no photos found");
+                return TaskStatus::Success;
+        }
+
         NfDirectoryIterator dirIterator;
-        if (const auto result = dirIterator.setPath(m_path); !result) {
+        if (const auto result = dirIterator.setPath(m_path, recursive); !result) {
                 NF_LOG_ERROR("failed to scan folder " << m_path << ": "
                              << result.error().what());
                 return TaskStatus::Failed;
@@ -127,54 +137,70 @@ NfTask::TaskStatus NfImportToProjectTask::importFolder()
 
                 auto nextDirectory = dirIterator.next();
                 if (!nextDirectory) {
-                        NF_LOG_ERROR("failed to scan folder " << m_path << ": "
+                        NF_LOG_ERROR("failed to scan folder "
+                                     << m_path << ": "
                                      << nextDirectory.error().what());
                         return TaskStatus::Failed;
                 }
 
                 // No more directories. Import finished.
-                if (!nextDirectory.value()) {
+                if (!nextDirectory.value())
                         break;
-                }
 
                 auto directory = *nextDirectory.value();
                 if (const auto status = importPhotosFromDirectory(directory);
-                    status != TaskStatus::Success)
+                    status != TaskStatus::Success) {
                         return status;
+                }
 
                 notifyUpdated();
         }
 
-        NF_LOG_DEBUG("folder import finished: " << m_path);
+        NF_LOG_DEBUG("folder import finished: " << path);
 
         return TaskStatus::Success;
 }
 
+NfTask::TaskStatus NfImportToProjectTask::scanForPhotos(const std::filesystem::path &path,
+                                                        bool recusrsive)
+{
+        NF_LOG_ERROR("error on scanning paths");
+        return TaskStatus::Success;
+}
+
+/**
+ * Imports photos from a directory.
+ *
+ * It will import ony all photos found at the level the directory
+ * stored in the path parameter. If the folder contains
+ * photos it will be registered into the DB folders table.
+ * For projects there is no need to store
+ * paths that are 'taouched' by the import
+ * but donot contain photos.
+ *
+ * @param path path to the folder.
+ *
+ * @return The status of the import operation.
+ */
 NfTask::TaskStatus
-NfImportToProjectTask::importPhotosFromDirectory(const std::filesystem::path& path)
+NfImportToProjectTask::importPhotosFromDirectory(const std::filesystem::path &path,
+                                                 bool recusrsive)
 {
         NF_LOG_DEBUG("import photos from directory: " << path);
 
         NfPhotoDirectoryIterator photoIterator;
-        std::string settingsError;
-        const auto setting = NfSettings::load(&settingsError);
-        if (!settingsError.empty())
-                NF_LOG_ERROR(settingsError);
-        std::vector<std::string> selectedExtensions(
-                setting.selectedFormats.begin(), setting.selectedFormats.end());
-        photoIterator.setExtensions(selectedExtensions);
+        photoIterator->setRecursive(false);
+        photoIterator.setExtensions(m_extensions);
 
+        // Set the path as non-recursive. Scan only the specified directory,
+        // excluding its subdirectories.
         if (const auto result = photoIterator.setPath(path, false); !result) {
                 NF_LOG_ERROR("failed to scan photos in folder " << path << ": "
                              << result.error().what());
                 return TaskStatus::Failed;
         }
 
-        if (m_library->addFolder(path) == -1) {
-                NF_LOG_ERROR("failed to add folder: " << path);
-                return TaskStatus::Failed;
-        }
-
+        const std::filesystem::path addedFolder;
         while (true) {
                 if (isCancelled())
                         return TaskStatus::Cancelled;
@@ -202,11 +228,36 @@ NfImportToProjectTask::importPhotosFromDirectory(const std::filesystem::path& pa
                         continue;
                 }
 
-                m_library->addPhoto(photo);
-                m_data.importedPhotos++;
+                if (!m_project->addPhoto(photo, folderId)) {
+                        NF_LOG_ERROR("failed to add photo: " << path);
+                        return TaskStatus::Failed;
+                }
 
+                m_data.importedPhotos++;
                 m_progressTimer.tick();
         }
+}
+
+void NfImportToProjectTask::notifySubmitted()
+{
+        notifyTaskAdded(m_data);
+}
+
+void NfImportToProjectTask::notifyCanceled()
+{
+        // TODO: for now canceled is qualified as removed too
+        // Implement cancel nofication for UI
+        notifyRemoved();
+}
+
+void NfImportToProjectTask::notifyUpdated()
+{
+        notifyTaskUpdated(m_data);
+}
+
+void NfImportToProjectTask::notifyRemoved()
+{
+        notifyTaskRemoved();
 }
 
 } // namespace NfCore

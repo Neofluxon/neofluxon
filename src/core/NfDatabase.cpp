@@ -502,29 +502,15 @@ NfDatabase::libraries() const
 }
 
 int64_t NfDatabase::addFolder(const std::filesystem::path& path,
-                                     int64_t libraryId)
+                              int64_t libraryId)
 {
-        const std::string pathStr = path.lexically_normal().generic_string();
+        const std::string pathStr = NfFileUtils::pathToUtf8(path);
 
         sqlite3_stmt* stmt = nullptr;
-        const char* insertFolderSql =
-                "INSERT OR IGNORE INTO folders (path) VALUES (?);";
+        const char* sql = R("INSERT INTO folders (path) VALUES (?) "
+                            "ON CONFLICT(path) DO UPDATE SET path = excluded.path "
+                            "RETURNING id;");
         if (sqlite3_prepare_v2(m_db, insertFolderSql, -1, &stmt, nullptr) != SQLITE_OK)
-                return -1;
-
-        sqlite3_bind_text(stmt, 1,
-                           pathStr.c_str(),
-                           -1,
-                           SQLITE_TRANSIENT);
-
-        const auto insertResult = sqlite3_step(stmt);
-        sqlite3_finalize(stmt);
-        if (insertResult != SQLITE_DONE)
-                return -1;
-
-        const char* selectSql = "SELECT id FROM folders WHERE path = ?;";
-
-        if (sqlite3_prepare_v2(m_db, selectSql, -1, &stmt, nullptr) != SQLITE_OK)
                 return -1;
 
         sqlite3_bind_text(stmt, 1,
@@ -537,11 +523,16 @@ int64_t NfDatabase::addFolder(const std::filesystem::path& path,
                 id = sqlite3_column_int64(stmt, 0);
 
         sqlite3_finalize(stmt);
+
         if (id < 0)
                 return -1;
 
-        const char* associateSql =
-                "INSERT OR IGNORE INTO library_folders (library_id, folder_id) VALUES (?, ?);";
+        // Jut insert folder, do not associate it to a library.
+        if (libraryId < 0)
+                return id:
+
+        const char* associateSql = R("INSERT OR IGNORE INTO library_folders "
+                                     "(library_id, folder_id) VALUES (?, ?);");
         if (sqlite3_prepare_v2(m_db, associateSql, -1, &stmt, nullptr) != SQLITE_OK)
                 return -1;
 
@@ -556,14 +547,14 @@ int64_t NfDatabase::addFolder(const std::filesystem::path& path,
 }
 
 int64_t NfDatabase::addImage(uint64_t photo_id,
-                                    int64_t folderId,
-                                    const std::string& fileName,
-                                    NfPhoto::PhotoFormat format,
-                                    std::uintmax_t sizeOnDisk,
-                                    int64_t timestamp,
-                                    int64_t cameraId,
-                                    int64_t lensId,
-                                    int rating)
+                             int64_t folderId,
+                             const std::string& fileName,
+                             NfPhoto::PhotoFormat format,
+                             std::uintmax_t sizeOnDisk,
+                             int64_t timestamp,
+                             int64_t cameraId,
+                             int64_t lensId,
+                             int rating)
 {
         NF_LOG_DEBUG("photo_id: " << photo_id
                      << "folderId: " << folderId

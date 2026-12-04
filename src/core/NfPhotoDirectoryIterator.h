@@ -55,7 +55,7 @@ private:
         std::string normalizeExtension(const std::string& extension) const;
 
 private:
-        bool m_recursive{true};
+        bool m_recursive{false};
         std::filesystem::path m_path;
         std::filesystem::directory_iterator m_dirIterator;
         std::filesystem::directory_iterator m_dirEnd;

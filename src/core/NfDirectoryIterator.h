@@ -37,15 +37,13 @@ public:
 
         std::expected<void, std::filesystem::filesystem_error>
         setPath(const std::filesystem::path& path, bool recursive = true);
-
         void setRecursive(bool recursive);
-
         std::expected<std::optional<std::filesystem::path>,
                       std::filesystem::filesystem_error>
         next();
 
 private:
-        bool m_recursive{true};
+        bool m_recursive{false};
         std::filesystem::path m_path;
         std::filesystem::directory_iterator m_dirIterator;
         std::filesystem::directory_iterator m_dirEnd;

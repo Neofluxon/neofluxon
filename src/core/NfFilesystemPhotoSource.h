@@ -40,7 +40,7 @@ class NfFilesystemPhotoSource
 
  private:
         std::filesystem::path m_path;
-        bool m_recursive{true};
+        bool m_recursive{false};
 };
 
 } // NfCore

@@ -22,6 +22,7 @@ set(CORE_HEADERS
         utils/NfStringUtils.h
         utils/NfTimeUtils.h
         utils/NfScopedTimer.h
+        NfFolderFiles.h
         NfApplicationPaths.h
         NfDiskCache.h
         NfSettings.h

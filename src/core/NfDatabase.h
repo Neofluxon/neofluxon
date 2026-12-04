@@ -89,7 +89,7 @@ public:
         std::unique_ptr<NfLibraryEntry> library(std::string_view name) const;
         std::vector<int64_t> libraryIds() const;
         std::vector<NfLibraryEntry> libraries() const;
-        int64_t addFolder(const std::filesystem::path& path, int64_t libraryId);
+        int64_t addFolder(const std::filesystem::path& path, int64_t libraryId = -1);
         int64_t addImage(uint64_t photo_id,
                          int64_t folderId,
                          const std::string& fileName,
