@@ -21,67 +21,109 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_PATH_SCANNER_H
-#define NF_PATH_SCANNER_H
-
 #include "NfPathScanner.h"
+#include "NfDirectoryIterator.h"
+#include "NfPhotoDirectoryIterator.h"
+#include "NfLogger.h"
+
+#include <utility>
 
 namespace NfCore {
 
 NfPathScanner::NfPathScanner(const std::filesystem::path &path,
-                             std::vector<std::string> fileExtentions,
-                             bool recusrsive)
-        , m_recursive{recusrsive}
+                             std::vector<std::string> fileExtensions,
+                             bool recursive)
+        : m_path{path}
+        , m_fileExtensions{std::move(fileExtensions)}
+        , m_recursive{recursive}
 {
 }
 
-void NfPathScanner::setCancelCallback(NfPathScanner::IsCancelCallback cb)
+bool NfPathScanner::scan(IsCancelCallback isCancelled)
 {
-        m_cancelCallback = std::move(cb);
-}
+        m_paths.clear();
+        const auto failScan = [this]() {
+                m_paths.clear();
+                return false;
+        };
 
-NfErrorCode NfPathScanner::scan()
-{
         NfDirectoryIterator dirIterator;
         if (const auto result = dirIterator.setPath(m_path, m_recursive); !result) {
                 NF_LOG_ERROR("failed to set directory iterator path: "
                              << m_path << ": "
                              << result.error().what());
-                return result;
+                return failScan();
         }
 
-        m_paths.emplace_back(m_path, {});
-        const auto resError = scanFolder(m_paths.back().files);
-        if (resError != NfErrorCode::NfOk)
-                return resError;
+        if (isCancelled && isCancelled())
+                return failScan();
+        if (!scanFolder(m_path, isCancelled))
+                return failScan();
+        if (!m_recursive)
+                return true;
 
         while (true) {
-                if (cb && cb())
-                        return NfErrorCore::NfOk;
+                if (isCancelled && isCancelled())
+                        return failScan();
 
                 auto nextDirectory = dirIterator.next();
                 if (!nextDirectory) {
                         NF_LOG_ERROR("failed to get the next directory "
                                      << m_path << ": "
                                      << nextDirectory.error().what());
-                        return NfErrorCore::DirectoryIterationError;
+                        return failScan();
                 }
 
-                // Scan finished. No more directories.
                 if (!nextDirectory.value())
-                        return NfOk;
+                        return true;
 
-                resError = scanFolder(*nextDirectory.value());
-                if (resError != TaskStatus::Success)
-                        return resError;
+                if (!scanFolder(*nextDirectory.value(), isCancelled))
+                        return failScan();
         }
 }
 
-PathsList NfPathScanner::takePaths()
+bool NfPathScanner::scanFolder(const std::filesystem::path& folder,
+                               const IsCancelCallback& isCancelled)
 {
-        return std::move(m_paths);
+        NfPhotoDirectoryIterator photoIterator;
+        if (!m_fileExtensions.empty())
+                photoIterator.setExtensions(m_fileExtensions);
+
+        if (const auto result = photoIterator.setPath(folder, false); !result) {
+                NF_LOG_ERROR("failed to scan photos in folder "
+                             << folder << ": " << result.error().what());
+                return false;
+        }
+
+        NfFolderFiles folderFiles{folder, {}};
+        while (true) {
+                if (isCancelled && isCancelled())
+                        return false;
+
+                auto nextPhoto = photoIterator.next();
+                if (!nextPhoto) {
+                        NF_LOG_ERROR("failed to scan photos in folder "
+                                     << folder << ": "
+                                     << nextPhoto.error().what());
+                        return false;
+                }
+
+                if (!nextPhoto.value())
+                        break;
+
+                folderFiles.files.push_back(
+                        nextPhoto.value()->path().filename().string());
+        }
+
+        if (!folderFiles.files.empty())
+                m_paths.push_back(std::move(folderFiles));
+
+        return true;
 }
 
-} // namepsace NfCore
+const NfPathScanner::PathsList& NfPathScanner::paths() const
+{
+        return m_paths;
+}
 
-#endif // NF_PATH_SCANNER_H
+} // namespace NfCore

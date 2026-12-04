@@ -51,6 +51,8 @@ public:
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
         void removeProject(uint64_t id);
         std::optional<NfCore::NfProjectData> getProject(uint64_t id) const;
+        void importSource(uint64_t projectId,
+                          const NfCore::NfPhotoSource& source);
 
 signals:
         void projectsListUpdated(std::vector<NfCore::NfProjectData> projects);

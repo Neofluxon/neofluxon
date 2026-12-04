@@ -53,7 +53,7 @@ public:
         std::vector<std::unique_ptr<NfLibraryRepresentation>> representations() const;
         std::optional<NfDateRange> dateTimeRange() const;
         bool addFolder(const std::filesystem::path& folder);
-        void addPhoto(const NfPhoto& photo);
+        bool addPhoto(const NfPhoto& photo);
         std::vector<NfPhoto> queryPhotos(const NfLibraryQuery &query) const;
         bool folderExists(std::filesystem::path &folder) const;
         bool setImageFavorite(const NfPhotoId& photoId, bool favorite = true);

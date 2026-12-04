@@ -93,7 +93,7 @@ bool NfLibrary::addFolder(const std::filesystem::path& folder)
         return true;
 }
 
-void NfLibrary::addPhoto(const NfPhoto& photo, int64_t folderId)
+bool NfLibrary::addPhoto(const NfPhoto& photo)
 {
         NF_LOG_DEBUG("add photo: " << photo.path());
         if (!photo.isValid()) {
@@ -101,13 +101,11 @@ void NfLibrary::addPhoto(const NfPhoto& photo, int64_t folderId)
                 return false;
         }
 
-        if (folderId >= 0) {
-                NfDatabase::Transaction tx(m_db);
-                auto folderId = m_db->addFolder(photo.path().parent_path(), id());
-                if (folderId < 0) {
-                        NF_LOG_ERROR("Failed to add folder: " << photo.path());
-                        return false;
-                }
+        NfDatabase::Transaction tx(m_db);
+        const auto folderId = m_db->addFolder(photo.path().parent_path(), id());
+        if (folderId < 0) {
+                NF_LOG_ERROR("Failed to add folder: " << photo.path());
+                return false;
         }
 
         NF_LOG_DEBUG("folder id: " << folderId);
@@ -115,17 +113,17 @@ void NfLibrary::addPhoto(const NfPhoto& photo, int64_t folderId)
         int cameraId = storeCamera(photo.cameraMaker(),
                                    photo.cameraModel());
         int lensId   = storeLens(photo.lens());
-        auto id = m_db->addImage(photo.id().value(),
-                                 folderId,
-                                 photo.name(),
-                                 photo.format(),
-                                 photo.sizeOnDisk(),
-                                 photo.dateTaken().time_since_epoch().count(),
-                                 cameraId,
-                                 lensId,
-                                 photo.rating());
+        const auto photoId = m_db->addImage(photo.id().value(),
+                                            folderId,
+                                            photo.name(),
+                                            photo.format(),
+                                            photo.sizeOnDisk(),
+                                            photo.dateTaken().time_since_epoch().count(),
+                                            cameraId,
+                                            lensId,
+                                            photo.rating());
 
-        if (id < 0) {
+        if (photoId < 0) {
                 NF_LOG_ERROR("Failed to add photo entry: " << photo.path());
                 return false;
         }

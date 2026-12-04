@@ -26,6 +26,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 struct NfFolderFiles {
         std::filesystem::path folder;

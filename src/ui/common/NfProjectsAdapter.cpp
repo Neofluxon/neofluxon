@@ -76,4 +76,10 @@ std::optional<NfCore::NfProjectData> NfProjectsAdapter::getProject(uint64_t id) 
         return m_projectsManager->getProject(id);
 }
 
+void NfProjectsAdapter::importSource(uint64_t projectId,
+                                     const NfCore::NfPhotoSource& source)
+{
+        m_projectsManager->importSource(projectId, source);
+}
+
 } // namespace NfUi

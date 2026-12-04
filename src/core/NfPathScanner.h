@@ -24,25 +24,32 @@
 #ifndef NF_PATH_SCANNER_H
 #define NF_PATH_SCANNER_H
 
-#include "NfPhoto.h"
 #include "NfFolderFiles.h"
 
-#include <function>
-#include <dequeue>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <vector>
 
 namespace NfCore {
 
 class NfPathScanner {
 public:
-        IsCancelCallback = using std::function<bool>();
+        using IsCancelCallback = std::function<bool()>;
         using PathsList = std::vector<NfFolderFiles>;
         explicit NfPathScanner(const std::filesystem::path &path,
-                               std::vector<std::string> fileExtentions = {},
-                               bool recusrsive = false);
-        bool scan(IsCancelCallback cb = {});
+                               std::vector<std::string> fileExtensions = {},
+                               bool recursive = false);
+        bool scan(IsCancelCallback isCancelled = {});
         const PathsList& paths() const;
 
 private:
+        bool scanFolder(const std::filesystem::path& folder,
+                        const IsCancelCallback& isCancelled);
+
+        std::filesystem::path m_path;
+        std::vector<std::string> m_fileExtensions;
+        bool m_recursive{false};
         PathsList m_paths;
 };
 

@@ -21,10 +21,13 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_IMPORT_TO_FOLDER_TASK_H
-#define NF_IMPORT_TO_FOLDER_TASK_H
+#ifndef NF_IMPORT_TO_PROJECT_TASK_H
+#define NF_IMPORT_TO_PROJECT_TASK_H
 
 #include "NfImportToProjectTaskData.h"
+#include "NfPhotoSource.h"
+#include "NfProjectData.h"
+#include "NfFolderFiles.h"
 #include "NfTimer.h"
 #include "NfUserTask.h"
 
@@ -33,13 +36,14 @@
 
 namespace NfCore {
 
-class NfLibrary;
 class NfUserTaskManager;
+class NfProjectsManager;
 
 class NfImportToProjectTask : public NfUserTask {
 public:
         NfImportToProjectTask(NfPhotoSource source,
-                              NfPorjectData project,
+                              NfProjectData project,
+                              NfProjectsManager* projectsManager,
                               NfUserTaskManager* taskManager);
         NfImportToProjectTask(NfImportToProjectTask&&) noexcept = default;
         NfImportToProjectTask& operator=(NfImportToProjectTask&&) noexcept = default;
@@ -53,15 +57,18 @@ public:
         void notifyRemoved() override;
 
 private:
-        TaskStatus importFolder();
-        TaskStatus importPhotosFromDirectory(const std::filesystem::path& path);
+        TaskStatus importFromFileSystem(const NfFilesystemPhotoSource& source);
+        TaskStatus importFolder(const std::filesystem::path& path,
+                                bool recursive);
+        TaskStatus importPhotosFromDirectory(const NfFolderFiles& folder);
 
-        std::filesystem::path m_path;
-        std::unique_ptr<NfLibrary> m_library;
+        NfPhotoSource m_source;
+        NfProjectData m_project;
+        NfProjectsManager* m_projectsManager;
         NfImportToProjectTaskData m_data;
         NfTimer m_progressTimer;
 };
 
 } // namespace NfCore
 
-#endif // NF_IMPORT_TO_FOLDER_TASK_H
+#endif // NF_IMPORT_TO_PROJECT_TASK_H

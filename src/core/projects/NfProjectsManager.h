@@ -37,6 +37,8 @@ namespace NfCore {
 
 class NfDatabase;
 class NfProjectQuery;
+class NfScheduler;
+class NfUserTaskManager;
 
 /**
 * TODO: For now the projects manger makes synchronous requests to DB.
@@ -45,7 +47,9 @@ class NfProjectQuery;
 */
 class NfProjectsManager  {
 public:
-        explicit NfProjectsManager(NfDatabase *db);
+        NfProjectsManager(NfDatabase *db,
+                          NfScheduler* backgroundScheduler,
+                          NfUserTaskManager* userTaskManager);
         NfProjectsManager(const NfProjectsManager&) = delete;
         NfProjectsManager& operator=(const NfProjectsManager&) = delete;
         std::optional<NfProjectData> getProject(int64_t id) const;
@@ -55,12 +59,15 @@ public:
         bool removeProject(uint64_t id);
         std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
         void importSource(uint64_t projectId, const NfPhotoSource& source);
+        bool addPhotoToProject(int64_t projectId, const NfPhoto& photo);
 
 private:
         bool createProjectPath(const NfProjectInfo& info);
         bool projectExists(const NfProjectInfo& info);
 
         NfDatabase *m_db;
+        NfScheduler* m_backgroundScheduler;
+        NfUserTaskManager* m_userTaskManager;
 };
 
 } // namespace NfCore

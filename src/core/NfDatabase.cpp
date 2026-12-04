@@ -507,10 +507,10 @@ int64_t NfDatabase::addFolder(const std::filesystem::path& path,
         const std::string pathStr = NfFileUtils::pathToUtf8(path);
 
         sqlite3_stmt* stmt = nullptr;
-        const char* sql = R("INSERT INTO folders (path) VALUES (?) "
-                            "ON CONFLICT(path) DO UPDATE SET path = excluded.path "
-                            "RETURNING id;");
-        if (sqlite3_prepare_v2(m_db, insertFolderSql, -1, &stmt, nullptr) != SQLITE_OK)
+        const char* sql = R"(INSERT INTO folders (path) VALUES (?)
+                            ON CONFLICT(path) DO UPDATE SET path = excluded.path
+                            RETURNING id;)";
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK)
                 return -1;
 
         sqlite3_bind_text(stmt, 1,
@@ -527,12 +527,11 @@ int64_t NfDatabase::addFolder(const std::filesystem::path& path,
         if (id < 0)
                 return -1;
 
-        // Jut insert folder, do not associate it to a library.
         if (libraryId < 0)
-                return id:
+                return id;
 
-        const char* associateSql = R("INSERT OR IGNORE INTO library_folders "
-                                     "(library_id, folder_id) VALUES (?, ?);");
+        const char* associateSql = R"(INSERT OR IGNORE INTO library_folders
+                                     (library_id, folder_id) VALUES (?, ?);)";
         if (sqlite3_prepare_v2(m_db, associateSql, -1, &stmt, nullptr) != SQLITE_OK)
                 return -1;
 
@@ -1516,6 +1515,108 @@ NfDatabase::getProjectByName(const std::string& name) const
                 return std::nullopt;
 
         return project;
+}
+
+bool NfDatabase::addImageToProject(int64_t projectId, int64_t imageId)
+{
+        constexpr auto sql = R"(
+            INSERT OR IGNORE INTO project_images (project_id, image_id)
+            VALUES (?, ?);
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project image insert: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        sqlite3_bind_int64(stmt, 1, projectId);
+        sqlite3_bind_int64(stmt, 2, imageId);
+        const auto result = sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+        if (result != SQLITE_DONE) {
+                NF_LOG_ERROR("can't add image to project: " << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        constexpr auto updateSql =
+                "UPDATE projects SET modified_date = unixepoch() WHERE id = ?;";
+        if (sqlite3_prepare_v2(m_db, updateSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project timestamp update: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        sqlite3_bind_int64(stmt, 1, projectId);
+        const auto updateResult = sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+        if (updateResult != SQLITE_DONE) {
+                NF_LOG_ERROR("can't update project timestamp: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        return true;
+}
+
+NfImageRecords NfDatabase::getProjectImages(int64_t projectId) const
+{
+        NfImageRecords images;
+        constexpr auto sql = R"(
+            SELECT i.file_name,
+                   i.file_size,
+                   i.format,
+                   i.datetime_taken,
+                   f.path,
+                   i.favorite,
+                   i.rating
+            FROM project_images AS pi
+            JOIN images AS i ON i.id = pi.image_id
+            JOIN folders AS f ON f.id = i.folder_id
+            WHERE pi.project_id = ?
+            ORDER BY f.path, i.file_name COLLATE NOCASE;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project image query: "
+                             << sqlite3_errmsg(m_db));
+                return images;
+        }
+
+        sqlite3_bind_int64(stmt, 1, projectId);
+        int result = SQLITE_OK;
+        while ((result = sqlite3_step(stmt)) == SQLITE_ROW) {
+                int index = 0;
+                const auto* fileName = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, index++));
+                const auto fileSize = static_cast<std::uintmax_t>(
+                        sqlite3_column_int64(stmt, index++));
+                const auto format = static_cast<NfPhoto::PhotoFormat>(
+                        sqlite3_column_int(stmt, index++));
+                const auto dateTaken = sqliteColumnTimePoint(stmt, index++);
+                const auto* folderPath = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, index++));
+
+                images.push_back({
+                        .path = folderPath && fileName
+                                ? std::filesystem::path(folderPath) / fileName
+                                : std::filesystem::path{},
+                        .name = fileName ? fileName : "",
+                        .sizeOnDisk = fileSize,
+                        .format = format,
+                        .dateTaken = dateTaken,
+                        .favorite = sqlite3_column_int(stmt, index++) != 0,
+                        .rating = sqlite3_column_type(stmt, index) == SQLITE_NULL
+                                ? 0
+                                : sqlite3_column_int(stmt, index)
+                });
+        }
+
+        if (result != SQLITE_DONE)
+                NF_LOG_ERROR("can't query project images: " << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return images;
 }
 
 /*std::vector<std::unique_ptr<NfRepresentationRecord>>

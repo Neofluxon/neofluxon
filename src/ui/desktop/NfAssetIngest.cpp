@@ -76,11 +76,18 @@ void NfAssetIngest::addNewProject(const NfPhotoSource& source)
         if (dialog.exec() != QDialog::Accepted)
                 return;
 
-        m_assetIngestManger->importToProject(source);
+        addToCurrentProject(source);
 }
 
 void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)
 {
+        const auto projectId = m_context.uiState()->projectsModeState()->currentProject();
+        if (projectId <= 0 || !m_context.projects()->getProject(projectId)) {
+                NF_LOG_ERROR("cannot import photos: no project is selected");
+                return;
+        }
+
+        m_context.projects()->importSource(projectId, source);
 }
 
 void NfAssetIngest::addToLibrary(const NfPhotoSource& source)

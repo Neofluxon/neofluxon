@@ -130,7 +130,10 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                         return false;
                 }
 
-                auto projectsManager = std::make_unique<NfProjectsManager>(neofluxonDatabase.get());
+                auto projectsManager = std::make_unique<NfProjectsManager>(
+                        neofluxonDatabase.get(),
+                        backgroundScheduler.get(),
+                        userTaskManager.get());
                 auto libraryManager = std::make_unique<NfLibraryManager>(neofluxonDatabase.get(),
                                                                          backgroundScheduler.get(),
                                                                          foregroundScheduler.get(),

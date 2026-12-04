@@ -26,14 +26,20 @@
 #include "NfPhoto.h"
 #include "NfProjectQuery.h"
 #include "NfImportToProjectTask.h"
+#include "NfScheduler.h"
+#include "NfUserTaskManager.h"
 #include "NfLogger.h"
 
 #include <fstream>
 
 namespace NfCore {
 
-NfProjectsManager::NfProjectsManager(NfDatabase *db)
+NfProjectsManager::NfProjectsManager(NfDatabase *db,
+                                     NfScheduler* backgroundScheduler,
+                                     NfUserTaskManager* userTaskManager)
         : m_db{db}
+        , m_backgroundScheduler{backgroundScheduler}
+        , m_userTaskManager{userTaskManager}
 {
 }
 
@@ -108,7 +114,30 @@ bool NfProjectsManager::removeProject(uint64_t id)
 std::vector<NfPhoto>
 NfProjectsManager::queryPhotos(const NfProjectQuery &query) const
 {
-        return {};
+        if (query.projectId <= 0)
+                return {};
+
+        using Mode = NfDatabase::Transaction::Mode;
+        NfDatabase::Transaction tx(m_db, Mode::LockOnly);
+        const auto imageRecords = m_db->getProjectImages(query.projectId);
+
+        std::vector<NfPhoto> photos;
+        photos.reserve(imageRecords.size());
+        for (const auto& record : imageRecords) {
+                NfPhoto photo(record.path);
+                if (!photo.id().isValid())
+                        continue;
+
+                photo.setName(record.name);
+                photo.setSizeOnDisk(record.sizeOnDisk);
+                photo.setFormat(record.format);
+                photo.setDateTaken(record.dateTaken);
+                photo.setFavorite(record.favorite);
+                photo.setRating(record.rating);
+                photos.push_back(std::move(photo));
+        }
+
+        return photos;
 }
 
 bool NfProjectsManager::createProjectPath(const NfProjectInfo& info)
@@ -151,12 +180,13 @@ void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& so
 {
         auto project = getProject(projectId);
         if (!project) {
-                NF_LOG_ERROR("projct doesn't exist, id = " << id);
+                NF_LOG_ERROR("project doesn't exist, id = " << projectId);
                 return;
         }
 
         auto task = std::make_unique<NfImportToProjectTask>(source,
-                                                            std::move(project),
+                                                            std::move(*project),
+                                                            this,
                                                             m_userTaskManager);
         task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
                 auto* importTask = dynamic_cast<NfImportToProjectTask*>(result);
@@ -181,6 +211,60 @@ void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& so
 
         NF_LOG_DEBUG("import to project task submitted for project ID : "
                      << projectId);
+}
+
+bool NfProjectsManager::addPhotoToProject(int64_t projectId,
+                                          const NfPhoto& photo)
+{
+        if (!photo.isValid()) {
+                NF_LOG_ERROR("cannot add invalid photo to project: " << photo.path());
+                return false;
+        }
+
+        NfDatabase::Transaction tx(m_db);
+        const auto folderId = m_db->addFolder(photo.path().parent_path());
+        if (folderId < 0) {
+                NF_LOG_ERROR("failed to add photo folder: "
+                             << photo.path().parent_path());
+                return false;
+        }
+
+        int64_t cameraId = -1;
+        if (!photo.cameraMaker().empty()) {
+                cameraId = m_db->addCamera(photo.cameraMaker(), photo.cameraModel());
+                if (cameraId < 0) {
+                        NF_LOG_ERROR("failed to add camera details for photo: "
+                                     << photo.path());
+                        return false;
+                }
+        }
+
+        int64_t lensId = -1;
+        if (!photo.lens().empty()) {
+                lensId = m_db->addLens(photo.lens());
+                if (lensId < 0) {
+                        NF_LOG_ERROR("failed to add lens details for photo: "
+                                     << photo.path());
+                        return false;
+                }
+        }
+
+        const auto imageId = m_db->addImage(photo.id().value(),
+                                            folderId,
+                                            photo.name(),
+                                            photo.format(),
+                                            photo.sizeOnDisk(),
+                                            photo.dateTaken().time_since_epoch().count(),
+                                            cameraId,
+                                            lensId,
+                                            photo.rating());
+        if (imageId < 0 || !m_db->addImageToProject(projectId, imageId)) {
+                NF_LOG_ERROR("failed to register photo in project: " << photo.path());
+                return false;
+        }
+
+        tx.commit();
+        return true;
 }
 
 } // namespace NfCore

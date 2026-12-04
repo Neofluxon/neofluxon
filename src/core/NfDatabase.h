@@ -131,6 +131,8 @@ public:
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
         bool removeProject(uint64_t id);
         std::optional<NfProjectData> getProjectByName(const std::string& name) const;
+        NfImageRecords getProjectImages(int64_t projectId) const;
+        bool addImageToProject(int64_t projectId, int64_t imageId);
 
 protected:
         void populateSourceData(NfRepresentationRecord *record);

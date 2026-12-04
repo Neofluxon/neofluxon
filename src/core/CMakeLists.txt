@@ -66,6 +66,8 @@ set(CORE_HEADERS
         NfUserTaskData.h
         NfImportFolderTaskData.h
         NfImportFolderTask.h
+        NfFolderFiles.h
+        NfPathScanner.h
         NfUserTaskManager.h
         NfThumbnail.h
         NfThumbnailTask.h
@@ -85,6 +87,8 @@ set(CORE_HEADERS
         projects/NfProjectQuery.h
         projects/NfProjectPhotoSource.h
         projects/NfProjectPhotoScanTask.h
+        projects/NfImportToProjectTaskData.h
+        projects/NfImportToProjectTask.h
  )
 
 set(CORE_SOURCES
@@ -126,6 +130,7 @@ set(CORE_SOURCES
         NfTimer.cpp
         NfUserTask.cpp
         NfImportFolderTask.cpp
+        NfPathScanner.cpp
         NfUserTaskManager.cpp
         NfThumbnail.cpp
         NfThumbnailTask.cpp
@@ -138,6 +143,7 @@ set(CORE_SOURCES
         library/NfLibraryTreeNode.cpp
         library/NfLibraryTreeTask.cpp
         projects/NfProjectsManager.cpp
+        projects/NfImportToProjectTask.cpp
         projects/NfProjectPhotoSource.cpp
         projects/NfProjectPhotoScanTask.cpp
 )
