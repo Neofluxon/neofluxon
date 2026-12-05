@@ -27,6 +27,10 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <function>
+#include <optional>
+#include <expected>
+#include <system_error>
 
 namespace NfCore {
 
@@ -38,6 +42,20 @@ public:
                 Lower
         };
 
+        struct CopyResult {
+                std::filesystem::path filePath;
+                std::string checkSum;
+                bool canceled{false};
+        };
+
+        enum class FileComparisonResult {
+                Canceled,
+                Different,
+                Identical,
+        };
+
+        using IsCanceledCallback = std::function<bool>();
+
         NfFileUtils() = delete;
         static std::filesystem::path pathFromUtf8(std::string_view path);
         static std::string pathToUtf8(const std::filesystem::path& path);
@@ -45,7 +63,15 @@ public:
                                      Case casing = Case::Preserve);
         static bool fileExists(const std::filesystem::path& path);
         static std::optional<std::uintmax_t> fileSize(const std::filesystem::path& path);
-        static std::optional<std::chrono::system_clock::time_point> modificationTime(const std::filesystem::path& path);
+        static std::optional<std::chrono::system_clock::time_point>
+        modificationTime(const std::filesystem::path& path);
+        static std::error_code copy(const std::filesystem::path &srcFilePath,
+                                    const std::filesystem::path &destDir,
+                                    IsCanceledCallback cb);
+        static std::expected<NfFileUtils::FileComparisonResult, std::error_code>
+        fileIdentical(const std::filesystem::path &file1,
+                      const std::filesystem::path &file2,
+                      IsCanceledCallback canceledCb = {});
 };
 
 } // namespace NfCore

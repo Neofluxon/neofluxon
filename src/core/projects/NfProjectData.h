@@ -40,6 +40,7 @@ struct NfProjectData {
         int64_t id{-1};
         std::string name;
         std::string description;
+        /* Project folder path */
         std::filesystem::path path;
         NfProjectStatus status{};
         int numberOfPhotos{0};

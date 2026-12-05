@@ -43,6 +43,7 @@ NfImportToProjectTask::NfImportToProjectTask(NfPhotoSource source,
         : NfUserTask{taskManager}
         , m_source{std::move(source)}
         , m_project{std::move(project)}
+        , m_projectDirectoryLayout{m_project}
         , m_projectsManager{projectsManager}
         , m_progressTimer{std::chrono::milliseconds{500},
                           [this]() { notifyUpdated(); }}
@@ -173,7 +174,22 @@ NfImportToProjectTask::importPhotosFromDirectory(const NfFolderFiles& folder)
                 if (isCancelled())
                         return TaskStatus::Cancelled;
 
-                NfPhoto photo{folder.folder / filename};
+                // Safe copy the photo file into the proejct's directory.
+                const auto sourceFilePath = folder.folder / filename;
+                const auto copyResult = NfFileUtils::safeCopy(sourceFilePath,
+                                                              m_directroyLayout.originalsPath(),
+                                                              [this](){ return isCancelled(); });
+                if (!copyResult) {
+                        NF_LOG_ERROR("error on copy photo file project path");
+                        m_data.failedPhotos++;
+                        m_progressTimer.tick();
+                        continue;
+                }
+
+                if (isCancelled() || copyResult->canceled)
+                        return TaskStatus::Canceled;
+
+                NfPhoto photo{copyResult.filePath, copyResult.checkSum};
                 if (!photo.loadSummary()) {
                         NF_LOG_ERROR("failed to load photo summary: "
                                      << photo.path());

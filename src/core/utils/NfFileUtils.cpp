@@ -24,7 +24,10 @@
 #include "NfFileUtils.h"
 #include "NfStringUtils.h"
 
+#include <cstring>
 #include <utility>
+#include <fstream>
+#include <vector>
 
 namespace NfCore {
 
@@ -71,7 +74,6 @@ std::optional<std::uintmax_t> NfFileUtils::fileSize(const std::filesystem::path&
 {
         std::error_code error;
         const auto size = std::filesystem::file_size(path, error);
-
         if (error)
                 return std::nullopt;
 
@@ -91,6 +93,105 @@ NfFileUtils::modificationTime(const std::filesystem::path& path)
                 std::chrono::system_clock::duration>(
                 modTime - fs::file_time_type::clock::now()
                 + std::chrono::system_clock::now());
+}
+
+static std::optional<CopyResult> copy(const std::filesystem::path &srcFile,
+                                      const std::filesystem::path &destFile,
+                                      IsCanceledCallback cb)
+{
+        if (srcFile.empty() || destFile.empty())
+                return std::nullopt;
+
+        auto destFile = destDir / srcFilePath.filename();
+        if (fileExists(destFile) && fileIdentical(srcFilePath, destFile))
+                return 
+
+
+        std::fstream srcFileStream {srcFilePath, std::ios::binary};
+        if (!srcFileStream)
+                return std::nullopt;
+
+        // Allocate 1MB of memory.
+        std::vector<std::byte> buffer(1024 * 1024);
+
+        while (srcFileStream.read(reinterpret_cast<char*>(buffer.data()),
+                                  static_cast<std::streamsize>(buffer.size())) ||
+               srcFileStream.gcount() > 0) {
+
+                if (cb && cb()) {
+                        cleaup();
+                        return {{}, {}, true};
+                }
+
+                const auto bytesRead = file.gcount();
+                
+
+                // Write chunk to destination.
+                // Update checksum.
+        }
+
+        return {}
+}
+
+static std::expected<NfFileUtils::FileComparisonResult, std::error_code>
+NfFileUtils::filesIdentical(const std::filesystem::path& file1,
+                            const std::filesystem::path& file2,
+                            IsCanceledCallback canceledCb)
+{
+        if (canceledCb && canceledCb())
+                return FileComparisonResult::Canceled;
+
+        auto size1 = fileSize(file1);
+        if (!size1)
+                return std::unexpected(std::make_error_code(std::errc::io_error));
+
+        auto size2 = fileSize(file2);
+        if (!size2)
+                return std::unexpected(std::make_error_code(std::errc::io_error));
+
+        if (*size1 != *size2)
+                return FileComparisonResult::Different;
+
+        std::ifstream fileStream1{file1, std::ios::binary};
+        if (!fileStream1)
+                return std::unexpected(std::make_error_code(std::errc::io_error));
+
+        std::ifstream fileStream2{file2, std::ios::binary};
+        if (!fileStream2)
+                return std::unexpected(std::make_error_code(std::errc::io_error));
+
+        constexpr std::size_t chunkSize = 1024 * 1024;
+        std::vector<std::byte> buffer1(chunkSize);
+        std::vector<std::byte> buffer2(chunkSize);
+
+        while (true)
+                {
+                        if (canceledCb && canceledCb())
+                                return FileComparisonResult::Canceled;
+
+                        fileStream1.read(reinterpret_cast<char*>(buffer1.data()),
+                                         static_cast<std::streamsize>(chunkSize));
+                        const auto bytesRead1 = fileStream1.gcount();
+
+                        fileStream2.read(reinterpret_cast<char*>(buffer2.data()),
+                                         static_cast<std::streamsize>(chunkSize));
+                        const auto bytesRead2 = fileStream2.gcount();
+
+                        if (fileStream1.bad() || fileStream2.bad())
+                                return std::unexpected(std::make_error_code(std::errc::io_error));
+
+                        if (bytesRead1 != bytesRead2)
+                                return FileComparisonResult::Different;
+
+                        if (bytesRead1 == 0)
+                                break;
+
+                        if (std::memcmp(buffer1.data(), buffer2.data(),
+                                        static_cast<std::size_t>(bytesRead1)) != 0)
+                                return FileComparisonResult::Different;
+                }
+
+        return FileComparisonResult::Identical;
 }
 
 } // namespace NfCore
