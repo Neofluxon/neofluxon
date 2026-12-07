@@ -24,6 +24,7 @@
 #include "NfFileUtils.h"
 #include "NfStringUtils.h"
 
+#include <cstddef>
 #include <cstring>
 #include <utility>
 #include <fstream>
@@ -64,22 +65,6 @@ std::string NfFileUtils::extension(const std::filesystem::path& path, Case casin
         return result;
 }
 
-bool NfFileUtils::fileExists(const std::filesystem::path& path)
-{
-        std::error_code ec;
-        return std::filesystem::is_regular_file(path, ec);
-}
-
-std::optional<std::uintmax_t> NfFileUtils::fileSize(const std::filesystem::path& path)
-{
-        std::error_code error;
-        const auto size = std::filesystem::file_size(path, error);
-        if (error)
-                return std::nullopt;
-
-        return size;
-}
-
 std::optional<std::chrono::system_clock::time_point>
 NfFileUtils::modificationTime(const std::filesystem::path& path)
 {
@@ -95,103 +80,231 @@ NfFileUtils::modificationTime(const std::filesystem::path& path)
                 + std::chrono::system_clock::now());
 }
 
-static std::optional<CopyResult> copy(const std::filesystem::path &srcFile,
-                                      const std::filesystem::path &destFile,
-                                      IsCanceledCallback cb)
+bool NfFileUtils::fileExists(const std::filesystem::path& path)
 {
-        if (srcFile.empty() || destFile.empty())
-                return std::nullopt;
-
-        auto destFile = destDir / srcFilePath.filename();
-        if (fileExists(destFile) && fileIdentical(srcFilePath, destFile))
-                return 
-
-
-        std::fstream srcFileStream {srcFilePath, std::ios::binary};
-        if (!srcFileStream)
-                return std::nullopt;
-
-        // Allocate 1MB of memory.
-        std::vector<std::byte> buffer(1024 * 1024);
-
-        while (srcFileStream.read(reinterpret_cast<char*>(buffer.data()),
-                                  static_cast<std::streamsize>(buffer.size())) ||
-               srcFileStream.gcount() > 0) {
-
-                if (cb && cb()) {
-                        cleaup();
-                        return {{}, {}, true};
-                }
-
-                const auto bytesRead = file.gcount();
-                
-
-                // Write chunk to destination.
-                // Update checksum.
-        }
-
-        return {}
+        std::error_code ec;
+        return std::filesystem::is_regular_file(path, ec);
 }
 
-static std::expected<NfFileUtils::FileComparisonResult, std::error_code>
-NfFileUtils::filesIdentical(const std::filesystem::path& file1,
-                            const std::filesystem::path& file2,
-                            IsCanceledCallback canceledCb)
+std::optional<std::uintmax_t> NfFileUtils::fileSize(const std::filesystem::path& path)
 {
-        if (canceledCb && canceledCb())
-                return FileComparisonResult::Canceled;
+        std::error_code ec;
+        const auto size = std::filesystem::file_size(path, ec);
+        if (ec)
+                return std::nullopt;
+
+        return size;
+}
+
+/**
+ * Copies a file from the source path to the destination path in chuncks.
+ * Supports cancellation through the provided callback.
+ *
+ * Returns true if the file is copied successfully. Returns false if the
+ * paths are invalid, the destination already exists, the operation is
+ * canceled, or an I/O error occurs. The error parameter is cleared at
+ * the beginning and contains the corresponding error on failure.
+ *
+ * If the operation fails after the destination file has been created,
+ * the incomplete destination file is removed.
+ *
+ * @param srcFile  Path to the source file.
+ * @param destFile Path to the destination file.
+ * @param ec       The error code if the operation fails.
+ * @param cb       Optional callback used to check if the operation is canceled.
+ * @return true if the file was copied successfully; false otherwise.
+ */
+bool NfFileUtils::copy(const std::filesystem::path& srcFile,
+                       const std::filesystem::path& destFile,
+                       std::error_code& ec,
+                       IsCanceledCallback cb)
+{
+        ec.clear();
+
+        if (srcFile.empty() || destFile.empty()) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+        }
+
+        if (cb && cb()) {
+                ec = std::make_error_code(std::errc::operation_canceled);
+                return false;
+        }
+
+        const bool exists = fileExists(destFile);
+
+        if (exists) {
+                ec = std::make_error_code(std::errc::file_exists);
+                return false;
+        }
+
+        std::ifstream srcFileStream{srcFile, std::ios::binary};
+        if (!srcFileStream) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
+
+        // Allocate 1 MiB buffer.
+        constexpr std::size_t bufferSize = 1024 * 1024;
+        std::vector<std::byte> buffer(bufferSize);
+
+        std::ofstream destFileStream{destFile, std::ios::binary};
+        if (!destFileStream) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
+
+        auto fail = [&](std::error_code error) {
+                if (destFileStream.is_open())
+                        destFileStream.close();
+
+                std::error_code cleanupError;
+                std::filesystem::remove(destFile, cleanupError);
+
+                ec = error;
+
+                return false;
+        };
+
+        while (true) {
+                if (cb && cb())
+                        return fail(std::make_error_code(std::errc::operation_canceled));
+
+                srcFileStream.read(reinterpret_cast<char*>(buffer.data()),
+                                   static_cast<std::streamsize>(buffer.size()));
+
+                if (srcFileStream.bad()
+                    || (srcFileStream.fail() && !srcFileStream.eof())) {
+                        return fail(std::make_error_code(std::errc::io_error));
+                }
+
+                const auto bytesRead = srcFileStream.gcount();
+                if (bytesRead > 0) {
+                        destFileStream.write(reinterpret_cast<const char*>(buffer.data()),
+                                             bytesRead);
+
+                        if (!destFileStream)
+                                return fail(std::make_error_code(std::errc::io_error));
+                }
+
+                if (srcFileStream.eof())
+                        break;
+        }
+
+        destFileStream.flush();
+        if (!destFileStream)
+                return fail(std::make_error_code(std::errc::io_error));
+
+        destFileStream.close();
+        if (!destFileStream)
+                return fail(std::make_error_code(std::errc::io_error));
+
+        if (cb && cb())
+                return fail(std::make_error_code(std::errc::operation_canceled));
+
+        return true;
+}
+
+/**
+ * Compares the contents of two files in fixed-size chunks to determine
+ * whether they are identical.
+ *
+ * Returns true if both files have the same size and identical contents.
+ * Returns false if the files differ, the operation is canceled, or an
+ * I/O error occurs. The error parameter is cleared at the beginning
+ * and contains the corresponding error on failure.
+ *
+ * @param file1 First file to compare.
+ * @param file2 Second file to compare.
+ * @param ec    Receives the error code if the operation fails.
+ * @param cb    Optional callback used to check whether the operation
+ *              should be canceled.
+ * @return true if the files are identical; false otherwise.
+ */
+bool NfFileUtils::filesIdentical(const std::filesystem::path& file1,
+                                 const std::filesystem::path& file2,
+                                 std::error_code &ec,
+                                 IsCanceledCallback cb)
+{
+        ec.clear();
+        if (cb && cb()) {
+                ec = std::make_error_code(std::errc::operation_canceled);
+                return false;
+        }
 
         auto size1 = fileSize(file1);
-        if (!size1)
-                return std::unexpected(std::make_error_code(std::errc::io_error));
+        if (!size1) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
 
         auto size2 = fileSize(file2);
-        if (!size2)
-                return std::unexpected(std::make_error_code(std::errc::io_error));
+        if (!size2) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
 
         if (*size1 != *size2)
-                return FileComparisonResult::Different;
+                return false;
 
         std::ifstream fileStream1{file1, std::ios::binary};
-        if (!fileStream1)
-                return std::unexpected(std::make_error_code(std::errc::io_error));
+        if (!fileStream1) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
 
         std::ifstream fileStream2{file2, std::ios::binary};
-        if (!fileStream2)
-                return std::unexpected(std::make_error_code(std::errc::io_error));
+        if (!fileStream2) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
 
         constexpr std::size_t chunkSize = 1024 * 1024;
         std::vector<std::byte> buffer1(chunkSize);
         std::vector<std::byte> buffer2(chunkSize);
 
-        while (true)
-                {
-                        if (canceledCb && canceledCb())
-                                return FileComparisonResult::Canceled;
-
-                        fileStream1.read(reinterpret_cast<char*>(buffer1.data()),
-                                         static_cast<std::streamsize>(chunkSize));
-                        const auto bytesRead1 = fileStream1.gcount();
-
-                        fileStream2.read(reinterpret_cast<char*>(buffer2.data()),
-                                         static_cast<std::streamsize>(chunkSize));
-                        const auto bytesRead2 = fileStream2.gcount();
-
-                        if (fileStream1.bad() || fileStream2.bad())
-                                return std::unexpected(std::make_error_code(std::errc::io_error));
-
-                        if (bytesRead1 != bytesRead2)
-                                return FileComparisonResult::Different;
-
-                        if (bytesRead1 == 0)
-                                break;
-
-                        if (std::memcmp(buffer1.data(), buffer2.data(),
-                                        static_cast<std::size_t>(bytesRead1)) != 0)
-                                return FileComparisonResult::Different;
+        while (true) {
+                if (cb && cb()) {
+                        ec = std::make_error_code(std::errc::operation_canceled);
+                        return false;
                 }
 
-        return FileComparisonResult::Identical;
+                fileStream1.read(reinterpret_cast<char*>(buffer1.data()),
+                                 static_cast<std::streamsize>(chunkSize));
+                const auto bytesRead1 = fileStream1.gcount();
+
+                fileStream2.read(reinterpret_cast<char*>(buffer2.data()),
+                                 static_cast<std::streamsize>(chunkSize));
+                const auto bytesRead2 = fileStream2.gcount();
+
+                if (fileStream1.bad()
+                    || (fileStream1.fail() && !fileStream1.eof())
+                    || fileStream2.bad()
+                    || (fileStream2.fail() && !fileStream2.eof())) {
+                        ec = std::make_error_code(std::errc::io_error);
+                        return false;
+                }
+
+                if (bytesRead1 != bytesRead2)
+                        return false;
+
+                if (bytesRead1 == 0)
+                        break;
+
+                if (std::memcmp(buffer1.data(), buffer2.data(),
+                                static_cast<std::size_t>(bytesRead1)) != 0)
+                        return false;
+
+                if (fileStream1.eof() || fileStream2.eof())
+                        break;
+        }
+
+        if (cb && cb()) {
+                ec = std::make_error_code(std::errc::operation_canceled);
+                return false;
+        }
+
+        return true;
 }
 
 } // namespace NfCore
