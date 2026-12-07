@@ -29,6 +29,7 @@
 #include <utility>
 #include <fstream>
 #include <vector>
+#include <limits>
 
 namespace NfCore {
 
@@ -80,9 +81,9 @@ NfFileUtils::modificationTime(const std::filesystem::path& path)
                 + std::chrono::system_clock::now());
 }
 
-bool NfFileUtils::fileExists(const std::filesystem::path& path)
+bool NfFileUtils::fileExists(const std::filesystem::path& path,
+                             std::error_code& ec)
 {
-        std::error_code ec;
         return std::filesystem::is_regular_file(path, ec);
 }
 
@@ -131,7 +132,9 @@ bool NfFileUtils::copy(const std::filesystem::path& srcFile,
                 return false;
         }
 
-        const bool exists = fileExists(destFile);
+        const bool exists = fileExists(destFile, ec);
+        if (ec)
+                return false;
 
         if (exists) {
                 ec = std::make_error_code(std::errc::file_exists);
@@ -305,6 +308,45 @@ bool NfFileUtils::filesIdentical(const std::filesystem::path& file1,
         }
 
         return true;
+}
+
+/**
+ * Generates an alternative file path by appending a numeric suffix to the
+ * filename if a file with the original name already exists.
+ *
+ * Returns the original path if it is available, or an alternative path
+ * with an incrementing numeric suffix.
+ * Returns an empty path if a filesystem error occurs or no available
+ * alternative path can be found.
+ *
+ * @param file Original file path.
+ */
+std::filesystem::path alternativeFile(const std::filesystem::path& file)
+{
+        if (file.empty())
+                return {};
+
+        std::error_code ec;
+        int suffixNumber = 0;
+        const auto filePath = file.parent_path();
+        auto fileName = file.filename();
+        while (suffixNumber < std::numeric_limits<int>::max()) {
+                const auto alternativeFile = filePath / fileName;
+                const auto exists = fileExists(alternativeFile, ec);
+
+                if (ec)
+                        return {};
+
+                if (!exists)
+                        return alternativeFile;
+
+                suffixNumber++;
+                fileName = file.stem()
+                        + "_" + std::to_string(suffixNumber)
+                        + file.extension();
+        }
+
+        return {};
 }
 
 } // namespace NfCore

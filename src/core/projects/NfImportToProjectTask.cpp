@@ -175,21 +175,34 @@ NfImportToProjectTask::importPhotosFromDirectory(const NfFolderFiles& folder)
                         return TaskStatus::Cancelled;
 
                 // Safe copy the photo file into the proejct's directory.
-                const auto sourceFilePath = folder.folder / filename;
-                const auto copyResult = NfFileUtils::safeCopy(sourceFilePath,
-                                                              m_directroyLayout.originalsPath(),
-                                                              [this](){ return isCancelled(); });
-                if (!copyResult) {
-                        NF_LOG_ERROR("error on copy photo file project path");
+                const auto srcFile = folder.folder / filename.stem;
+                const auto destFile = NfFileUtils::alternativeFile(m_directroyLayout.originalsPath()
+                                                                   / filename);
+                if (destFile.empty()) {
+                        NF_LOG_ERROR("can't get a destination file path for source file: "
+                                     << srcFile);
                         m_data.failedPhotos++;
                         m_progressTimer.tick();
                         continue;
                 }
 
-                if (isCancelled() || copyResult->canceled)
+                std::error_code ec;
+                const auto copied = NfFileUtils::copy(srcFile,
+                                                      destFile,
+                                                      ec,
+                                                      [this](){ return isCancelled(); });
+                if (ec == std::errc::operation_canceled)
                         return TaskStatus::Canceled;
 
-                NfPhoto photo{copyResult.filePath, copyResult.checkSum};
+                if (ec || !copied) {
+                        NF_LOG_ERROR("error on copy source "
+                                     << srcFile << " to " << destFile");
+                                     m_data.failedPhotos++;
+                                     m_progressTimer.tick();
+                        continue;
+                }
+
+                NfPhoto photo{destFile};
                 if (!photo.loadSummary()) {
                         NF_LOG_ERROR("failed to load photo summary: "
                                      << photo.path());

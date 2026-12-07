@@ -50,7 +50,8 @@ public:
         static std::string pathToUtf8(const std::filesystem::path& path);
         static std::string extension(const std::filesystem::path& path,
                                      Case casing = Case::Preserve);
-        static bool fileExists(const std::filesystem::path& path);
+        static bool fileExists(const std::filesystem::path& path,
+                               std::error_code& ec);
         static std::optional<std::uintmax_t> fileSize(const std::filesystem::path& path);
         static std::optional<std::chrono::system_clock::time_point>
         modificationTime(const std::filesystem::path& path);
@@ -62,6 +63,7 @@ public:
                             const std::filesystem::path& file2,
                             std::error_code& ec,
                             IsCanceledCallback cb);
+        std::filesystem::path alternativeFile(const std::filesystem::path& file);
 };
 
 } // namespace NfCore
