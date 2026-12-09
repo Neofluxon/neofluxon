@@ -128,9 +128,12 @@ bool NfPhoto::isValid() const
 bool NfPhoto::loadSummary(bool fileSystemOnly)
 {
         NfScopedTimer timer{"NfPhoto::loadSummary: ", name()};
-        if (m_filePath.empty()
-            || !m_photoId.isValid()
-            || !NfFileUtils::fileExists(m_filePath))
+        if (m_filePath.empty() || !m_photoId.isValid())
+                return false;
+
+        std::error_code ec;
+        auto exists = NfFileUtils::fileExists(m_filePath, ec);
+        if (ec || !exists)
                 return false;
 
         m_name = NfFileUtils::pathToUtf8(m_filePath.filename());

@@ -43,7 +43,7 @@ public:
                 Lower
         };
 
-        using IsCanceledCallback = std::function<bool>();
+        using IsCanceledCallback = std::function<bool()>;
 
         NfFileUtils() = delete;
         static std::filesystem::path pathFromUtf8(std::string_view path);
@@ -52,18 +52,23 @@ public:
                                      Case casing = Case::Preserve);
         static bool fileExists(const std::filesystem::path& path,
                                std::error_code& ec);
+        static bool directoryExists(const std::filesystem::path& dir,
+                                    std::error_code& ec);
         static std::optional<std::uintmax_t> fileSize(const std::filesystem::path& path);
         static std::optional<std::chrono::system_clock::time_point>
         modificationTime(const std::filesystem::path& path);
-        bool copy(const std::filesystem::path& srcFile,
-                  const std::filesystem::path& destFile,
-                  std::error_code& ec,
-                  IsCanceledCallback cb);
-        bool filesIdentical(const std::filesystem::path& file1,
-                            const std::filesystem::path& file2,
-                            std::error_code& ec,
-                            IsCanceledCallback cb);
-        std::filesystem::path alternativeFile(const std::filesystem::path& file);
+        static bool copy(const std::filesystem::path& srcFile,
+                         const std::filesystem::path& destFile,
+                         std::error_code& ec,
+                         IsCanceledCallback cb);
+        static bool filesIdentical(const std::filesystem::path& file1,
+                                   const std::filesystem::path& file2,
+                                   std::error_code& ec,
+                                   IsCanceledCallback cb);
+        static bool rename(const std::filesystem::path& srcFile,
+                           const std::filesystem::path& destFile,
+                           std::error_code& ec);
+        static std::filesystem::path alternativeFile(const std::filesystem::path& file);
 };
 
 } // namespace NfCore

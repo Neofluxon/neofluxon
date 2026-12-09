@@ -57,10 +57,19 @@ public:
         void notifyRemoved() override;
 
 private:
+        enum class PhotoImportStatus {
+                Success,
+                Failed,
+                FatalError,
+                Cancelled
+        };
+
         TaskStatus importFromFileSystem(const NfFilesystemPhotoSource& source);
         TaskStatus importFolder(const std::filesystem::path& path,
                                 bool recursive);
         TaskStatus importPhotosFromDirectory(const NfFolderFiles& folder);
+        PhotoImportStatus importPhoto(const std::filesystem::path& srcFile,
+                                      const std::filesystem::path& destFile);
 
         NfPhotoSource m_source;
         NfProjectData m_project;

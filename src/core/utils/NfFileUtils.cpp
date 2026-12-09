@@ -23,6 +23,7 @@
 
 #include "NfFileUtils.h"
 #include "NfStringUtils.h"
+#include "NfLogger.h"
 
 #include <cstddef>
 #include <cstring>
@@ -84,7 +85,23 @@ NfFileUtils::modificationTime(const std::filesystem::path& path)
 bool NfFileUtils::fileExists(const std::filesystem::path& path,
                              std::error_code& ec)
 {
-        return std::filesystem::is_regular_file(path, ec);
+        ec.clear();
+        const auto res = std::filesystem::is_regular_file(path, ec);
+        if (ec == std::errc::no_such_file_or_directory)
+                ec.clear();
+
+        return !ec && res;
+}
+
+bool NfFileUtils::directoryExists(const std::filesystem::path& dir,
+                                  std::error_code& ec)
+{
+        ec.clear();
+        const auto res = std::filesystem::is_directory(dir, ec);
+        if (ec == std::errc::no_such_file_or_directory)
+                ec.clear();
+
+        return !ec && res;
 }
 
 std::optional<std::uintmax_t> NfFileUtils::fileSize(const std::filesystem::path& path)
@@ -310,6 +327,30 @@ bool NfFileUtils::filesIdentical(const std::filesystem::path& file1,
         return true;
 }
 
+bool NfFileUtils::rename(const std::filesystem::path& srcFile,
+                         const std::filesystem::path& destFile,
+                         std::error_code& ec)
+{
+        ec.clear();
+        if (srcFile.empty() || destFile.empty()) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+        }
+
+        auto exists = fileExists(destFile, ec);
+        if (ec)
+                return false;
+
+        if (exists) {
+                ec = std::make_error_code(std::errc::file_exists);
+                return false;
+        }
+
+        std::filesystem::rename(srcFile, destFile, ec);
+
+        return !ec;
+}
+
 /**
  * Generates an alternative file path by appending a numeric suffix to the
  * filename if a file with the original name already exists.
@@ -321,11 +362,12 @@ bool NfFileUtils::filesIdentical(const std::filesystem::path& file1,
  *
  * @param file Original file path.
  */
-std::filesystem::path alternativeFile(const std::filesystem::path& file)
+std::filesystem::path NfFileUtils::alternativeFile(const std::filesystem::path& file)
 {
         if (file.empty())
                 return {};
 
+        NF_LOG_DEBUG("file: " << file);
         std::error_code ec;
         int suffixNumber = 0;
         const auto filePath = file.parent_path();
@@ -333,7 +375,6 @@ std::filesystem::path alternativeFile(const std::filesystem::path& file)
         while (suffixNumber < std::numeric_limits<int>::max()) {
                 const auto alternativeFile = filePath / fileName;
                 const auto exists = fileExists(alternativeFile, ec);
-
                 if (ec)
                         return {};
 
@@ -341,9 +382,9 @@ std::filesystem::path alternativeFile(const std::filesystem::path& file)
                         return alternativeFile;
 
                 suffixNumber++;
-                fileName = file.stem()
-                        + "_" + std::to_string(suffixNumber)
-                        + file.extension();
+                auto fileName = file.stem();
+                fileName += std::filesystem::path("_" + std::to_string(suffixNumber));
+                fileName += file.extension();
         }
 
         return {};
