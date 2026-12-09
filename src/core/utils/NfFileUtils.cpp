@@ -23,7 +23,6 @@
 
 #include "NfFileUtils.h"
 #include "NfStringUtils.h"
-#include "NfLogger.h"
 
 #include <cstddef>
 #include <cstring>
@@ -367,7 +366,6 @@ std::filesystem::path NfFileUtils::alternativeFile(const std::filesystem::path& 
         if (file.empty())
                 return {};
 
-        NF_LOG_DEBUG("file: " << file);
         std::error_code ec;
         int suffixNumber = 0;
         const auto filePath = file.parent_path();
