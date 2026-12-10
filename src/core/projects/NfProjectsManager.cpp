@@ -267,4 +267,56 @@ bool NfProjectsManager::addPhotoToProject(int64_t projectId,
         return true;
 }
 
+bool NfProjectsManager::setPhotosFavorite(int64_t projectId,
+                                          std::vector<NfPhotoId> photoIds,
+                                          bool favorite)
+{
+        NF_LOG_DEBUG("set photos favorite ["
+                     << favorite
+                     << "] for project: "   << projectId);
+
+        NfDatabase::Transaction tx(m_db);
+        auto ids = m_db->validateProjectPhotoIds(projectId, photoIds);
+        if (ids.empty()) {
+                NF_LOG_ERROR("no ids belong to projectId: "   << projectId);
+                return false;
+        }
+
+        if (!m_db->setImagesFavorite(ids, favorite)) {
+                NF_LOG_ERROR("Failed to set favorite photos for project id: "
+                             << projectId);
+                return false;
+        }
+
+        tx.commit();
+
+        return true;
+}
+
+bool NfProjectsManager::setPhotosRating(int64_t projectId,
+                                        std::vector<NfPhotoId> photoIds,
+                                        int rating)
+{
+        NF_LOG_DEBUG("set photos favorite ["
+                     << rating
+                     << "] for project: "   << projectId);
+
+        NfDatabase::Transaction tx(m_db);
+        auto ids = m_db->validateProjectPhotoIds(projectId, photoIds);
+        if (ids.empty()) {
+                NF_LOG_ERROR("no ids belong to projectId: " << projectId);
+                return false;
+        }
+
+        if (!m_db->setImagesRating(ids, rating)) {
+                NF_LOG_ERROR("Failed to set photos rating for project id: "
+                             << projectId);
+                return false;
+        }
+
+        tx.commit();
+
+        return true;
+}
+
 } // namespace NfCore

@@ -34,8 +34,19 @@ NfUiProjectModeState::NfUiProjectModeState(QObject* parent)
 {
 }
 
+void NfUiProjectModeState::setProjectId(int64_t id)
+{
+        m_projectId = id;
+}
+
+int64_t NfUiProjectModeState::projectId() const
+{
+        return m_projectId;
+}
+
 void NfUiProjectModeState::setQuery(const NfProjectQuery& q)
 {
+        m_projectId = q.projectId;
         m_query = q;
         emit queryChanged(m_query);
 }

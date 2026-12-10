@@ -35,6 +35,10 @@
 #include <vector>
 #include <optional>
 
+namespace NfCore {
+class NfPhotoId;
+}
+
 namespace NfUi {
 
 class NfProjectsAdapter : public QObject
@@ -53,6 +57,12 @@ public:
         std::optional<NfCore::NfProjectData> getProject(uint64_t id) const;
         void importSource(uint64_t projectId,
                           const NfCore::NfPhotoSource& source);
+        bool setImageFavorite(uint64_t projectId,
+                              const NfCore::NfPhotoId& photoId,
+                              bool favorite = true);
+        bool setImageRating(uint64_t projectId,
+                            const NfCore::NfPhotoId& photoId,
+                            int rating);
 
 signals:
         void projectsListUpdated(std::vector<NfCore::NfProjectData> projects);

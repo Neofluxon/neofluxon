@@ -40,6 +40,8 @@ class NfUiProjectModeState : public QObject
 
 public:
         explicit NfUiProjectModeState(QObject* parent = nullptr);
+        void setProjectId(int64_t id);
+        int64_t projectId() const;
         void setQuery(const NfCore::NfProjectQuery& query);
         const NfCore::NfProjectQuery& query() const;
         NfUiBrowserState* browser() const;
@@ -48,6 +50,7 @@ signals:
         void queryChanged(const NfCore::NfProjectQuery& query);
 
 private:
+        int64_t m_projectId{};
         NfCore::NfProjectQuery m_query;
         NfUiBrowserState *m_browserState;
 };

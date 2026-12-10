@@ -1517,6 +1517,55 @@ NfDatabase::getProjectByName(const std::string& name) const
         return project;
 }
 
+std::vector<NfPhotoId>
+NfDatabase::validateProjectPhotoIds(int64_t projectId,
+                                    const std::vector<NfPhotoId> &ids) const
+{
+        std::vector<NfPhotoId> validIds;
+        constexpr auto sql = R"(
+            SELECT 1
+            FROM images AS i
+            JOIN project_images AS pi ON pi.image_id = i.id
+            WHERE pi.project_id = ? AND i.photo_id = ?
+            LIMIT 1;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project photo lookup: "
+                             << sqlite3_errmsg(m_db));
+                return validIds;
+        }
+
+        for (const auto& id : ids) {
+                const auto photoId = std::bit_cast<int64_t>(id.value());
+                if (sqlite3_bind_int64(stmt, 1, projectId) != SQLITE_OK
+                    || sqlite3_bind_int64(stmt, 2, photoId) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't bind project photo id: "
+                                     << sqlite3_errmsg(m_db));
+                        sqlite3_finalize(stmt);
+                        return {};
+                }
+
+                const auto result = sqlite3_step(stmt);
+                if (result == SQLITE_ROW) {
+                        validIds.push_back(id);
+                } else if (result != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't validate project photo id: "
+                                     << sqlite3_errmsg(m_db));
+                        sqlite3_finalize(stmt);
+                        return {};
+                }
+
+                sqlite3_reset(stmt);
+                sqlite3_clear_bindings(stmt);
+        }
+
+        sqlite3_finalize(stmt);
+
+        return validIds;
+}
+
 bool NfDatabase::addImageToProject(int64_t projectId, int64_t imageId)
 {
         constexpr auto sql = R"(

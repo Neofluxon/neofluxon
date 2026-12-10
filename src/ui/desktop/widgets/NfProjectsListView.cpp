@@ -71,7 +71,6 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
                                                            NfProjectsModel::ProjectIdRole);
                                  m_state->setCurrentProject(data.toLongLong());
                          });
-
 }
 
 void NfProjectsListView::mouseDoubleClickEvent(QMouseEvent* event)

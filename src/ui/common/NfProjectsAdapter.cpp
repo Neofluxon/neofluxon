@@ -22,6 +22,9 @@
  */
 
 #include "NfProjectsAdapter.h"
+#include "core/NfPhotoId.h"
+
+#include <vector>
 
 using namespace NfCore;
 
@@ -80,6 +83,24 @@ void NfProjectsAdapter::importSource(uint64_t projectId,
                                      const NfCore::NfPhotoSource& source)
 {
         m_projectsManager->importSource(projectId, source);
+}
+
+bool NfProjectsAdapter::setImageFavorite(uint64_t projectId,
+                                         const NfCore::NfPhotoId& photoId,
+                                         bool favorite)
+{
+        return m_projectsManager->setPhotosFavorite(projectId,
+                                                    {photoId},
+                                                    favorite);
+}
+
+bool NfProjectsAdapter::setImageRating(uint64_t projectId,
+                                       const NfCore::NfPhotoId& photoId,
+                                       int rating)
+{
+        return m_projectsManager->setPhotosRating(projectId,
+                                                  {photoId},
+                                                  rating);
 }
 
 } // namespace NfUi

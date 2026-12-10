@@ -59,15 +59,6 @@ NfBrowserView::NfBrowserView(const NfDesktopContext& context,
 
         setupShortcuts(context.uiState());
 
-        QObject::connect(m_thumbnailsView,
-                         &NfThumbnailsView::favoriteToggleRequested,
-                         m_model,
-                         &NfBrowserModel::updateFavorite);
-        QObject::connect(m_thumbnailsView,
-                         &NfThumbnailsView::ratingChanged,
-                         m_model,
-                         &NfBrowserModel::updateRating);
-
         QObject::connect(m_state,
                          &NfUiBrowserState::viewModeChanged,
                          this,

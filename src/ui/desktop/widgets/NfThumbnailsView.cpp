@@ -40,7 +40,8 @@ NfThumbnailsView::NfThumbnailsView(const NfDesktopContext& context, QWidget* par
         : QListView(parent)
         , m_layoutMode{LayoutMode::GridView}
         , m_thumbnailSize{180, 120}
-        , m_hasControls{context.uiState()->mode() == NfUi::NfUiMode::Library}
+        , m_hasControls{context.uiState()->mode() == NfUi::NfUiMode::Library
+                        || context.uiState()->mode() == NfUi::NfUiMode::Project}
 
 {
         setAttribute(Qt::WA_StyledBackground, true);
@@ -480,7 +481,11 @@ void NfThumbnailsView::processEnterKey(QKeyEvent* event)
 
 void NfThumbnailsView::processFavoriteKey(QKeyEvent* event)
 {
-        if (event->modifiers() != Qt::NoModifier)
+        if (!m_hasControls || event->modifiers() != Qt::NoModifier)
+                return;
+
+        auto* browserModel = qobject_cast<NfBrowserModel*>(model());
+        if (!browserModel)
                 return;
 
         const auto index = currentIndex();
@@ -492,27 +497,32 @@ void NfThumbnailsView::processFavoriteKey(QKeyEvent* event)
         if (!photo.id().isValid())
                 return;
 
-        emit favoriteToggleRequested(photo.id(),
-                                     !photo.isFavorite());
+        browserModel->updateFavorite(photo.id(), !photo.isFavorite());
+
         event->accept();
 }
 
 void NfThumbnailsView::processRatingKey(QKeyEvent* event)
 {
-        if (event->modifiers() != Qt::NoModifier)
+        if (!m_hasControls || event->modifiers() != Qt::NoModifier)
+                return;
+
+        auto* browserModel = qobject_cast<NfBrowserModel*>(model());
+        if (!browserModel)
                 return;
 
         const auto index = currentIndex();
         if (!index.isValid())
                 return;
 
-        const auto photo = model()->data(
-                index, NfBrowserModel::PhotoRole).value<NfPhoto>();
+        const auto photo = model()->data(index,
+                                         NfBrowserModel::PhotoRole).value<NfPhoto>();
         if (!photo.id().isValid())
                 return;
 
         const int rating = event->key() - Qt::Key_0;
-        emit ratingChanged(photo.id(), rating);
+        browserModel->updateRating(photo.id(), rating);
+
         event->accept();
 }
 

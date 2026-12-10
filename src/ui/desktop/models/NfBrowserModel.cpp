@@ -24,10 +24,12 @@
 #include "NfBrowserModel.h"
 #include "NfContext.h"
 #include "NfUiState.h"
+#include "NfUiProjectModeState.h"
 #include "NfUiFolderModeState.h"
 #include "NfUiLibraryModeState.h"
 #include "NfPhotoProvider.h"
 #include "NfLibraryAdapter.h"
+#include "NfProjectsAdapter.h"
 #include "core/NfLogger.h"
 
 #include <ranges>
@@ -154,17 +156,37 @@ bool NfBrowserModel::updateFavorite(const NfPhotoId& photoId, bool favorite)
         if (!photoIndex.isValid())
                 return false;
 
-        if (!m_context->uiState || !m_context->library) {
+        if (!m_context->uiState) {
                 NF_LOG_ERROR("cannot set favorite without UI state and library adapter");
                 return false;
         }
 
-        const auto libraryId = m_context->uiState->libraryModeState()->currentLibrary();
-        if (!m_context->library->setImageFavorite(libraryId,
-                                                  photoId,
-                                                  favorite)) {
-                NF_LOG_ERROR("failed to update favorite for photo id: "
-                             << photoId.value());
+        switch(m_context->uiState->mode()) {
+        case NfUiMode::Project:
+                {
+                        const auto state = m_context->uiState->projectModeState();
+                        const auto projectId = state->projectId();
+                        auto* projectsAdapter = m_context->projectsAdapter;
+                        if (!projectsAdapter->setImageFavorite(projectId,
+                                                               photoId,
+                                                               favorite)) {
+                                return false;
+                        }
+                        break;
+                }
+        case NfUiMode::Library:
+                {
+                        const auto state = m_context->uiState->libraryModeState();
+                        const auto libraryId = state->currentLibrary();
+                        auto library = m_context->library;
+                        if (!library->setImageFavorite(libraryId,
+                                                       photoId,
+                                                       favorite)) {
+                                return false;
+                        }
+                        break;
+                }
+        default:
                 return false;
         }
 
@@ -186,10 +208,32 @@ bool NfBrowserModel::updateRating(const NfPhotoId& photoId, int rating)
                 return false;
         }
 
-        const auto libraryId = m_context->uiState->libraryModeState()->currentLibrary();
-        if (!m_context->library->setImageRating(libraryId, photoId, rating)) {
-                NF_LOG_ERROR("failed to update rating for photo id: "
-                             << photoId.value());
+        switch(m_context->uiState->mode()) {
+        case NfUiMode::Project:
+                {
+                        const auto state = m_context->uiState->projectModeState();
+                        const auto projectId = state->projectId();
+                        auto* projectsAdapter = m_context->projectsAdapter;
+                        if (!projectsAdapter->setImageRating(projectId,
+                                                             photoId,
+                                                             rating)) {
+                                return false;
+                        }
+                        break;
+                }
+        case NfUiMode::Library:
+                {
+                        const auto state = m_context->uiState->libraryModeState();
+                        const auto libraryId = state->currentLibrary();
+                        auto library = m_context->library;
+                        if (!library->setImageRating(libraryId,
+                                                     photoId,
+                                                     rating)) {
+                                return false;
+                        }
+                        break;
+                }
+        default:
                 return false;
         }
 

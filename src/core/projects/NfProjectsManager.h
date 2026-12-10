@@ -27,6 +27,7 @@
 #include "NfProjectInfo.h"
 #include "NfProjectData.h"
 #include "NfErrorCode.h"
+#include "NfPhotoId.h"
 #include "NfPhoto.h"
 #include "NfPhotoSource.h"
 
@@ -60,6 +61,12 @@ public:
         std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
         void importSource(uint64_t projectId, const NfPhotoSource& source);
         bool addPhotoToProject(int64_t projectId, const NfPhoto& photo);
+        bool setPhotosFavorite(int64_t projectId,
+                               std::vector<NfPhotoId> photoIds,
+                               bool favorite = true);
+        bool setPhotosRating(int64_t projectId,
+                             std::vector<NfPhotoId> photoIds,
+                             int rating);
 
 private:
         bool createProjectPath(const NfProjectInfo& info);
