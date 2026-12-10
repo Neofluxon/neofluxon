@@ -24,9 +24,11 @@
 #include "NfProjectsView.h"
 #include "NfDesktopContext.h"
 #include "NfUiState.h"
+#include "NfUiProjectModeState.h"
 #include "NfUiProjectsModeState.h"
 #include "NfProjectsModel.h"
 #include "NfProjectsListView.h"
+#include "core/projects/NfProjectQuery.h"
 
 #include <QVBoxLayout>
 
@@ -36,7 +38,7 @@ using namespace NfUi;
 namespace NfDesktop {
 
 NfProjectsView::NfProjectsView(const NfDesktopContext &ctx,
-                             QWidget* parent)
+                               QWidget* parent)
         : QWidget(parent)
         , m_state{ctx.uiState()}
         , m_model{new NfProjectsModel(ctx, this)}
@@ -54,9 +56,23 @@ NfProjectsView::NfProjectsView(const NfDesktopContext &ctx,
 
         QObject::connect(m_projectsListView,
                          &NfProjectsListView::projectActivated,
-                         [this](const QModelIndex&) {
-                                 m_state->setMode(NfUiMode::Project);
-                         });
+                         this,
+                         &NfProjectsView::onProjectActivated);
+}
+
+void NfProjectsView::onProjectActivated(const QModelIndex& index)
+{
+        if (!index.isValid())
+                return;
+
+        m_state->setMode(NfUiMode::Project);
+        auto data = m_model->data(index,
+                                  NfProjectsModel::ProjectIdRole);
+        if (!data.isValid())
+                return;
+
+        NfProjectQuery query({.projectId = data.toLongLong()});
+        m_state->projectModeState()->setQuery(query);
 }
 
 } // namespace NfDesktop

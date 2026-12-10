@@ -46,6 +46,9 @@ class NfProjectsView : public QWidget
         explicit NfProjectsView(const NfDesktopContext& ctx,
                                 QWidget* parent = nullptr);
 
+protected slots:
+        void onProjectActivated(const QModelIndex& index);
+
 private:
         NfUi::NfUiState *m_state;
         NfProjectsModel* m_model;
