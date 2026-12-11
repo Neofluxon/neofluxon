@@ -67,6 +67,9 @@ public:
         bool setPhotosRating(int64_t projectId,
                              std::vector<NfPhotoId> photoIds,
                              int rating);
+        bool setPhotosPickStatus(int64_t projectId,
+                                 std::vector<NfPhotoId> photoIds,
+                                 int pickStatus);
 
 private:
         bool createProjectPath(const NfProjectInfo& info);

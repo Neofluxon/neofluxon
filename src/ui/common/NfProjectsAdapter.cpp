@@ -103,4 +103,13 @@ bool NfProjectsAdapter::setImageRating(uint64_t projectId,
                                                   rating);
 }
 
+bool NfProjectsAdapter::setImagePickStatus(uint64_t projectId,
+                                           const NfCore::NfPhotoId& photoId,
+                                           int pickStatus)
+{
+        return m_projectsManager->setPhotosPickStatus(projectId,
+                                                      {photoId},
+                                                      pickStatus);
+}
+
 } // namespace NfUi

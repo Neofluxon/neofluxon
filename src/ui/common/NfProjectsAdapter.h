@@ -63,6 +63,9 @@ public:
         bool setImageRating(uint64_t projectId,
                             const NfCore::NfPhotoId& photoId,
                             int rating);
+        bool setImagePickStatus(uint64_t projectId,
+                                const NfCore::NfPhotoId& photoId,
+                                int pickStatus);
 
 signals:
         void projectsListUpdated(std::vector<NfCore::NfProjectData> projects);

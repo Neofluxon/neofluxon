@@ -72,6 +72,10 @@ NfBrowserView::NfBrowserView(const NfDesktopContext& context,
                          m_model,
                          &NfBrowserModel::setRatingFilter);
         QObject::connect(m_state,
+                         &NfUiBrowserState::pickStatusFilterChanged,
+                         m_model,
+                         &NfBrowserModel::setPickStatusFilter);
+        QObject::connect(m_state,
                          &NfUiBrowserState::favoriteFilterChanged,
                          m_model,
                          &NfBrowserModel::setFavoriteFilter);
@@ -106,6 +110,7 @@ NfBrowserView::NfBrowserView(const NfDesktopContext& context,
 
         m_model->setFormatFilter(m_state->formatFilter());
         m_model->setRatingFilter(m_state->ratingFilter());
+        m_model->setPickStatusFilter(m_state->pickStatusFilter());
         m_model->setFavoriteFilter(m_state->favoriteFilter());
 
         QObject::connect(m_thumbnailsView, &QListView::doubleClicked,

@@ -44,8 +44,15 @@ public:
                          const QModelIndex &index) override;
         void setCardSize(const QSize& size);
 
+        QSize sizeHint(const QStyleOptionViewItem& option,
+                       const QModelIndex& index) const override;
+
 protected:
         QRect thumbnailRect(const QRect& rect) const;
+        void drawProjectStatus(QPainter* painter,
+                               const QStyleOptionViewItem& option,
+                               const QModelIndex& index,
+                               const QRect &imageRect) const;
         void drawControls(QPainter* painter,
                           const QStyleOptionViewItem& option,
                           const QModelIndex& index,

@@ -134,6 +134,7 @@ NfProjectsManager::queryPhotos(const NfProjectQuery &query) const
                 photo.setDateTaken(record.dateTaken);
                 photo.setFavorite(record.favorite);
                 photo.setRating(record.rating);
+                photo.setPickStatus(record.pickStatus);
                 photos.push_back(std::move(photo));
         }
 
@@ -316,6 +317,25 @@ bool NfProjectsManager::setPhotosRating(int64_t projectId,
 
         tx.commit();
 
+        return true;
+}
+
+bool NfProjectsManager::setPhotosPickStatus(int64_t projectId,
+                                            std::vector<NfPhotoId> photoIds,
+                                            int pickStatus)
+{
+        NF_LOG_DEBUG("set photos pick status ["
+                     << pickStatus
+                     << "] for project: " << projectId);
+
+        NfDatabase::Transaction tx(m_db);
+        if (!m_db->setImagesPickStatus(projectId, photoIds, pickStatus)) {
+                NF_LOG_ERROR("Failed to set photos pick status for project id: "
+                             << projectId);
+                return false;
+        }
+
+        tx.commit();
         return true;
 }
 

@@ -34,6 +34,7 @@
 #include <unordered_map>
 
 Q_DECLARE_METATYPE(NfCore::NfProjectData)
+Q_DECLARE_METATYPE(NfCore::NfProjectStatus)
 
 namespace NfUi {
 class NfProjectsAdapter;
@@ -53,6 +54,8 @@ public:
                 ProjectDataRole    = Qt::UserRole + 2,
                 NumberOfPhotosRole = Qt::UserRole + 3,
                 ModifiedRole       = Qt::UserRole + 4,
+                StatusDisplayRole  = Qt::UserRole + 5,
+                StatusRole         = Qt::UserRole + 6,
         };
 
         explicit NfProjectsModel(const NfDesktopContext &ctx,
@@ -73,6 +76,8 @@ protected:
         void updateProjectItem(int row, NfCore::NfProjectData project);
 
 private:
+        static QString statusText(NfCore::NfProjectStatus status);
+
         const NfDesktopContext &m_context;
         NfUi::NfProjectsAdapter* m_adapter;
         std::vector<NfCore::NfProjectData> m_projects;

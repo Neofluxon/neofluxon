@@ -64,6 +64,7 @@ public:
         const NfCore::NfPhoto& currentPhoto() const;
         const PhotoFormatFilter& formatFilter() const;
         const std::set<int>& ratingFilter() const;
+        const std::set<int>& pickStatusFilter() const;
         bool favoriteFilter() const;
         const SortFields& sortingFields() const;
         SortOrder sortOrder() const;
@@ -75,6 +76,7 @@ signals:
         void formatFilterChanged(const PhotoFormatFilter& formats);
         void sortingUpdated();
         void ratingFilterChanged(const std::set<int>& ratings);
+        void pickStatusFilterChanged(const std::set<int>& pickStatuses);
         void favoriteFilterChanged(bool favoritesOnly);
 
 public slots:
@@ -82,6 +84,7 @@ public slots:
         void setScanRecursively(bool recursive);
         void setFormatFilter(const PhotoFormatFilter& formats);
         void setRatingFilter(const std::set<int>& ratings);
+        void setPickStatusFilter(const std::set<int>& pickStatuses);
         void setFavoriteFilter(bool favoritesOnly);
         void setSortFields(const SortFields &fields);
         void enableSortField(SortField field, bool b);
@@ -93,6 +96,7 @@ private:
         NfCore::NfPhoto m_photo;
         PhotoFormatFilter m_formatFilter;
         std::set<int> m_ratingFilter;
+        std::set<int> m_pickStatusFilter;
         bool m_favoriteFilter{false};
         SortFields m_sortFields;
         SortOrder m_sortOrder{};

@@ -123,6 +123,9 @@ public:
                                bool favorite = true);
         bool setImagesRating(const std::vector<NfPhotoId>& photoIds,
                              int rating);
+        bool setImagesPickStatus(int64_t projectId,
+                                 const std::vector<NfPhotoId>& photoIds,
+                                 int pick = 0);
 
         // Projects related methods
         std::optional<NfProjectData> getProjectById(int64_t id) const;

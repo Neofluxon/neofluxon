@@ -41,7 +41,7 @@ namespace NfDesktop {
 NfBrowserModel::NfBrowserModel(NfContext *ctx, QObject* parent)
         : QAbstractListModel(parent)
         , m_context{ctx}
-        , m_photoProvider{new NfPhotoProvider(m_context->core(), this)}
+        , m_photoProvider{m_context->photoProvider}
         , m_previewRange{10}
 {
         QObject::connect(m_photoProvider,
@@ -92,6 +92,21 @@ void NfBrowserModel::setRatingFilter(const std::set<int>& ratings)
                 return;
 
         m_ratingFilter = ratings;
+        beginResetModel();
+        rebuildVisiblePhotos();
+        if (!m_sortFields.empty())
+                sortPhotos();
+        endResetModel();
+        rebuildIndexMap();
+        emit photoIndexesUpdated();
+}
+
+void NfBrowserModel::setPickStatusFilter(const std::set<int>& pickStatuses)
+{
+        if (m_pickStatusFilter == pickStatuses)
+                return;
+
+        m_pickStatusFilter = pickStatuses;
         beginResetModel();
         rebuildVisiblePhotos();
         if (!m_sortFields.empty())
@@ -192,7 +207,7 @@ bool NfBrowserModel::updateFavorite(const NfPhotoId& photoId, bool favorite)
 
         const auto positionIndex = m_visibleIndexes[photoIndex.row()];
         m_allPhotos[positionIndex].setFavorite(favorite);
-        emit dataChanged(photoIndex, photoIndex, {ImageDataRole::PhotoRole});
+        refreshPhotoIndex(photoIndex, m_favoriteFilter);
 
         return true;
 }
@@ -239,9 +254,51 @@ bool NfBrowserModel::updateRating(const NfPhotoId& photoId, int rating)
 
         const auto positionIndex = m_visibleIndexes[photoIndex.row()];
         m_allPhotos[positionIndex].setRating(rating);
-        emit dataChanged(photoIndex, photoIndex, {ImageDataRole::PhotoRole});
+        refreshPhotoIndex(photoIndex, !m_ratingFilter.empty());
 
         return true;
+}
+
+bool NfBrowserModel::updatePickStatus(const NfPhotoId& photoId, int pickStatus)
+{
+        const auto photoIndex = indexForPhotoId(photoId);
+        if (!photoIndex.isValid())
+                return false;
+
+        if (!m_context->uiState || !m_context->projectsAdapter) {
+                NF_LOG_ERROR("cannot set pick status without UI state and projects adapter");
+                return false;
+        }
+
+        if (m_context->uiState->mode() != NfUiMode::Project)
+                return false;
+
+        const auto state = m_context->uiState->projectModeState();
+        if (!m_context->projectsAdapter->setImagePickStatus(state->projectId(),
+                                                            photoId,
+                                                            pickStatus))
+                return false;
+
+        const auto allPhotosIndex = m_visibleIndexes[photoIndex.row()];
+        m_allPhotos[allPhotosIndex].setPickStatus(pickStatus);
+        refreshPhotoIndex(photoIndex, !m_pickStatusFilter.empty());
+
+        return true;
+}
+
+void NfBrowserModel::refreshPhotoIndex(const QModelIndex& index, bool rebuild)
+{
+        if (rebuild) {
+                beginResetModel();
+                rebuildVisiblePhotos();
+                if (!m_sortFields.empty())
+                        sortPhotos();
+                endResetModel();
+                rebuildIndexMap();
+                emit photoIndexesUpdated();
+        } else {
+                emit dataChanged(index, index, {ImageDataRole::PhotoRole});
+        }
 }
 
 bool NfBrowserModel::acceptsPhoto(const NfPhoto& photo) const
@@ -249,6 +306,9 @@ bool NfBrowserModel::acceptsPhoto(const NfPhoto& photo) const
         if (!m_formatFilter.empty() && !m_formatFilter.contains(photo.format()))
                 return false;
         if (!m_ratingFilter.empty() && !m_ratingFilter.contains(photo.rating()))
+                return false;
+        if (!m_pickStatusFilter.empty()
+            && !m_pickStatusFilter.contains(photo.pickStatus()))
                 return false;
         if (m_favoriteFilter && !photo.isFavorite())
                 return false;

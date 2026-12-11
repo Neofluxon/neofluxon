@@ -67,6 +67,8 @@ class NfPhoto {
         bool isFavorite() const;
         void setRating(int rating);
         int rating() const;
+        void setPickStatus(int pickStatus);
+        int pickStatus() const;
 
  private:
         PhotoFormat determineFormat(const std::filesystem::path& path);
@@ -82,6 +84,7 @@ class NfPhoto {
         std::string m_lens;
         bool m_favorite{false};
         int m_rating{0};
+        int m_pickStatus{0};
 };
 
 } // namespace NfCore

@@ -227,6 +227,8 @@ bool NfDatabase::initializeSchema()
        CREATE TABLE IF NOT EXISTS project_images (
             project_id  INTEGER NOT NULL,
             image_id  INTEGER NOT NULL,
+            pick_status INTEGER NOT NULL DEFAULT 0
+                 CHECK (pick_status IN (-1, 0, 1)),
 
             PRIMARY KEY (project_id, image_id),
 
@@ -766,7 +768,6 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
                 const auto dateTaken = sqliteColumnTimePoint(stmt, index++);
                 const auto* folderPath = reinterpret_cast<const char*>(
                         sqlite3_column_text(stmt, index++));
-
                 images.push_back({
                         .path = folderPath && fileName
                                 ? std::filesystem::path(folderPath) / fileName
@@ -776,7 +777,7 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
                         .format = format,
                         .dateTaken = dateTaken,
                         .favorite = sqlite3_column_int(stmt, index++) != 0,
-                                .rating = sqlite3_column_type(stmt, index) == SQLITE_NULL
+                        .rating = sqlite3_column_type(stmt, index) == SQLITE_NULL
                                 ? 0
                                 : sqlite3_column_int(stmt, index)
                 });
@@ -1246,7 +1247,7 @@ bool NfDatabase::setImagesFavorite(const std::vector<NfPhotoId>& photoIds,
 }
 
 bool NfDatabase::setImagesRating(const std::vector<NfPhotoId>& photoIds,
-                                        int rating)
+                                 int rating)
 {
         const char* sql = "UPDATE images SET rating = ? WHERE photo_id = ?;";
 
@@ -1272,6 +1273,46 @@ bool NfDatabase::setImagesRating(const std::vector<NfPhotoId>& photoIds,
         sqlite3_finalize(stmt);
         return result;
 }
+
+bool NfDatabase::setImagesPickStatus(int64_t projectId,
+                                     const std::vector<NfPhotoId>& photoIds,
+                                     int pick)
+{
+        if (pick < -1 || pick > 1)
+                return false;
+
+        constexpr const char* sql = R"(
+                   UPDATE project_images
+                   SET pick_status = ?
+                   WHERE project_id = ?
+                     AND image_id = (
+                         SELECT id FROM images WHERE photo_id = ?
+                     );)";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK)
+                return false;
+
+        bool result = true;
+        for (const auto& photoId : photoIds) {
+                const auto id = std::bit_cast<int64_t>(photoId.value());
+                if (sqlite3_bind_int(stmt, 1, pick) != SQLITE_OK
+                    || sqlite3_bind_int64(stmt, 2, projectId) != SQLITE_OK
+                    || sqlite3_bind_int64(stmt, 3, id) != SQLITE_OK
+                    || sqlite3_step(stmt) != SQLITE_DONE) {
+                        result = false;
+                        break;
+                }
+
+                sqlite3_reset(stmt);
+                sqlite3_clear_bindings(stmt);
+        }
+
+        sqlite3_finalize(stmt);
+
+        return result;
+}
+
 
 std::vector<NfProjectData> NfDatabase::getProjects() const
 {
@@ -1618,7 +1659,8 @@ NfImageRecords NfDatabase::getProjectImages(int64_t projectId) const
                    i.datetime_taken,
                    f.path,
                    i.favorite,
-                   i.rating
+                   i.rating,
+                   pi.pick_status
             FROM project_images AS pi
             JOIN images AS i ON i.id = pi.image_id
             JOIN folders AS f ON f.id = i.folder_id
@@ -1646,6 +1688,12 @@ NfImageRecords NfDatabase::getProjectImages(int64_t projectId) const
                 const auto dateTaken = sqliteColumnTimePoint(stmt, index++);
                 const auto* folderPath = reinterpret_cast<const char*>(
                         sqlite3_column_text(stmt, index++));
+                const bool favorite = sqlite3_column_int(stmt, index++) != 0;
+                const int rating = sqlite3_column_type(stmt, index) == SQLITE_NULL
+                        ? 0
+                        : sqlite3_column_int(stmt, index);
+                ++index;
+                const int pickStatus = sqlite3_column_int(stmt, index++);
 
                 images.push_back({
                         .path = folderPath && fileName
@@ -1655,10 +1703,9 @@ NfImageRecords NfDatabase::getProjectImages(int64_t projectId) const
                         .sizeOnDisk = fileSize,
                         .format = format,
                         .dateTaken = dateTaken,
-                        .favorite = sqlite3_column_int(stmt, index++) != 0,
-                        .rating = sqlite3_column_type(stmt, index) == SQLITE_NULL
-                                ? 0
-                                : sqlite3_column_int(stmt, index)
+                        .favorite = favorite,
+                        .rating = rating,
+                        .pickStatus = pickStatus
                 });
         }
 

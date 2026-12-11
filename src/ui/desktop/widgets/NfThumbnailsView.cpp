@@ -417,6 +417,15 @@ void NfThumbnailsView::keyPressEvent(QKeyEvent *event)
         case Qt::Key_5:
                 processRatingKey(event);
                 break;
+        case Qt::Key_P:
+                processPickStatusKey(event, 1);
+                break;
+        case Qt::Key_X:
+                processPickStatusKey(event, -1);
+                break;
+        case Qt::Key_U:
+                processPickStatusKey(event, 0);
+                break;
         case Qt::Key_Left:
         case Qt::Key_Right:
         case Qt::Key_Up:
@@ -524,6 +533,28 @@ void NfThumbnailsView::processRatingKey(QKeyEvent* event)
         browserModel->updateRating(photo.id(), rating);
 
         event->accept();
+}
+
+void NfThumbnailsView::processPickStatusKey(QKeyEvent* event, int pickStatus)
+{
+        if (!m_hasControls || event->modifiers() != Qt::NoModifier)
+                return;
+
+        auto* browserModel = qobject_cast<NfBrowserModel*>(model());
+        if (!browserModel)
+                return;
+
+        const auto index = currentIndex();
+        if (!index.isValid())
+                return;
+
+        const auto photo = model()->data(index,
+                                         NfBrowserModel::PhotoRole).value<NfPhoto>();
+        if (!photo.id().isValid())
+                return;
+
+        if (browserModel->updatePickStatus(photo.id(), pickStatus))
+                event->accept();
 }
 
 } // namespace NfDesktop

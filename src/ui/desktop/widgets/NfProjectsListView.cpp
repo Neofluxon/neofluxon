@@ -57,8 +57,8 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
         setMinimumHeight(0);
         setMaximumHeight(QWIDGETSIZE_MAX);
         setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-        setIconSize({250, 250});
-        setGridSize({250, 250});
+        setIconSize({320, 250});
+        setGridSize({320, 250});
         setSelectionMode(QAbstractItemView::SingleSelection);
 
         QObject::connect(selectionModel(),

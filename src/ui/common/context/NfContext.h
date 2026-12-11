@@ -37,6 +37,7 @@ namespace NfUi {
 class NfUiState;
 class NfLibraryAdapter;
 class NfProjectsAdapter;
+class NfPhotoProvider;
 class NfMetadataProvider;
 
 struct NfContext {
@@ -44,6 +45,7 @@ struct NfContext {
         NfUiState* const uiState;
         NfLibraryAdapter* library;
         NfProjectsAdapter* projectsAdapter;
+        NfPhotoProvider* photoProvider;
         NfMetadataProvider* metadataProvider;
         NeofluxonCore* core() const {return neofluxonCore; }
 
@@ -53,7 +55,8 @@ struct NfContext {
                 , uiState{state}
                 , library{nullptr}
                 , projectsAdapter{nullptr}
-                ,  metadataProvider{nullptr} {}
+                , photoProvider{nullptr}
+                , metadataProvider{nullptr} {}
 };
 
 } // namespace NfUi

@@ -87,6 +87,7 @@ private:
         void processEnterKey(QKeyEvent* event);
         void processFavoriteKey(QKeyEvent* event);
         void processRatingKey(QKeyEvent* event);
+        void processPickStatusKey(QKeyEvent* event, int pickStatus);
 
         LayoutMode m_layoutMode;
         QSize m_thumbnailSize;

@@ -32,8 +32,9 @@
 namespace NfCore {
 
 enum class NfProjectStatus {
-        InProgress = 0,
-        Archived   = 1
+        Active    = 0,
+        Archiving = 1,
+        Archived  = 2
 };
 
 struct NfProjectData {

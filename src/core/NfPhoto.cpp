@@ -187,6 +187,16 @@ int NfPhoto::rating() const
         return m_rating;
 }
 
+void NfPhoto::setPickStatus(int pickStatus)
+{
+        m_pickStatus = std::clamp(pickStatus, -1, 1);
+}
+
+int NfPhoto::pickStatus() const
+{
+        return m_pickStatus;
+}
+
 NfPhoto::PhotoFormat NfPhoto::determineFormat(const std::filesystem::path& path)
 {
         auto ext = path.extension().string();

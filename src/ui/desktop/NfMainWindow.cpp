@@ -31,6 +31,7 @@
 #include "NfCentralWidget.h"
 #include "NfLibraryAdapter.h"
 #include "NfProjectsAdapter.h"
+#include "NfPhotoProvider.h"
 #include "NfMetadataProvider.h"
 #include "NfUserTasksWidget.h"
 #include "NfLibraryTreeModel.h"
@@ -58,6 +59,9 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
         , m_splitter{new QSplitter(Qt::Horizontal)}
 {
         auto* uiContext = m_context.uiContext;
+
+        uiContext->photoProvider = new NfPhotoProvider(uiContext->core(), this);
+
         setWindowTitle(QStringLiteral("%1").arg(QGuiApplication::applicationDisplayName()));
         statusBar()->setObjectName(QStringLiteral("NfStatusBar"));
         statusBar()->setSizeGripEnabled(false);

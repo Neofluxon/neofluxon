@@ -25,6 +25,8 @@
 #include "NfContext.h"
 #include "NfDesktopContext.h"
 #include "NfProjectsAdapter.h"
+#include "NfPhotoId.h"
+#include "NfPhotoProvider.h"
 #include "NfQtDateTimeUtils.h"
 #include "core/NfLogger.h"
 
@@ -79,13 +81,17 @@ QVariant NfProjectsModel::data(const QModelIndex& index, int role) const
         case ProjectIdRole:
                 return QVariant::fromValue(project.id);
         case Qt::DecorationRole:
-                return QPixmap(":/placeholder_thumbnail.svg");
+                return m_context.uiContext->photoProvider->getThumbnail(NfPhoto());
         case Qt::DisplayRole:
                 return QString::fromStdString(project.name);
         case NumberOfPhotosRole:
                 return project.numberOfPhotos;
         case ModifiedRole:
                 return NfQtDateTimeUtils::toQDateTime(project.updated);
+        case StatusRole:
+                return QVariant::fromValue(project.status);
+        case StatusDisplayRole:
+                return statusText(project.status);
         case ProjectDataRole:
                 return QVariant::fromValue(project);
         }
@@ -165,6 +171,20 @@ void NfProjectsModel::rebuildIndexMap()
         m_projectIndexMap.reserve(m_projects.size());
         for (int row = 0; row < static_cast<int>(m_projects.size()); row++)
                 m_projectIndexMap[m_projects[row].id] = row;
+}
+
+QString NfProjectsModel::statusText(NfProjectStatus status)
+{
+        switch(status) {
+        case NfProjectStatus::Active:
+                return tr("Active");
+        case NfProjectStatus::Archiving:
+                return tr("Archiving");
+        case NfProjectStatus::Archived:
+                return tr("Archived");
+        default:
+                return {};
+        }
 }
 
 } // namespace NfDesktop

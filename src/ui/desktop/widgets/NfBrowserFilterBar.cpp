@@ -94,6 +94,10 @@ NfBrowserFilterBar::NfBrowserFilterBar(const NfDesktopContext& context,
                          this,
                          &NfBrowserFilterBar::updateFormatFilter);
         QObject::connect(m_state,
+                         &NfUiBrowserState::pickStatusFilterChanged,
+                         this,
+                         &NfBrowserFilterBar::updateFormatFilter);
+        QObject::connect(m_state,
                          &NfUiBrowserState::favoriteFilterChanged,
                          this,
                          &NfBrowserFilterBar::updateFormatFilter);
@@ -130,6 +134,21 @@ void NfBrowserFilterBar::setupUi()
                                          else
                                                  formats.erase(format);
                                          m_state->setFormatFilter(formats);
+                                 });
+        };
+        const auto addPickStatusAction = [this, menu](int pickStatus,
+                                                      const QString& label) {
+                auto* action = menu->addAction(label);
+                action->setCheckable(true);
+                m_pickStatusActions.emplace_back(pickStatus, action);
+                QObject::connect(action, &QAction::toggled, this,
+                                 [this, pickStatus](bool checked) {
+                                         auto pickStatuses = m_state->pickStatusFilter();
+                                         if (checked)
+                                                 pickStatuses.insert(pickStatus);
+                                         else
+                                                 pickStatuses.erase(pickStatus);
+                                         m_state->setPickStatusFilter(pickStatuses);
                                  });
         };
 
@@ -172,6 +191,11 @@ void NfBrowserFilterBar::setupUi()
                                  &QShortcut::activated,
                                  this,
                                  &NfBrowserFilterBar::toggleFavoriteFilter);
+        } else if (m_context.uiState()->mode() == NfUiMode::Project) {
+                menu->addSeparator();
+                addPickStatusAction(1, tr("Picked"));
+                addPickStatusAction(0, tr("Unpicked"));
+                addPickStatusAction(-1, tr("Rejected"));
         }
 
         menu->addSeparator();
@@ -198,6 +222,8 @@ void NfBrowserFilterBar::clearFilters()
         if (m_context.uiState()->mode() == NfUiMode::Library) {
                 m_state->setRatingFilter({});
                 m_state->setFavoriteFilter(false);
+        } else if (m_context.uiState()->mode() == NfUiMode::Project) {
+                m_state->setPickStatusFilter({});
         }
 }
 
@@ -238,6 +264,13 @@ void NfBrowserFilterBar::updateFormatFilter()
                         ":/icons/favorite.svg"));
                 activeCount += static_cast<int>(ratings.size())
                                + (m_state->favoriteFilter() ? 1 : 0);
+        } else if (m_context.uiState()->mode() == NfUiMode::Project) {
+                const auto& pickStatuses = m_state->pickStatusFilter();
+                for (const auto& [pickStatus, action] : m_pickStatusActions) {
+                        const QSignalBlocker blocker(action);
+                        action->setChecked(pickStatuses.contains(pickStatus));
+                }
+                activeCount += static_cast<int>(pickStatuses.size());
         }
 
         m_clearAction->setEnabled(activeCount > 0);

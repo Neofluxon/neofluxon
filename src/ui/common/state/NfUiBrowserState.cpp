@@ -101,6 +101,20 @@ void NfUiBrowserState::setRatingFilter(const std::set<int>& ratings)
         emit ratingFilterChanged(m_ratingFilter);
 }
 
+const std::set<int>& NfUiBrowserState::pickStatusFilter() const
+{
+        return m_pickStatusFilter;
+}
+
+void NfUiBrowserState::setPickStatusFilter(const std::set<int>& pickStatuses)
+{
+        if (m_pickStatusFilter == pickStatuses)
+                return;
+
+        m_pickStatusFilter = pickStatuses;
+        emit pickStatusFilterChanged(m_pickStatusFilter);
+}
+
 bool NfUiBrowserState::favoriteFilter() const
 {
         return m_favoriteFilter;

@@ -23,6 +23,7 @@
 
 #include "NfProjectCardDelegate.h"
 #include "NfProjectsModel.h"
+#include "core/projects/NfProjectData.h"
 #include "core/NfLogger.h"
 
 #include <QPainter>
@@ -35,11 +36,19 @@
 #include <QLocale>
 #include <QPixmap>
 
+using namespace NfCore;
+
 namespace NfDesktop {
 
 NfProjectCardDelegate::NfProjectCardDelegate(QObject* parent)
         : QStyledItemDelegate(parent)
 {
+}
+
+QSize NfProjectCardDelegate::sizeHint([[maybe_unused]] const QStyleOptionViewItem& option,
+                                      [[maybe_unused]] const QModelIndex& index) const
+{
+        return QSize(320, 250);
 }
 
 bool NfProjectCardDelegate::editorEvent(QEvent *event,
@@ -97,6 +106,7 @@ void NfProjectCardDelegate::paint(QPainter* painter,
 
         painter->restore();
 
+        drawProjectStatus(painter, opt, index, imageRect);
         drawControls(painter, opt, index, imageRect);
 }
 
@@ -108,12 +118,59 @@ QRect NfProjectCardDelegate::thumbnailRect(const QRect& rect) const
                              -m_padding - m_controlsHeight);
 }
 
+void NfProjectCardDelegate::drawProjectStatus(QPainter* painter,
+                                              const QStyleOptionViewItem& opt,
+                                              const QModelIndex& index,
+                                              const QRect &imageRect) const
+{
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setRenderHint(QPainter::SmoothPixmapTransform);
+
+        const auto statusText = index.data(NfProjectsModel::StatusDisplayRole).toString();
+        const QFontMetrics fm(painter->font());
+        const QRect textRect(imageRect.left() + 10,
+                             imageRect.top() + 15,
+                             fm.horizontalAdvance(statusText),
+                             fm.height());
+        constexpr int padding = 5;
+        const QRect backgroundRect = textRect.adjusted(-padding - 3,
+                                                       -padding,
+                                                       padding + 3,
+                                                       padding);
+
+        QColor statusColor;
+        switch (index.data(NfProjectsModel::StatusRole).value<NfProjectStatus>()) {
+        case NfProjectStatus::Active:
+                statusColor = QColor(0x10, 0x30, 0x26);
+                break;
+        case NfProjectStatus::Archiving:
+                statusColor = QColor(0x30, 0x24, 0x10);
+                break;
+        case NfProjectStatus::Archived:
+                statusColor = QColor(0x30, 0x24, 0x10);
+                break;
+        }
+
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(statusColor);
+        const qreal pillRadius = backgroundRect.height() * 0.5;
+        painter->drawRoundedRect(backgroundRect, pillRadius, pillRadius);
+        painter->setPen(Qt::white);
+        painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, statusText);
+
+        painter->restore();
+}
+
 void NfProjectCardDelegate::drawControls(QPainter* painter,
                                          const QStyleOptionViewItem& opt,
                                          const QModelIndex& index,
                                          const QRect &imageRect) const
 {
         painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setRenderHint(QPainter::SmoothPixmapTransform);
+
         auto controlsHeight = opt.rect.height() - 2 * m_padding - imageRect.height();
         QRect controlsRect(QPoint(opt.rect.left() + m_padding, imageRect.bottom()),
                            QSize{opt.rect.width() - 2 * m_padding, controlsHeight});
@@ -139,11 +196,14 @@ void NfProjectCardDelegate::drawControls(QPainter* painter,
         auto drawLabel = [painter, infoRect](int xPos,
                                              const QPixmap &icon,
                                              const QString &text) -> int {
-                QRect iconRect(QPoint(xPos, infoRect.top()
-                                      + (infoRect.height() - icon.height()) / 2),
-                               icon.size());
-
-                painter->drawPixmap(iconRect, icon);
+                QRect iconRect({xPos, infoRect.top()},
+                               QSize(0, infoRect.height()));
+                if (!icon.isNull()) {
+                        iconRect = QRect(QPoint(xPos, infoRect.top()
+                                                + (infoRect.height() - icon.height()) / 2),
+                                         icon.size());
+                        painter->drawPixmap(iconRect, icon);
+                }
 
                 if (text.isEmpty())
                         return iconRect.right();
@@ -159,6 +219,8 @@ void NfProjectCardDelegate::drawControls(QPainter* painter,
         };
 
         auto labelPos = infoRect.left();
+
+        // Number of photos
         auto icon = QPixmap{":/icons/picture.svg"};
         auto numberOfPhotos = index.data(NfProjectsModel::NumberOfPhotosRole).value<int>();
         labelPos = drawLabel(labelPos,
@@ -170,15 +232,16 @@ void NfProjectCardDelegate::drawControls(QPainter* painter,
                              QPixmap{":/icons/v-separator.svg"},
                              "");
         icon = QPixmap{":/icons/calendar.svg"};
+
+        // Modification date
         auto modifiedDate = index.data(NfProjectsModel::ModifiedRole).value<QDateTime>();
-        drawLabel(labelPos,
-                  icon.scaled(QSize(18, 18),
+        labelPos = drawLabel(labelPos,
+                             icon.scaled(QSize(18, 18),
                               Qt::KeepAspectRatio,
                               Qt::SmoothTransformation),
-                  QLocale().toString(modifiedDate.date(), "dd MMM"));
+                             QLocale().toString(modifiedDate.date(), "dd MMM"));
 
         painter->restore();
 }
-
 
 } // namespace NfDesktop

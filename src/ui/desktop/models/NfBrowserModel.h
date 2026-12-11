@@ -72,9 +72,11 @@ public:
         NfCore::NfPhotoSource getSource() const;
         void setFormatFilter(const std::set<NfCore::NfPhoto::PhotoFormat>& formats);
         void setRatingFilter(const std::set<int>& ratings);
+        void setPickStatusFilter(const std::set<int>& pickStatuses);
         void setFavoriteFilter(bool favoritesOnly);
         bool updateFavorite(const NfCore::NfPhotoId& photoId, bool favorite);
         bool updateRating(const NfCore::NfPhotoId& photoId, int rating);
+        bool updatePickStatus(const NfCore::NfPhotoId& photoId, int pickStatus);
         // Returns the model index for a photo ID, or an invalid index if not found.
         QModelIndex indexForPhotoId(const NfCore::NfPhotoId& photoId) const;
         int rowCount(const QModelIndex& parent = QModelIndex()) const override;
@@ -102,6 +104,7 @@ private:
         bool acceptsPhoto(const NfPhoto& photo) const;
         void rebuildVisiblePhotos();
         void rebuildIndexMap();
+        void refreshPhotoIndex(const QModelIndex& index, bool rebuild);
         void sortPhotos();
         const NfPhoto& photoByIndex(size_t i) const;
 
@@ -115,6 +118,7 @@ private:
         std::vector<std::size_t> m_visibleIndexes;
         std::set<NfPhoto::PhotoFormat> m_formatFilter;
         std::set<int> m_ratingFilter;
+        std::set<int> m_pickStatusFilter;
         bool m_favoriteFilter{false};
         /**
          * indexForPhotoId() finds a photo's row without searching m_visiblePhotos.
