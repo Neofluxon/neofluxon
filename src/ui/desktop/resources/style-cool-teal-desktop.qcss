@@ -1300,3 +1300,68 @@ QFrame#dialogFrame {
     border-radius: 10px;
 }
 
+QLabel#ArchiveDialogTitle,
+QLabel#ArchiveProjectPrompt {
+    color: #e6eaf2;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+QLabel#ArchiveProjectSummary {
+    color: #38bdf8;
+    font-size: 13px;
+}
+
+QLabel#ArchiveProjectDescription {
+    color: #9aa1b2;
+}
+
+QLabel#ArchiveOptionDescription {
+    color: #9aa1b2;
+    font-size: 11px;
+}
+
+QLabel#ArchiveOptionWarning {
+    color: #e87982;
+    font-size: 11px;
+}
+
+QLabel#ArchiveOptionsTitle {
+    color: #e6eaf2;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QFrame#ArchiveOptionsFrame {
+    background-color: #20222e;
+    border: 1px solid #323546;
+    border-radius: 6px;
+}
+
+QFrame#ArchiveDialogDivider {
+    color: #3a3d4d;
+    max-height: 1px;
+}
+
+QToolButton#ArchiveDialogCloseButton {
+    color: #9aa1b2;
+    border: none;
+    font-size: 18px;
+}
+
+QToolButton#ArchiveDialogCloseButton:hover {
+    color: #e6eaf2;
+    background-color: #323546;
+    border-radius: 4px;
+}
+
+QPushButton#ArchiveConfirmButton {
+    background-color: #b94b57;
+    border: 1px solid #d45a67;
+    color: #fff;
+}
+
+QPushButton#ArchiveConfirmButton:hover {
+    background-color: #d45a67;
+}
+

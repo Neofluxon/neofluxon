@@ -25,10 +25,11 @@
 #include "NfContext.h"
 #include "NfDesktopContext.h"
 #include "NfBrowserViewModeBar.h"
+#include "NfArchiveProjectDialog.h"
 #include "NfSettingsDialog.h"
 #include "NfLibraryAdapter.h"
-#include "NfProjectsAdapter.h"
 #include "core/library/NfLibrary.h"
+#include "NfProjectsAdapter.h"
 #include "core/projects/NfProjectData.h"
 #include "NfUiProjectsModeState.h"
 #include "NfUiFolderModeState.h"
@@ -42,6 +43,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPixmap>
+#include <QStringList>
 #include <QToolButton>
 #include <QString>
 
@@ -226,7 +228,23 @@ void NfTopBar::createCurrentProjectControls(QHBoxLayout *topBarLayout)
         projectMenu->addAction(QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
 
         projectMenu->addSeparator();
-        projectMenu->addAction(QIcon(":/icons/archive.svg"), tr("Archive Project"));
+        auto* archiveAction = projectMenu->addAction(
+                QIcon(":/icons/archive.svg"), tr("Archive Project"));
+        QObject::connect(archiveAction,
+                         &QAction::triggered,
+                         this,
+                         [this]() {
+                                 QStringList libraryNames;
+                                 for (const auto& library : m_context.library()->libraries())
+                                         libraryNames.push_back(
+                                                 QString::fromStdString(library->name()));
+
+                                 NfArchiveProjectDialog dialog(m_projectButton->text(),
+                                                               libraryNames,
+                                                               m_libraryName->text(),
+                                                               this);
+                                 dialog.exec();
+                         });
 
         m_projectButton->setMenu(projectMenu);
         topBarLayout->addWidget(m_projectButton, 0, Qt::AlignLeft);
