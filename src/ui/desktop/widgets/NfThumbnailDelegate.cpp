@@ -40,6 +40,12 @@ NfThumbnailDelegate::NfThumbnailDelegate(QObject* parent)
         , m_favoriteIcon{":/icons/favorite.svg"}
         , m_favoriteOutlineIcon{":/icons/favorite-outline.svg"}
         , m_favoriteOutlineHoverIcon{":/icons/favorite-outline-active.svg"}
+        , m_pickIconNormal{":/icons/pick-normal.svg"}
+        , m_pickIconHover{":/icons/pick-hover.svg"}
+        , m_pickIconPressed{":/icons/pick-pressed.svg"}
+        , m_rejectIconNormal{":/icons/reject-normal.svg"}
+        , m_rejectIconHover{":/icons/reject-hover.svg"}
+        , m_rejectIconPressed{":/icons/reject-pressed.svg"}
         , m_ratingIcon{":/icons/rating.svg"}
         , m_ratingOutlineIcon{":/icons/rating-outline.svg"}
         , m_ratingOutlineHoverIcon{":/icons/rating-outline-active.svg"}
@@ -85,12 +91,27 @@ QRect NfThumbnailDelegate::controlsRect(const QRect& itemRect) const
                      m_controlsHeight - 6);
 }
 
-QRect NfThumbnailDelegate::favoriteIconRect(const QRect& itemRect) const
+QRect NfThumbnailDelegate::controlRect(const QRect& itemRect, Control control) const
 {
-        constexpr int iconSize = 16;
-        constexpr int inset = 8;
         const auto controls = controlsRect(itemRect);
-        return QRect(controls.right() - inset - iconSize + 1,
+        constexpr int starSize = 14;
+        constexpr int starSpacing = 1;
+        constexpr int iconSize = 16;
+        constexpr int iconSpacing = 8;
+        constexpr int inset = 8;
+        const auto controlValue = static_cast<uint8_t>(control);
+
+        if (controlValue <= static_cast<uint8_t>(Control::Rating5)) {
+                const int rating = controlValue - static_cast<uint8_t>(Control::Rating1);
+                return QRect(controls.left() + inset + rating * (starSize + starSpacing),
+                             controls.top() + (controls.height() - starSize) / 2,
+                             starSize,
+                             starSize);
+        }
+
+        const int iconIndex = controlValue - static_cast<uint8_t>(Control::Favorite);
+        return QRect(controls.right() - inset - iconSize + 1
+                             - iconIndex * (iconSize + iconSpacing),
                      controls.top() + (controls.height() - iconSize) / 2,
                      iconSize,
                      iconSize);
@@ -98,8 +119,22 @@ QRect NfThumbnailDelegate::favoriteIconRect(const QRect& itemRect) const
 
 QRect NfThumbnailDelegate::favoriteHitRect(const QRect& itemRect) const
 {
-        const auto icon = favoriteIconRect(itemRect);
-        constexpr int hitPadding = 6;
+        const auto icon = controlRect(itemRect, Control::Favorite);
+        constexpr int hitPadding = 4;
+        return icon.adjusted(-hitPadding, -hitPadding, hitPadding, hitPadding);
+}
+
+QRect NfThumbnailDelegate::pickHitRect(const QRect& itemRect) const
+{
+        const auto icon = controlRect(itemRect, Control::Pick);
+        constexpr int hitPadding = 4;
+        return icon.adjusted(-hitPadding, -hitPadding, hitPadding, hitPadding);
+}
+
+QRect NfThumbnailDelegate::rejectHitRect(const QRect& itemRect) const
+{
+        const auto icon = controlRect(itemRect, Control::Reject);
+        constexpr int hitPadding = 4;
         return icon.adjusted(-hitPadding, -hitPadding, hitPadding, hitPadding);
 }
 
@@ -146,6 +181,20 @@ void NfThumbnailDelegate::setRatingHover(const QModelIndex& index, int rating)
         m_ratingHover = rating;
 }
 
+void NfThumbnailDelegate::setPickRejectHover(const QModelIndex& pickIndex,
+                                             const QModelIndex& rejectIndex)
+{
+        m_pickHoverIndex = pickIndex;
+        m_rejectHoverIndex = rejectIndex;
+}
+
+void NfThumbnailDelegate::setPickRejectPressed(const QModelIndex& pickIndex,
+                                               const QModelIndex& rejectIndex)
+{
+        m_pickPressedIndex = pickIndex;
+        m_rejectPressedIndex = rejectIndex;
+}
+
 bool NfThumbnailDelegate::editorEvent(QEvent *event,
                                       QAbstractItemModel *model,
                                       const QStyleOptionViewItem &option,
@@ -169,6 +218,22 @@ bool NfThumbnailDelegate::editorEvent(QEvent *event,
                                 return true;
                         }
                 }
+        }
+
+        if (mouseEvent->button() == Qt::LeftButton
+            && pickHitRect(option.rect).contains(mouseEvent->pos())) {
+                if (photo.id().isValid())
+                        emit pickStatusChanged(photo.id(),
+                                               photo.pickStatus() == 1 ? 0 : 1);
+                return true;
+        }
+
+        if (mouseEvent->button() == Qt::LeftButton
+            && rejectHitRect(option.rect).contains(mouseEvent->pos())) {
+                if (photo.id().isValid())
+                        emit pickStatusChanged(photo.id(),
+                                               photo.pickStatus() == -1 ? 0 : -1);
+                return true;
         }
 
         if (mouseEvent->button() != Qt::LeftButton
@@ -236,16 +301,12 @@ void NfThumbnailDelegate::drawControls(QPainter *painter,
                                        const QModelIndex &index) const
 {
         const auto photo = index.data(NfBrowserModel::PhotoRole).value<NfPhoto>();
-        const auto controls = controlsRect(option.rect);
 
         painter->save();
-        constexpr int starSize = 14;
-        constexpr int starSpacing = 1;
         for (int i = 0; i < 5; ++i) {
-                const QRect starRect(controls.left() + 8 + i * (starSize + starSpacing),
-                                     controls.top() + (controls.height() - starSize) / 2,
-                                     starSize,
-                                     starSize);
+                const auto rating = static_cast<Control>(
+                        static_cast<uint8_t>(Control::Rating1) + i);
+                const auto starRect = controlRect(option.rect, rating);
                 if (i < std::clamp(photo.rating(), 0, 5)) {
                         m_ratingIcon.paint(painter, starRect);
                 } else if (index == m_ratingHoverIndex && i + 1 == m_ratingHover) {
@@ -258,15 +319,32 @@ void NfThumbnailDelegate::drawControls(QPainter *painter,
         painter->restore();
 
         painter->save();
-        const auto favIconRect = favoriteIconRect(option.rect);
-        const auto iconRect = favIconRect;
+        const auto pickIconRect = controlRect(option.rect, Control::Pick);
+        const auto rejectIconRect = controlRect(option.rect, Control::Reject);
+        if (photo.pickStatus() == 1 || index == m_pickPressedIndex) {
+                m_pickIconPressed.paint(painter, pickIconRect);
+        } else if (index == m_pickHoverIndex) {
+                m_pickIconHover.paint(painter, pickIconRect);
+        } else {
+                m_pickIconNormal.paint(painter, pickIconRect);
+        }
+
+        if (photo.pickStatus() == -1 || index == m_rejectPressedIndex) {
+                m_rejectIconPressed.paint(painter, rejectIconRect);
+        } else if (index == m_rejectHoverIndex) {
+                m_rejectIconHover.paint(painter, rejectIconRect);
+        } else {
+                m_rejectIconNormal.paint(painter, rejectIconRect);
+        }
+
+        const auto favIconRect = controlRect(option.rect, Control::Favorite);
         if (photo.isFavorite()) {
-                m_favoriteIcon.paint(painter, iconRect);
+                m_favoriteIcon.paint(painter, favIconRect);
         } else {
                 const auto& icon = index == m_favoriteHoverIndex
                         ? m_favoriteOutlineHoverIcon
                         : m_favoriteOutlineIcon;
-                icon.paint(painter, iconRect);
+                icon.paint(painter, favIconRect);
         }
         painter->restore();
 }

@@ -22,6 +22,12 @@
   <file>icons/favorite.svg</file>
   <file>icons/favorite-outline.svg</file>
   <file>icons/favorite-outline-active.svg</file>
+  <file>icons/pick-normal.svg</file>
+  <file>icons/pick-hover.svg</file>
+  <file>icons/pick-pressed.svg</file>
+  <file>icons/reject-normal.svg</file>
+  <file>icons/reject-hover.svg</file>
+  <file>icons/reject-pressed.svg</file>
   <file>icons/rating.svg</file>
   <file>icons/rating-active.svg</file>
   <file>icons/rating-outline-active.svg</file>

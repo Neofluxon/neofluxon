@@ -99,8 +99,14 @@ private:
         QModelIndex m_favoritePressIndex;
         bool m_ratingPressActive{false};
         QModelIndex m_ratingPressIndex;
+        bool m_pickPressActive{false};
+        QModelIndex m_pickPressIndex;
+        bool m_rejectPressActive{false};
+        QModelIndex m_rejectPressIndex;
         QModelIndex m_favoriteHoverIndex;
         QModelIndex m_ratingHoverIndex;
+        QModelIndex m_pickHoverIndex;
+        QModelIndex m_rejectHoverIndex;
         int m_ratingHover{0};
 };
 

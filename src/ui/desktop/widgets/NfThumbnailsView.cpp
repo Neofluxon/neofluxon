@@ -57,6 +57,13 @@ NfThumbnailsView::NfThumbnailsView(const NfDesktopContext& context, QWidget* par
                          &NfThumbnailDelegate::ratingChanged,
                          this,
                          &NfThumbnailsView::ratingChanged);
+        QObject::connect(m_thumbnailDelegate,
+                         &NfThumbnailDelegate::pickStatusChanged,
+                         this,
+                         [this](NfCore::NfPhotoId photoId, int pickStatus) {
+                                 if (auto* browserModel = qobject_cast<NfBrowserModel*>(model()))
+                                         browserModel->updatePickStatus(photoId, pickStatus);
+                         });
 
         QObject::connect(verticalScrollBar(),
                          &QScrollBar::valueChanged,
@@ -131,10 +138,36 @@ void NfThumbnailsView::mousePressEvent(QMouseEvent* event)
         m_favoritePressIndex = QModelIndex();
         m_ratingPressActive = false;
         m_ratingPressIndex = QModelIndex();
+        m_pickPressActive = false;
+        m_pickPressIndex = QModelIndex();
+        m_rejectPressActive = false;
+        m_rejectPressIndex = QModelIndex();
+        if (auto* delegate = thumbnailDelegate())
+                delegate->setPickRejectPressed({}, {});
 
         if (event->button() == Qt::LeftButton) {
                 const auto index = indexAt(event->pos());
                 auto* delegate = thumbnailDelegate();
+                if (index.isValid() && delegate
+                    && delegate->pickHitRect(visualRect(index)).contains(event->pos())) {
+                        m_pickPressActive = true;
+                        m_pickPressIndex = index;
+                        delegate->setPickRejectPressed(index, {});
+                        viewport()->update(visualRect(index));
+                        event->accept();
+                        return;
+                }
+
+                if (index.isValid() && delegate
+                    && delegate->rejectHitRect(visualRect(index)).contains(event->pos())) {
+                        m_rejectPressActive = true;
+                        m_rejectPressIndex = index;
+                        delegate->setPickRejectPressed({}, index);
+                        viewport()->update(visualRect(index));
+                        event->accept();
+                        return;
+                }
+
                 if (index.isValid() && delegate
                     && delegate->favoriteHitRect(visualRect(index)).contains(event->pos())) {
                         m_favoritePressActive = true;
@@ -161,6 +194,56 @@ void NfThumbnailsView::mousePressEvent(QMouseEvent* event)
 
 void NfThumbnailsView::mouseReleaseEvent(QMouseEvent* event)
 {
+        if (m_pickPressActive && event->button() == Qt::LeftButton) {
+                m_pickPressActive = false;
+                const auto pressedIndex = m_pickPressIndex;
+                m_pickPressIndex = {};
+
+                auto* delegate = thumbnailDelegate();
+                if (delegate) {
+                        delegate->setPickRejectPressed({}, {});
+                        if (pressedIndex.isValid()
+                            && delegate->pickHitRect(visualRect(pressedIndex)).contains(event->pos())) {
+                                QStyleOptionViewItem option;
+                                option.rect = visualRect(pressedIndex);
+                                option.widget = this;
+                                delegate->editorEvent(event,
+                                                      model(),
+                                                      option,
+                                                      pressedIndex);
+                        }
+                        if (pressedIndex.isValid())
+                                viewport()->update(visualRect(pressedIndex));
+                }
+                event->accept();
+                return;
+        }
+
+        if (m_rejectPressActive && event->button() == Qt::LeftButton) {
+                m_rejectPressActive = false;
+                const auto pressedIndex = m_rejectPressIndex;
+                m_rejectPressIndex = {};
+
+                auto* delegate = thumbnailDelegate();
+                if (delegate) {
+                        delegate->setPickRejectPressed({}, {});
+                        if (pressedIndex.isValid()
+                            && delegate->rejectHitRect(visualRect(pressedIndex)).contains(event->pos())) {
+                                QStyleOptionViewItem option;
+                                option.rect = visualRect(pressedIndex);
+                                option.widget = this;
+                                delegate->editorEvent(event,
+                                                      model(),
+                                                      option,
+                                                      pressedIndex);
+                        }
+                        if (pressedIndex.isValid())
+                                viewport()->update(visualRect(pressedIndex));
+                }
+                event->accept();
+                return;
+        }
+
         if (m_ratingPressActive && event->button() == Qt::LeftButton) {
                 m_ratingPressActive = false;
 
@@ -285,11 +368,21 @@ void NfThumbnailsView::mouseMoveEvent(QMouseEvent* event)
         auto* delegate = thumbnailDelegate();
         QModelIndex nextHoverIndex;
         QModelIndex nextRatingHoverIndex;
+        QModelIndex nextPickHoverIndex;
+        QModelIndex nextRejectHoverIndex;
         int nextRatingHover = 0;
         bool ratingControlHovered = false;
+        bool pickRejectControlHovered = false;
         if (index.isValid() && delegate) {
                 if (delegate->favoriteHitRect(visualRect(index)).contains(event->pos()))
                         nextHoverIndex = index;
+                if (delegate->pickHitRect(visualRect(index)).contains(event->pos())) {
+                        nextPickHoverIndex = index;
+                        pickRejectControlHovered = true;
+                } else if (delegate->rejectHitRect(visualRect(index)).contains(event->pos())) {
+                        nextRejectHoverIndex = index;
+                        pickRejectControlHovered = true;
+                }
 
                 for (int rating = 1; rating <= 5; ++rating) {
                         if (delegate->ratingHitRect(visualRect(index), rating)
@@ -302,7 +395,7 @@ void NfThumbnailsView::mouseMoveEvent(QMouseEvent* event)
                 }
         }
 
-        if (nextHoverIndex.isValid() || ratingControlHovered)
+        if (nextHoverIndex.isValid() || ratingControlHovered || pickRejectControlHovered)
                 setCursor(Qt::PointingHandCursor);
         else
                 setCursor(Qt::ArrowCursor);
@@ -338,6 +431,26 @@ void NfThumbnailsView::mouseMoveEvent(QMouseEvent* event)
                 }
         }
 
+        if (nextPickHoverIndex != m_pickHoverIndex
+            || nextRejectHoverIndex != m_rejectHoverIndex) {
+                if (m_pickHoverIndex.isValid())
+                        viewport()->update(visualRect(m_pickHoverIndex));
+                if (m_rejectHoverIndex.isValid()
+                    && m_rejectHoverIndex != m_pickHoverIndex)
+                        viewport()->update(visualRect(m_rejectHoverIndex));
+
+                m_pickHoverIndex = nextPickHoverIndex;
+                m_rejectHoverIndex = nextRejectHoverIndex;
+                if (delegate)
+                        delegate->setPickRejectHover(m_pickHoverIndex, m_rejectHoverIndex);
+
+                if (m_pickHoverIndex.isValid())
+                        viewport()->update(visualRect(m_pickHoverIndex));
+                if (m_rejectHoverIndex.isValid()
+                    && m_rejectHoverIndex != m_pickHoverIndex)
+                        viewport()->update(visualRect(m_rejectHoverIndex));
+        }
+
         QListView::mouseMoveEvent(event);
 }
 
@@ -358,6 +471,19 @@ void NfThumbnailsView::leaveEvent(QEvent* event)
                 if (delegate)
                         delegate->setFavoriteHoverIndex({});
         }
+
+        if (m_pickHoverIndex.isValid()) {
+                viewport()->update(visualRect(m_pickHoverIndex));
+                m_pickHoverIndex = {};
+        }
+
+        if (m_rejectHoverIndex.isValid()) {
+                viewport()->update(visualRect(m_rejectHoverIndex));
+                m_rejectHoverIndex = {};
+        }
+
+        if (delegate)
+                delegate->setPickRejectHover({}, {});
 
         QListView::leaveEvent(event);
 }
