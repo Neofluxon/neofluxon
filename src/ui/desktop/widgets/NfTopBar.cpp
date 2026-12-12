@@ -38,7 +38,9 @@
 #include "NfSeparator.h"
 
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
+#include <QMenu>
 #include <QPixmap>
 #include <QToolButton>
 #include <QString>
@@ -100,23 +102,12 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
                          m_context.uiState()->projectsModeState(),
                          &NfUiProjectsModeState::addNewProject);
 
-        // Current project
-        topBarLayout->addSpacing(4);
-        m_currentProjectIcon = new QLabel(this);
-        m_currentProjectIcon->setObjectName("CurrentProjectIcon");
-        m_currentProjectIcon->setPixmap(QIcon(":/icons/project.svg").pixmap(16, 16));
-        m_currentProjectIcon->setAlignment(Qt::AlignCenter);
-        topBarLayout->addWidget(m_currentProjectIcon, 0, Qt::AlignLeft);
+        createCurrentProjectControls(topBarLayout);
 
-        m_projectName = new QLabel(this);
-        m_projectName->setObjectName("CurrentLibraryName");
-        topBarLayout->addWidget(m_projectName, 0, Qt::AlignLeft);
-
-        topBarLayout->addSpacing(4);
-        separator = new NfSeparator(this, NfSeparator::Orientation::Vertical);
-        separator->setObjectName("TopBarSeparator");
-        separator->setFixedHeight(26);
-        topBarLayout->addWidget(separator);
+        auto projectSeparator = new NfSeparator(this, NfSeparator::Orientation::Vertical);
+        projectSeparator->setObjectName("TopBarSeparator");
+        projectSeparator->setFixedHeight(26);
+        topBarLayout->addWidget(projectSeparator);
 
         topBarLayout->addStretch(1);
 
@@ -215,17 +206,44 @@ void NfTopBar::updateLibraryName(uint64_t libraryId)
                                : QString{});
 }
 
+void NfTopBar::createCurrentProjectControls(QHBoxLayout *topBarLayout)
+{
+        topBarLayout->addSpacing(4);
+        m_projectButton = new QToolButton(this);
+        m_projectButton->setObjectName("CurrentProjectButton");
+        m_projectButton->setIcon(QIcon(":/icons/project.svg"));
+        m_projectButton->setIconSize(QSize(16, 16));
+        m_projectButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        m_projectButton->setPopupMode(QToolButton::InstantPopup);
+        m_projectButton->setAutoRaise(true);
+        m_projectButton->setCursor(Qt::PointingHandCursor);
+        m_projectButton->setToolTip(tr("Current project"));
+        m_projectButton->setAccessibleName(tr("Current project"));
+
+        auto* projectMenu = new QMenu(m_projectButton);
+        projectMenu->addAction(QIcon(":/icons/new-project.svg"), tr("New Project"));
+        projectMenu->addAction(QIcon(":/icons/rename.svg"), tr("Rename Project"));
+        projectMenu->addAction(QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
+
+        projectMenu->addSeparator();
+        projectMenu->addAction(QIcon(":/icons/archive.svg"), tr("Archive Project"));
+
+        m_projectButton->setMenu(projectMenu);
+        topBarLayout->addWidget(m_projectButton, 0, Qt::AlignLeft);
+        topBarLayout->addSpacing(4);
+}
+
 void NfTopBar::updateProjectName(uint64_t projectId)
 {
         const auto project = m_context.projects()->getProject(projectId);
         if (!project) {
-                m_currentProjectIcon->hide();
-                m_projectName->setText({});
-                m_projectName->hide();
+                m_projectButton->setText({});
+                m_projectButton->hide();
                 return;
         }
 
-        m_projectName->setText(QString::fromStdString(project->name));
+        m_projectButton->setText(QString::fromStdString(project->name));
+        m_projectButton->show();
 }
 
 } // namespace NfDesktop
