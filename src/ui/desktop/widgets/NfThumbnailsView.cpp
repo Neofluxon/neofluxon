@@ -54,9 +54,23 @@ NfThumbnailsView::NfThumbnailsView(const NfDesktopContext& context, QWidget* par
                          this,
                          &NfThumbnailsView::favoriteToggleRequested);
         QObject::connect(m_thumbnailDelegate,
+                         &NfThumbnailDelegate::favoriteToggleRequested,
+                         this,
+                         [this](NfCore::NfPhotoId photoId, bool favorite) {
+                                 if (auto* browserModel = qobject_cast<NfBrowserModel*>(model()))
+                                         browserModel->updateFavorite(photoId, favorite);
+                         });
+        QObject::connect(m_thumbnailDelegate,
                          &NfThumbnailDelegate::ratingChanged,
                          this,
                          &NfThumbnailsView::ratingChanged);
+        QObject::connect(m_thumbnailDelegate,
+                         &NfThumbnailDelegate::ratingChanged,
+                         this,
+                         [this](NfCore::NfPhotoId photoId, int rating) {
+                                 if (auto* browserModel = qobject_cast<NfBrowserModel*>(model()))
+                                         browserModel->updateRating(photoId, rating);
+                         });
         QObject::connect(m_thumbnailDelegate,
                          &NfThumbnailDelegate::pickStatusChanged,
                          this,
@@ -441,8 +455,10 @@ void NfThumbnailsView::mouseMoveEvent(QMouseEvent* event)
 
                 m_pickHoverIndex = nextPickHoverIndex;
                 m_rejectHoverIndex = nextRejectHoverIndex;
-                if (delegate)
-                        delegate->setPickRejectHover(m_pickHoverIndex, m_rejectHoverIndex);
+                if (delegate) {
+                        delegate->setPickRejectHover(m_pickHoverIndex,
+                                                     m_rejectHoverIndex);
+                }
 
                 if (m_pickHoverIndex.isValid())
                         viewport()->update(visualRect(m_pickHoverIndex));
@@ -655,7 +671,10 @@ void NfThumbnailsView::processRatingKey(QKeyEvent* event)
         if (!photo.id().isValid())
                 return;
 
-        const int rating = event->key() - Qt::Key_0;
+        int rating = event->key() - Qt::Key_0;
+        if (rating == photo.rating())
+                rating = 0;
+
         browserModel->updateRating(photo.id(), rating);
 
         event->accept();
@@ -678,6 +697,9 @@ void NfThumbnailsView::processPickStatusKey(QKeyEvent* event, int pickStatus)
                                          NfBrowserModel::PhotoRole).value<NfPhoto>();
         if (!photo.id().isValid())
                 return;
+
+        if (pickStatus == photo.pickStatus())
+                pickStatus = 0;
 
         if (browserModel->updatePickStatus(photo.id(), pickStatus))
                 event->accept();
