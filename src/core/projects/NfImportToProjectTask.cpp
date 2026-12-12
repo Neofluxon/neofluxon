@@ -244,19 +244,6 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                 return PhotoImportStatus::Failed;
         }
 
-        std::error_code ec;
-        const auto copied = NfFileUtils::copy(srcFile,
-                                              temporaryFile,
-                                              ec,
-                                              [this]() { return isCancelled(); });
-
-        if (ec || !copied) {
-                NF_LOG_ERROR("error on copy source "
-                             << srcFile << " to " << temporaryFile
-                             << ": " << ec.message());
-                return PhotoImportStatus::Failed;
-        }
-
         auto cleanUp = [&](const std::filesystem::path &file) {
                 std::error_code cleanupError;
                 std::filesystem::remove(file, cleanupError);
@@ -266,6 +253,23 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                                      << cleanupError.message());
                 }
         };
+
+        std::error_code ec;
+        const auto copied = NfFileUtils::copy(srcFile,
+                                              temporaryFile,
+                                              ec,
+                                              [this]() { return isCancelled(); });
+        if (ec == std::errc::operation_canceled) {
+                cleanUp(temporaryFile);
+                return PhotoImportStatus::Cancelled;
+        }
+
+        if (ec || !copied) {
+                NF_LOG_ERROR("error on copy source "
+                             << srcFile << " to " << temporaryFile
+                             << ": " << ec.message());
+                return PhotoImportStatus::Failed;
+        }
 
         if (isCancelled()) {
                 cleanUp(temporaryFile);

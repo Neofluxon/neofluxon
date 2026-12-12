@@ -28,8 +28,15 @@
 
 namespace NfCore {
 
+struct NfPhotoFilter {
+    std::optional<bool> favorite;
+    std::optional<int> rating;
+    std::optional<int> pickFlags;
+};
+
 struct NfProjectQuery {
         int64_t projectId{-1};
+        std::optional<NfPhotoFilter> filter;
         bool operator==(const NfProjectQuery&) const = default;
 };
 
