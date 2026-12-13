@@ -69,6 +69,7 @@ class NfPhoto {
         int rating() const;
         void setPickStatus(int pickStatus);
         int pickStatus() const;
+        NfPhoto clone(const std::filesystem::path &newPath);
 
  private:
         PhotoFormat determineFormat(const std::filesystem::path& path);

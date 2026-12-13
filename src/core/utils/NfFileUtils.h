@@ -61,6 +61,10 @@ public:
                          const std::filesystem::path& destFile,
                          std::error_code& ec,
                          IsCanceledCallback cb);
+        static bool move(const std::filesystem::path& srcFile,
+                         const std::filesystem::path& destFile,
+                         std::error_code& ec,
+                         IsCanceledCallback cb);
         static bool filesIdentical(const std::filesystem::path& file1,
                                    const std::filesystem::path& file2,
                                    std::error_code& ec,

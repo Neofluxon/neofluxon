@@ -224,6 +224,48 @@ bool NfFileUtils::copy(const std::filesystem::path& srcFile,
         return true;
 }
 
+bool NfFileUtils::move(const std::filesystem::path& srcFile,
+                       const std::filesystem::path& destFile,
+                       std::error_code& ec,
+                       IsCanceledCallback cb)
+{
+        ec.clear();
+        const auto uniqueDestFile = NfFileUtils::alternativeFile(destFile);
+        if (uniqueDestFile.empty()) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
+
+        auto temporaryFile = uniqueDestFile;
+        temporaryFile += ".tmp";
+        temporaryFile = NfFileUtils::alternativeFile(temporaryFile);
+        if (temporaryFile.empty()) {
+                ec = std::make_error_code(std::errc::io_error);
+                return false;
+        }
+
+        const auto copied = NfFileUtils::copy(srcFile,
+                                              temporaryFile,
+                                              ec,
+                                              cb);
+        if (ec || !copied)
+                return false;
+
+        if (!NfFileUtils::rename(temporaryFile, uniqueDestFile, ec)) {
+                std::filesystem::remove(temporaryFile, ec);
+                return false;
+        }
+
+        if (ec)
+                return false;
+
+        std::filesystem::remove(srcFile, ec);
+        if (ec)
+                return false;
+
+        return true;
+}
+
 /**
  * Compares the contents of two files in fixed-size chunks to determine
  * whether they are identical.
@@ -336,7 +378,15 @@ bool NfFileUtils::rename(const std::filesystem::path& srcFile,
                 return false;
         }
 
-        auto exists = fileExists(destFile, ec);
+        // Fail if file directories are different.
+        const auto srcNorm = srcFile.lexically_normal();
+        const auto destNorm = destFile.lexically_normal();
+        if (srcNorm != destNorm) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+        }
+
+        auto exists = fileExists(destNorm, ec);
         if (ec)
                 return false;
 
@@ -345,7 +395,7 @@ bool NfFileUtils::rename(const std::filesystem::path& srcFile,
                 return false;
         }
 
-        std::filesystem::rename(srcFile, destFile, ec);
+        std::filesystem::rename(srcNorm, destNorm, ec);
 
         return !ec;
 }

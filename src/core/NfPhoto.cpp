@@ -197,6 +197,15 @@ int NfPhoto::pickStatus() const
         return m_pickStatus;
 }
 
+NfPhoto NfPhoto::clone(const std::filesystem::path &newPath)
+{
+        NfPhoto clonedPhoto = *this;
+        m_filePath = newPth;
+        m_photoId = NfPhotoId{m_filePath};
+
+        return clonedPhoto;
+}
+
 NfPhoto::PhotoFormat NfPhoto::determineFormat(const std::filesystem::path& path)
 {
         auto ext = path.extension().string();

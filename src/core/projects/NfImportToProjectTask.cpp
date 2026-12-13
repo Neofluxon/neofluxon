@@ -259,10 +259,8 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                                               temporaryFile,
                                               ec,
                                               [this]() { return isCancelled(); });
-        if (ec == std::errc::operation_canceled) {
-                cleanUp(temporaryFile);
+        if (ec == std::errc::operation_canceled)
                 return PhotoImportStatus::Cancelled;
-        }
 
         if (ec || !copied) {
                 NF_LOG_ERROR("error on copy source "

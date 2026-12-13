@@ -55,6 +55,7 @@ NfArchiveProjectTask::~NfArchiveProjectTask() = default;
 
 NfTask::TaskStatus NfArchiveProjectTask::execute()
 {
+        m_data.status = NfArchiveProjectTaskData::Status::Archiving;
         const auto library = m_libraryManager->getLibrary(m_libraryId);
         if (!library) {
                 m_data.status = NfArchiveProjectTaskData::Status::Failed;
@@ -131,22 +132,22 @@ NfTask::TaskStatus NfArchiveProjectTask::archivePhotos(const NfPhoto &photo)
         if (m_archiveOptions.movePhotos
             && m_archiveOptions.movePath != photo.path) {
                 std::error_code ec;
-                auto moved = FileUtils::moveFileTo(photo.path,
-                                                   m_archiveOptions.movePath,
-                                                   ec,
-                                                   [this]() { return isCancelled(); });
+                auto moved = FileUtils::move(photo.path,
+                                             m_archiveOptions.movePath,
+                                             ec,
+                                             [this]() { return isCancelled(); });
                 if (ec == std::errc::operation_canceled)
                         return NfTask::TaskStatus::Cancelled;
 
                 if (ec || !moved) {
-                        NF_LOG_ERROR("error on copy source "
-                                     << srcFile << " to " << temporaryFile
-                                     << ": " << ec.message());
+                        NF_LOG_ERROR("error on moving file: " << photo.path
+                                     << " to " << m_archiveOptions.movePath
+                                     << " : " << ec.message());
                         return NfTask::TaskStatus::Failed;
                 }
         }
 
-        NfPhoto movedPhoto = photo.clone(m_archiveOptions.movePath / photo.path().filename());
+        auto movedPhoto = photo.clone(m_archiveOptions.movePath / photo.path().filename());
         if (!m_library->addPhoto(movedPhoto))
                 return NfTask::TaskStatus::Failed;
 
