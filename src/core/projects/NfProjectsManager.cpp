@@ -26,6 +26,8 @@
 #include "NfPhoto.h"
 #include "NfProjectQuery.h"
 #include "NfImportToProjectTask.h"
+#include "NfArchiveProjectTask.h"
+#include "NfLibraryManager.h"
 #include "NfScheduler.h"
 #include "NfUserTaskManager.h"
 #include "NfLogger.h"
@@ -36,10 +38,12 @@ namespace NfCore {
 
 NfProjectsManager::NfProjectsManager(NfDatabase *db,
                                      NfScheduler* backgroundScheduler,
-                                     NfUserTaskManager* userTaskManager)
+                                     NfUserTaskManager* userTaskManager,
+                                     NfLibraryManager* libraryManager)
         : m_db{db}
         , m_backgroundScheduler{backgroundScheduler}
         , m_userTaskManager{userTaskManager}
+        , m_libraryManager{libraryManager}
 {
 }
 
@@ -175,6 +179,37 @@ bool NfProjectsManager::projectExists(const NfProjectInfo& info)
         using Mode = NfDatabase::Transaction::Mode;
         NfDatabase::Transaction tx(m_db, Mode::LockOnly);
         return m_db->getProjectByName(info.name) != std::nullopt;
+}
+
+void NfProjectsManager::archiveProject(uint64_t projectId,
+                                      NfArchiveProjectOptions options)
+{
+        auto project = getProject(projectId);
+        if (!project) {
+                NF_LOG_ERROR("project doesn't exist, id = " << projectId);
+                return;
+        }
+
+        auto task = std::make_unique<NfArchiveProjectTask>(std::move(*project),
+                                                           std::move(options),
+                                                           this,
+                                                           m_libraryManager,
+                                                           m_userTaskManager);
+        task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
+                auto* archiveTask = dynamic_cast<NfArchiveProjectTask*>(result);
+                if (!archiveTask) {
+                        NF_LOG_ERROR("not an archive project task");
+                        return;
+                }
+
+                if (status != NfTask::TaskStatus::Success)
+                        NF_LOG_ERROR("archive project task failed");
+                archiveTask->notifyRemoved();
+        });
+
+        task->notifySubmitted();
+        m_backgroundScheduler->submit(std::move(task));
+        NF_LOG_DEBUG("archive project task submitted for project ID: " << projectId);
 }
 
 void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& source)

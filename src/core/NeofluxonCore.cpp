@@ -130,14 +130,15 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                         return false;
                 }
 
-                auto projectsManager = std::make_unique<NfProjectsManager>(
-                        neofluxonDatabase.get(),
-                        backgroundScheduler.get(),
-                        userTaskManager.get());
                 auto libraryManager = std::make_unique<NfLibraryManager>(neofluxonDatabase.get(),
                                                                          backgroundScheduler.get(),
                                                                          foregroundScheduler.get(),
                                                                          userTaskManager.get());
+                auto projectsManager = std::make_unique<NfProjectsManager>(
+                        neofluxonDatabase.get(),
+                        backgroundScheduler.get(),
+                        userTaskManager.get(),
+                        libraryManager.get());
 
                 auto photoLoader = std::make_unique<NfPhotoLoader>(NfPhotoLoaderContext{
                         .thumbnailCache = thumbnailCache.get(),

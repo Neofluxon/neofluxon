@@ -25,6 +25,7 @@
 #define NF_PROJECT_QUERY_H
 
 #include <cstdint>
+#include <optional>
 
 namespace NfCore {
 

@@ -26,6 +26,7 @@
 
 #include "core/projects/NfProjectInfo.h"
 #include "core/projects/NfProjectData.h"
+#include "core/projects/NfArchiveProjectTaskData.h"
 #include "core/projects/NfProjectsManager.h"
 #include "core/NfErrorCode.h"
 
@@ -55,6 +56,8 @@ public:
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
         void removeProject(uint64_t id);
         std::optional<NfCore::NfProjectData> getProject(uint64_t id) const;
+        void archiveProject(uint64_t projectId,
+                            NfCore::NfArchiveProjectOptions options);
         void importSource(uint64_t projectId,
                           const NfCore::NfPhotoSource& source);
         bool setImageFavorite(uint64_t projectId,

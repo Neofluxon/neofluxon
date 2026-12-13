@@ -26,18 +26,20 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFrame>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStandardPaths>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 namespace NfDesktop {
 
 NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
-                                               const QStringList& libraryNames,
-                                               const QString& currentLibrary,
+                                               const QList<QPair<QString, qint64>>& libraries,
+                                               qint64 currentLibraryId,
                                                QWidget* parent)
         : NfDialog(parent)
 {
@@ -74,15 +76,9 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
         prompt->setObjectName("ArchiveProjectPrompt");
         mainLayout->addWidget(prompt);
 
-        auto* summary = new QLabel(
-                tr("142 photos (3.4 GB)  •  18 Picked  •  12 Rejected"),
-                contentWidget());
-        summary->setObjectName("ArchiveProjectSummary");
-        mainLayout->addWidget(summary);
-
         auto* description = new QLabel(
-                tr("Archived projects are moved out of your active Projects list "
-                   "and opened in read-only mode until unarchived."),
+                tr("Project photos will be added to the selected library. "
+                   "You can also move the photo files or delete rejected photos."),
                 contentWidget());
         description->setObjectName("ArchiveProjectDescription");
         description->setWordWrap(true);
@@ -91,22 +87,24 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
         auto* libraryLayout = new QHBoxLayout;
         auto* libraryLabel = new QLabel(tr("Index photos in library:"),
                                         contentWidget());
-        auto* libraryCombo = new QComboBox(contentWidget());
-        libraryCombo->setObjectName("ArchiveLibraryCombo");
-        libraryCombo->addItems(libraryNames);
-        const int currentLibraryIndex = libraryCombo->findText(currentLibrary);
+        m_libraryCombo = new QComboBox(contentWidget());
+        m_libraryCombo->setObjectName("ArchiveLibraryCombo");
+        for (const auto& [name, id] : libraries)
+                m_libraryCombo->addItem(name, id);
+        const int currentLibraryIndex =
+                m_libraryCombo->findData(currentLibraryId);
         if (currentLibraryIndex >= 0)
-                libraryCombo->setCurrentIndex(currentLibraryIndex);
+                m_libraryCombo->setCurrentIndex(currentLibraryIndex);
         libraryLayout->addWidget(libraryLabel);
-        libraryLayout->addWidget(libraryCombo, 1);
+        libraryLayout->addWidget(m_libraryCombo, 1);
         mainLayout->addLayout(libraryLayout);
         auto* libraryDescription = new QLabel(
-                tr("Photos remain in the archived project and are indexed in this library."),
+                tr("Project photos are added to this library."),
                 contentWidget());
         libraryDescription->setObjectName("ArchiveOptionDescription");
         mainLayout->addWidget(libraryDescription);
 
-        auto* optionsTitle = new QLabel(tr("Cleanup & Storage Options"),
+        auto* optionsTitle = new QLabel(tr("Archive Options"),
                                         contentWidget());
         optionsTitle->setObjectName("ArchiveOptionsTitle");
         mainLayout->addWidget(optionsTitle);
@@ -117,10 +115,10 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
         optionsLayout->setContentsMargins(12, 10, 12, 10);
         optionsLayout->setSpacing(8);
 
-        auto* deleteRejected = new QCheckBox(
-                tr("Permanently delete 12 Rejected photos from disk (280 MB)"),
+        m_deleteRejected = new QCheckBox(
+                tr("Permanently delete rejected photos from disk"),
                 optionsFrame);
-        optionsLayout->addWidget(deleteRejected);
+        optionsLayout->addWidget(m_deleteRejected);
         auto* deleteWarning = new QLabel(
                 tr("This permanently removes the original photo files and cannot be undone."),
                 optionsFrame);
@@ -129,23 +127,12 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
         deleteWarning->setWordWrap(true);
         optionsLayout->addWidget(deleteWarning);
 
-        auto* keepThumbnails = new QCheckBox(
-                tr("Keep generated thumbnails in cache (42 MB)"), optionsFrame);
-        keepThumbnails->setChecked(true);
-        optionsLayout->addWidget(keepThumbnails);
-        auto* thumbnailDescription = new QLabel(
-                tr("If unchecked, thumbnails can be regenerated when needed."),
-                optionsFrame);
-        thumbnailDescription->setObjectName("ArchiveOptionDescription");
-        thumbnailDescription->setContentsMargins(22, 0, 0, 0);
-        optionsLayout->addWidget(thumbnailDescription);
-
-        auto* moveFolder = new QCheckBox(
-                tr("Move project folder to directory:"), optionsFrame);
-        moveFolder->setChecked(true);
-        optionsLayout->addWidget(moveFolder);
+        m_moveFolder = new QCheckBox(
+                tr("Move project photos to directory:"), optionsFrame);
+        m_moveFolder->setChecked(true);
+        optionsLayout->addWidget(m_moveFolder);
         auto* moveDescription = new QLabel(
-                tr("If unchecked, the project folder stays in its current location."),
+                tr("If unchecked, photo files stay in their current locations."),
                 optionsFrame);
         moveDescription->setObjectName("ArchiveOptionDescription");
         moveDescription->setContentsMargins(22, 0, 0, 0);
@@ -153,21 +140,15 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
 
         auto* pathLayout = new QHBoxLayout;
         pathLayout->setContentsMargins(22, 0, 0, 0);
-        auto* archivePath = new QLineEdit(
-                QStringLiteral("/home/iurie/Pictures/neofluxon/Archive"),
+        m_archivePath = new QLineEdit(
+                QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)
+                        + QStringLiteral("/Neofluxon/Archive"),
                 optionsFrame);
-        archivePath->setReadOnly(true);
-        auto* browseButton = new QPushButton(tr("Browse"), optionsFrame);
-        pathLayout->addWidget(archivePath, 1);
-        pathLayout->addWidget(browseButton);
+        m_archivePath->setReadOnly(true);
+        m_browseButton = new QPushButton(tr("Browse"), optionsFrame);
+        pathLayout->addWidget(m_archivePath, 1);
+        pathLayout->addWidget(m_browseButton);
         optionsLayout->addLayout(pathLayout);
-        auto* storageEstimate = new QLabel(
-                tr("Example estimate: deleting rejected originals reclaims about 280 MB; "
-                   "keeping thumbnails uses about 42 MB."),
-                optionsFrame);
-        storageEstimate->setObjectName("ArchiveOptionDescription");
-        storageEstimate->setWordWrap(true);
-        optionsLayout->addWidget(storageEstimate);
         mainLayout->addWidget(optionsFrame);
 
         auto* buttonLayout = new QHBoxLayout;
@@ -175,6 +156,7 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
         auto* cancelButton = new QPushButton(tr("Cancel"), contentWidget());
         auto* archiveButton = new QPushButton(tr("Archive Project"), contentWidget());
         archiveButton->setObjectName("ArchiveConfirmButton");
+        archiveButton->setEnabled(m_libraryCombo->count() > 0);
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(archiveButton);
         mainLayout->addLayout(buttonLayout);
@@ -183,6 +165,34 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
                          this, &QDialog::reject);
         QObject::connect(cancelButton, &QPushButton::clicked,
                          this, &QDialog::reject);
+        QObject::connect(archiveButton, &QPushButton::clicked,
+                         this, &QDialog::accept);
+        QObject::connect(m_browseButton, &QPushButton::clicked,
+                         this, [this]() {
+                                 const auto path = QFileDialog::getExistingDirectory(
+                                         this,
+                                         tr("Archive Directory"),
+                                         m_archivePath->text());
+                                 if (!path.isEmpty())
+                                         m_archivePath->setText(path);
+                         });
+        const auto updateArchivePathEnabled = [this](bool enabled) {
+                m_archivePath->setEnabled(enabled);
+                m_browseButton->setEnabled(enabled);
+        };
+        updateArchivePathEnabled(m_moveFolder->isChecked());
+        QObject::connect(m_moveFolder, &QCheckBox::toggled,
+                         this, updateArchivePathEnabled);
+}
+
+NfCore::NfArchiveProjectOptions NfArchiveProjectDialog::archiveOptions() const
+{
+        return {
+                .libraryId = m_libraryCombo->currentData().toLongLong(),
+                .deleteRejectedPhotos = m_deleteRejected->isChecked(),
+                .moveProjectFolder = m_moveFolder->isChecked(),
+                .archivePath = m_archivePath->text().toStdString()
+        };
 }
 
 } // namespace NfDesktop

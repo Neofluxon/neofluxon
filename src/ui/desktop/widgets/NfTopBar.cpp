@@ -234,16 +234,26 @@ void NfTopBar::createCurrentProjectControls(QHBoxLayout *topBarLayout)
                          &QAction::triggered,
                          this,
                          [this]() {
-                                 QStringList libraryNames;
+                                 QList<QPair<QString, qint64>> libraries;
                                  for (const auto& library : m_context.library()->libraries())
-                                         libraryNames.push_back(
-                                                 QString::fromStdString(library->name()));
+                                         libraries.push_back({
+                                                 QString::fromStdString(library->name()),
+                                                 library->id()
+                                         });
 
                                  NfArchiveProjectDialog dialog(m_projectButton->text(),
-                                                               libraryNames,
-                                                               m_libraryName->text(),
+                                                               libraries,
+                                                               m_context.uiState()
+                                                                       ->libraryModeState()
+                                                                       ->currentLibrary(),
                                                                this);
-                                 dialog.exec();
+                                 if (dialog.exec() == QDialog::Accepted) {
+                                         const auto projectId =
+                                                 m_context.uiState()->projectsModeState()
+                                                         ->currentProject();
+                                         m_context.projects()->archiveProject(
+                                                 projectId, dialog.archiveOptions());
+                                 }
                          });
 
         m_projectButton->setMenu(projectMenu);

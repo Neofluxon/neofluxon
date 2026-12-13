@@ -25,6 +25,7 @@
 #define NF_USER_TASKS_MODEL_H
 
 #include "core/NfImportFolderTaskData.h"
+#include "core/projects/NfArchiveProjectTaskData.h"
 #include "core/NfTask.h"
 #include "core/NfUserTaskData.h"
 
@@ -37,6 +38,7 @@
 
 Q_DECLARE_METATYPE(NfCore::NfUserTaskData)
 Q_DECLARE_METATYPE(NfCore::NfImportFolderTaskData)
+Q_DECLARE_METATYPE(NfCore::NfArchiveProjectTaskData)
 
 namespace NfUi {
 class NfUserTasksAdapter;

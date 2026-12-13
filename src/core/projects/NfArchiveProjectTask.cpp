@@ -22,33 +22,35 @@
  */
 
 #include "NfArchiveProjectTask.h"
-#include "NfFilesystemPhotoSource.h"
-#include "NfProjectsManager.h"
-#include "NfUserTaskManager.h"
-#include "NfUserTaskData.h"
-#include "NfPhoto.h"
-#include "NfSettings.h"
-#include "NfLogger.h"
 #include "NfFileUtils.h"
+#include "NfLibrary.h"
+#include "NfLibraryManager.h"
+#include "NfLogger.h"
+#include "NfProjectQuery.h"
+#include "NfProjectsManager.h"
+#include "NfUserTaskData.h"
 
 #include <chrono>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 
 namespace NfCore {
 
 NfArchiveProjectTask::NfArchiveProjectTask(NfProjectData project,
-                                           int64_t libraryId,
+                                           NfArchiveProjectOptions options,
                                            NfProjectsManager* projectsManager,
                                            NfLibraryManager* libraryManager,
                                            NfUserTaskManager* taskManager)
         : NfUserTask{taskManager}
         , m_project{std::move(project)}
-        , m_libraryId{libraryId}
+        , m_options{std::move(options)}
         , m_projectsManager{projectsManager}
         , m_libraryManager{libraryManager}
         , m_progressTimer{std::chrono::milliseconds{500},
                           [this]() { notifyUpdated(); }}
 {
+        m_data.sourceFolder = m_project.path;
 }
 
 NfArchiveProjectTask::~NfArchiveProjectTask() = default;
@@ -56,108 +58,124 @@ NfArchiveProjectTask::~NfArchiveProjectTask() = default;
 NfTask::TaskStatus NfArchiveProjectTask::execute()
 {
         m_data.status = NfArchiveProjectTaskData::Status::Archiving;
-        const auto library = m_libraryManager->getLibrary(m_libraryId);
+        const auto library = m_libraryManager->getLibrary(m_options.libraryId);
         if (!library) {
                 m_data.status = NfArchiveProjectTaskData::Status::Failed;
                 notifyUpdated();
                 return TaskStatus::Failed;
         }
 
-        NfPhotoFilter filter;
-        filter.pickFlag = NfPhoto::PhotoFlags::Pick |
-                          NfPhoto::PhotoFlags::Unpick;
-        NfProjectQuery query {
-                .projectId = m_project.id;
-                .filter = filter;
-        };
-
-        auto finalUpdate = [](TaskStatus status) {
-                switch (status) {
-                case TaskStatus::Success:
-                        m_data.status = Status::Completed;
-                        break;
-                case TaskStatus::Failed:
-                        m_data.status = Status::Failed;
-                        break;
-                case TaskStatus::Cancelled:
-                        m_data.status = Status::Cancelled;
-                        break;
-                }
-
-                notifyUpdated();
+        const auto photos = m_projectsManager->queryPhotos(
+                NfProjectQuery{.projectId = m_project.id});
+        const auto status = archivePhotos(photos);
+        switch (status) {
+        case TaskStatus::Success:
+                m_data.status = NfArchiveProjectTaskData::Status::Completed;
+                break;
+        case TaskStatus::Failed:
+                m_data.status = NfArchiveProjectTaskData::Status::Failed;
+                break;
+        case TaskStatus::Cancelled:
+                m_data.status = NfArchiveProjectTaskData::Status::Cancelled;
+                break;
         }
-
-        const auto photos = getPhotos();
-        const auto status = archivePhotos(std::move(photos));
-        if (status != TaskStatus::Success) {
-                finalUpdate(status);
-                return status;
-        }
-
-        const auto status = cleaupProject();
-        if (status != TaskStatus::Success) {
-                finalUpdate(status);
-                return status;
-        }
-
+        notifyUpdated();
         return status;
 }
 
-NfTask::TaskStatus NfArchiveProjectTask::archivePhotos(std::vector<NfPhoto> photos)
+NfTask::TaskStatus
+NfArchiveProjectTask::archivePhotos(const std::vector<NfPhoto>& photos)
 {
-        if (isCanceled())
-                return NfTask::TaskStatus::Cancelled;
-
-        if (photos.empty()) {
-                cancel();
-                return NfTask::TaskStatus::Cancelled;
-        }
-
         m_data.photosToArchive = photos.size();
         notifyUpdated();
 
-        for (const auto& photo: photos) {
-                auto status = archivePhoto(photo);
-                if (status != NfTask::TaskStatus::Success)
-                        return status;
-                m_data.photoArchived++;
+        for (const auto& photo : photos) {
+                if (isCancelled())
+                        return TaskStatus::Cancelled;
+
+                if (m_options.deleteRejectedPhotos && photo.pickStatus() < 0) {
+                        std::error_code ec;
+                        std::filesystem::remove(photo.path(), ec);
+                        if (ec) {
+                                NF_LOG_ERROR("failed to delete rejected photo "
+                                             << photo.path() << ": " << ec.message());
+                                ++m_data.failedPhotos;
+                                return TaskStatus::Failed;
+                        }
+                } else {
+                        const auto status = archivePhoto(photo);
+                        if (status != TaskStatus::Success) {
+                                ++m_data.failedPhotos;
+                                return status;
+                        }
+                }
+
+                ++m_data.photoArchived;
                 m_progressTimer.tick();
         }
 
-        return NfTask::TaskStatus::Success;
+        return TaskStatus::Success;
 }
 
-NfTask::TaskStatus NfArchiveProjectTask::archivePhotos(const NfPhoto &photo)
+NfTask::TaskStatus NfArchiveProjectTask::archivePhoto(const NfPhoto& photo)
 {
-        if (m_archiveOptions.movePhotos
-            && m_archiveOptions.movePath != photo.path) {
-                std::error_code ec;
-                auto moved = FileUtils::move(photo.path,
-                                             m_archiveOptions.movePath,
-                                             ec,
-                                             [this]() { return isCancelled(); });
-                if (ec == std::errc::operation_canceled)
-                        return NfTask::TaskStatus::Cancelled;
+        auto archivedPhoto = photo;
+        if (m_options.moveProjectFolder) {
+                if (m_options.archivePath.empty())
+                        return TaskStatus::Failed;
 
-                if (ec || !moved) {
-                        NF_LOG_ERROR("error on moving file: " << photo.path
-                                     << " to " << m_archiveOptions.movePath
-                                     << " : " << ec.message());
-                        return NfTask::TaskStatus::Failed;
+                std::error_code ec;
+                const bool archivePathExists =
+                        std::filesystem::exists(m_options.archivePath, ec);
+                if (ec) {
+                        NF_LOG_ERROR("failed to check archive directory "
+                                     << m_options.archivePath << ": " << ec.message());
+                        return TaskStatus::Failed;
                 }
+                if (!archivePathExists) {
+                        std::filesystem::create_directories(m_options.archivePath, ec);
+                        if (ec) {
+                                NF_LOG_ERROR("failed to create archive directory "
+                                             << m_options.archivePath << ": "
+                                             << ec.message());
+                                return TaskStatus::Failed;
+                        }
+                }
+
+                const bool archivePathIsDirectory =
+                        std::filesystem::is_directory(m_options.archivePath, ec);
+                if (ec) {
+                        NF_LOG_ERROR("failed to check archive directory "
+                                     << m_options.archivePath << ": " << ec.message());
+                        return TaskStatus::Failed;
+                }
+                if (!archivePathIsDirectory) {
+                        NF_LOG_ERROR("archive path is not a directory: "
+                                     << m_options.archivePath);
+                        return TaskStatus::Failed;
+                }
+
+                const auto destination =
+                        m_options.archivePath / photo.path().filename();
+                if (destination != photo.path()
+                    && !NfFileUtils::move(photo.path(),
+                                           destination,
+                                           ec,
+                                           [this]() { return isCancelled(); })) {
+                        if (ec == std::errc::operation_canceled)
+                                return TaskStatus::Cancelled;
+                        NF_LOG_ERROR("failed to move photo " << photo.path()
+                                     << " to " << destination << ": " << ec.message());
+                        return TaskStatus::Failed;
+                }
+                archivedPhoto = photo.clone(destination);
         }
 
-        auto movedPhoto = photo.clone(m_archiveOptions.movePath / photo.path().filename());
-        if (!m_library->addPhoto(movedPhoto))
-                return NfTask::TaskStatus::Failed;
+        const auto library = m_libraryManager->getLibrary(m_options.libraryId);
+        if (!library || !library->addPhoto(archivedPhoto))
+                return TaskStatus::Failed;
 
-        return NfTask::TaskStatus::Success;
-}
-
-
-NfTask::TaskStatus NfArchiveProjectTask::cleaUpProject()
-{
-        return cleaupRejectedPhotos();
+        return TaskStatus::Success;
 }
 
 void NfArchiveProjectTask::notifySubmitted()
@@ -167,8 +185,6 @@ void NfArchiveProjectTask::notifySubmitted()
 
 void NfArchiveProjectTask::notifyCanceled()
 {
-        // TODO: for now canceled is qualified as removed too
-        // Implement cancel nofication for UI
         notifyRemoved();
 }
 

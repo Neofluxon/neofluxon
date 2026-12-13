@@ -148,7 +148,6 @@ set(CORE_SOURCES
         projects/NfImportToProjectTask.cpp
         projects/NfProjectPhotoSource.cpp
         projects/NfProjectPhotoScanTask.cpp
-        projects/NfArchiveProjectTaskData.cpp
         projects/NfArchiveProjectTask.cpp
 )
 

@@ -26,18 +26,24 @@
 
 #include "NfArchiveProjectTaskData.h"
 #include "NfProjectData.h"
+#include "NfPhoto.h"
 #include "NfTimer.h"
 #include "NfUserTask.h"
+
+#include <vector>
 
 namespace NfCore {
 
 class NfUserTaskManager;
 class NfProjectsManager;
+class NfLibraryManager;
 
 class NfArchiveProjectTask : public NfUserTask {
 public:
         NfArchiveProjectTask(NfProjectData project,
+                             NfArchiveProjectOptions options,
                              NfProjectsManager* projectsManager,
+                             NfLibraryManager* libraryManager,
                              NfUserTaskManager* taskManager);
         NfArchiveProjectTask(NfArchiveProjectTask&&) noexcept = default;
         NfArchiveProjectTask& operator=(NfArchiveProjectTask&&) noexcept = default;
@@ -51,8 +57,13 @@ public:
         void notifyRemoved() override;
 
 private:
+        TaskStatus archivePhotos(const std::vector<NfPhoto>& photos);
+        TaskStatus archivePhoto(const NfPhoto& photo);
+
         NfProjectData m_project;
+        NfArchiveProjectOptions m_options;
         NfProjectsManager* m_projectsManager;
+        NfLibraryManager* m_libraryManager;
         NfArchiveProjectTaskData m_data;
         NfTimer m_progressTimer;
 };

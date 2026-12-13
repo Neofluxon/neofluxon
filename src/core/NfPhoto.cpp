@@ -197,11 +197,11 @@ int NfPhoto::pickStatus() const
         return m_pickStatus;
 }
 
-NfPhoto NfPhoto::clone(const std::filesystem::path &newPath)
+NfPhoto NfPhoto::clone(const std::filesystem::path &newPath) const
 {
         NfPhoto clonedPhoto = *this;
-        m_filePath = newPth;
-        m_photoId = NfPhotoId{m_filePath};
+        clonedPhoto.m_filePath = newPath;
+        clonedPhoto.m_photoId = NfPhotoId{newPath};
 
         return clonedPhoto;
 }

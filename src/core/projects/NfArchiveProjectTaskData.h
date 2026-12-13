@@ -21,13 +21,22 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_IMPORT_TO_PROJECT_TASK_DATA_H
-#define NF_IMPORT_TO_PROJECT_TASK_DATA_H
+#ifndef NF_ARCHIVE_PROJECT_TASK_DATA_H
+#define NF_ARCHIVE_PROJECT_TASK_DATA_H
 
 #include <cstdint>
 #include <filesystem>
 
 namespace NfCore {
+
+struct NfArchiveProjectOptions {
+        int64_t libraryId{-1};
+        bool deleteRejectedPhotos{false};
+        bool moveProjectFolder{true};
+        std::filesystem::path archivePath;
+
+        bool operator==(const NfArchiveProjectOptions&) const = default;
+};
 
 struct NfArchiveProjectTaskData {
         enum class Status {
@@ -48,4 +57,4 @@ struct NfArchiveProjectTaskData {
 
 } // namespace NfCore
 
-#endif // NF_IMPORT_TO_PROEJCT_TASK_DATA_H
+#endif // NF_ARCHIVE_PROJECT_TASK_DATA_H

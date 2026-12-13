@@ -49,6 +49,8 @@ void NfUserTaskDelegate::paint(QPainter* painter,
 
         if (taskData.canConvert<NfImportFolderTaskData>())
                 paint(painter, option, taskData.value<NfImportFolderTaskData>());
+        else if (taskData.canConvert<NfArchiveProjectTaskData>())
+                paint(painter, option, taskData.value<NfArchiveProjectTaskData>());
 }
 
 void NfUserTaskDelegate::paint(QPainter* painter,
@@ -112,6 +114,60 @@ void NfUserTaskDelegate::paint(QPainter* painter,
                           .arg(taskData.importedPhotos)
                           .arg(taskData.failedPhotos));
 
+        painter->restore();
+}
+
+void NfUserTaskDelegate::paint(QPainter* painter,
+                               const QStyleOptionViewItem& option,
+                               NfArchiveProjectTaskData taskData) const
+{
+        using Status = NfArchiveProjectTaskData::Status;
+
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+
+        const auto rect = option.rect.adjusted(0, 0, -4, -4);
+        const auto textColor = option.palette.color(QPalette::Text);
+        auto mutedTextColor = textColor;
+        mutedTextColor.setAlphaF(0.68);
+        const auto left = rect.left() + 10;
+
+        QString statusText;
+        switch (taskData.status) {
+        case Status::Archiving:
+                statusText = QObject::tr("Archiving");
+                break;
+        case Status::Completed:
+                statusText = QObject::tr("Completed");
+                break;
+        case Status::Failed:
+                statusText = QObject::tr("Failed");
+                break;
+        case Status::Cancelled:
+                statusText = QObject::tr("Cancelled");
+                break;
+        }
+
+        painter->setPen(textColor);
+        painter->drawText(QRect(left, rect.top() + 6, rect.width() - 115, 22),
+                          Qt::AlignVCenter | Qt::AlignLeft,
+                          QObject::tr("Archive project"));
+        painter->setPen(mutedTextColor);
+        painter->drawText(QRect(rect.right() - 110, rect.top() + 6, 100, 22),
+                          Qt::AlignVCenter | Qt::AlignRight,
+                          statusText);
+        const auto path = QString::fromStdString(
+                NfFileUtils::pathToUtf8(taskData.sourceFolder));
+        painter->drawText(QRect(left, rect.top() + 30, rect.width() - 20, 20),
+                          Qt::AlignVCenter | Qt::AlignLeft,
+                          painter->fontMetrics().elidedText(
+                                  path, Qt::ElideMiddle, rect.width() - 20));
+        painter->drawText(
+                QRect(left, rect.top() + 56, rect.width() - 20, 20),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                QObject::tr("Archived %1  ·  Failed %2")
+                        .arg(taskData.photoArchived)
+                        .arg(taskData.failedPhotos));
         painter->restore();
 }
 

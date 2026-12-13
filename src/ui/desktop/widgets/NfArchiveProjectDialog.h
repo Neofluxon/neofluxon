@@ -25,9 +25,16 @@
 #define NF_ARCHIVE_PROJECT_DIALOG_H
 
 #include "NfDialog.h"
+#include "core/projects/NfArchiveProjectTaskData.h"
 
+#include <QList>
+#include <QPair>
 #include <QString>
-#include <QStringList>
+
+class QCheckBox;
+class QComboBox;
+class QLineEdit;
+class QPushButton;
 
 namespace NfDesktop {
 
@@ -37,9 +44,17 @@ class NfArchiveProjectDialog : public NfDialog
 
 public:
         explicit NfArchiveProjectDialog(const QString& projectName,
-                                        const QStringList& libraryNames,
-                                        const QString& currentLibrary,
+                                        const QList<QPair<QString, qint64>>& libraries,
+                                        qint64 currentLibraryId,
                                         QWidget* parent = nullptr);
+        NfCore::NfArchiveProjectOptions archiveOptions() const;
+
+private:
+        QComboBox* m_libraryCombo{nullptr};
+        QCheckBox* m_deleteRejected{nullptr};
+        QCheckBox* m_moveFolder{nullptr};
+        QLineEdit* m_archivePath{nullptr};
+        QPushButton* m_browseButton{nullptr};
 };
 
 } // namespace NfDesktop

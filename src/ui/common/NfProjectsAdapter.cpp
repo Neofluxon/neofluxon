@@ -79,6 +79,12 @@ std::optional<NfCore::NfProjectData> NfProjectsAdapter::getProject(uint64_t id) 
         return m_projectsManager->getProject(id);
 }
 
+void NfProjectsAdapter::archiveProject(uint64_t projectId,
+                                       NfCore::NfArchiveProjectOptions options)
+{
+        m_projectsManager->archiveProject(projectId, std::move(options));
+}
+
 void NfProjectsAdapter::importSource(uint64_t projectId,
                                      const NfCore::NfPhotoSource& source)
 {

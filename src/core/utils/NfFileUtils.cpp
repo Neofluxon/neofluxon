@@ -22,6 +22,7 @@
  */
 
 #include "NfFileUtils.h"
+#include "NfLogger.h"
 #include "NfStringUtils.h"
 
 #include <cstddef>
@@ -233,6 +234,8 @@ bool NfFileUtils::move(const std::filesystem::path& srcFile,
         const auto uniqueDestFile = NfFileUtils::alternativeFile(destFile);
         if (uniqueDestFile.empty()) {
                 ec = std::make_error_code(std::errc::io_error);
+                NF_LOG_ERROR("failed to select destination for " << srcFile
+                             << " -> " << destFile << ": " << ec.message());
                 return false;
         }
 
@@ -241,6 +244,8 @@ bool NfFileUtils::move(const std::filesystem::path& srcFile,
         temporaryFile = NfFileUtils::alternativeFile(temporaryFile);
         if (temporaryFile.empty()) {
                 ec = std::make_error_code(std::errc::io_error);
+                NF_LOG_ERROR("failed to select temporary destination for " << srcFile
+                             << ": " << ec.message());
                 return false;
         }
 
@@ -248,20 +253,39 @@ bool NfFileUtils::move(const std::filesystem::path& srcFile,
                                               temporaryFile,
                                               ec,
                                               cb);
-        if (ec || !copied)
-                return false;
-
-        if (!NfFileUtils::rename(temporaryFile, uniqueDestFile, ec)) {
-                std::filesystem::remove(temporaryFile, ec);
+        if (ec || !copied) {
+                NF_LOG_ERROR("failed to copy " << srcFile << " to " << temporaryFile
+                             << ": " << ec.message());
                 return false;
         }
 
-        if (ec)
+        if (!NfFileUtils::rename(temporaryFile, uniqueDestFile, ec)) {
+                const auto renameError = ec;
+                std::error_code cleanupError;
+                std::filesystem::remove(temporaryFile, cleanupError);
+                ec = renameError;
+                NF_LOG_ERROR("failed to rename " << temporaryFile << " to "
+                             << uniqueDestFile << ": " << ec.message());
+                if (cleanupError)
+                        NF_LOG_ERROR("failed to remove temporary file "
+                                     << temporaryFile << ": "
+                                     << cleanupError.message());
                 return false;
+        }
+
+        if (ec) {
+                NF_LOG_ERROR("failed to move " << srcFile << " to "
+                             << uniqueDestFile << ": " << ec.message());
+                return false;
+        }
 
         std::filesystem::remove(srcFile, ec);
-        if (ec)
+        if (ec) {
+                NF_LOG_ERROR("failed to remove source file after moving "
+                             << srcFile << " to " << uniqueDestFile << ": "
+                             << ec.message());
                 return false;
+        }
 
         return true;
 }
@@ -379,8 +403,8 @@ bool NfFileUtils::rename(const std::filesystem::path& srcFile,
         }
 
         // Fail if file directories are different.
-        const auto srcNorm = srcFile.lexically_normal();
-        const auto destNorm = destFile.lexically_normal();
+        const auto srcNorm = srcFile.parent_path().lexically_normal();
+        const auto destNorm = destFile.parent_path().lexically_normal();
         if (srcNorm != destNorm) {
                 ec = std::make_error_code(std::errc::invalid_argument);
                 return false;
