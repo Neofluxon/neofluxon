@@ -32,8 +32,8 @@ namespace NfCore {
 struct NfArchiveProjectOptions {
         int64_t libraryId{-1};
         bool deleteRejectedPhotos{false};
-        bool moveProjectFolder{true};
-        std::filesystem::path archivePath;
+        // This is the custom project archive path.
+        std::filesystem::path customProjectPath;
 
         bool operator==(const NfArchiveProjectOptions&) const = default;
 };
@@ -48,6 +48,7 @@ struct NfArchiveProjectTaskData {
 
         std::filesystem::path sourceFolder;
         uint64_t photosToArchive{0};
+        uint64_t photoRejected{0};
         uint64_t photoArchived{0};
         uint64_t failedPhotos{0};
         Status status{Status::Archiving};

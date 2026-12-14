@@ -225,10 +225,10 @@ bool NfFileUtils::copy(const std::filesystem::path& srcFile,
         return true;
 }
 
-bool NfFileUtils::move(const std::filesystem::path& srcFile,
-                       const std::filesystem::path& destFile,
-                       std::error_code& ec,
-                       IsCanceledCallback cb)
+bool NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
+                           const std::filesystem::path& destFile,
+                           std::error_code& ec,
+                           IsCanceledCallback cb)
 {
         ec.clear();
         const auto uniqueDestFile = NfFileUtils::alternativeFile(destFile);
@@ -254,37 +254,33 @@ bool NfFileUtils::move(const std::filesystem::path& srcFile,
                                               ec,
                                               cb);
         if (ec || !copied) {
-                NF_LOG_ERROR("failed to copy " << srcFile << " to " << temporaryFile
+                NF_LOG_ERROR("failed to copy "
+                             << srcFile << " to "
+                             << temporaryFile
                              << ": " << ec.message());
                 return false;
         }
 
-        if (!NfFileUtils::rename(temporaryFile, uniqueDestFile, ec)) {
-                const auto renameError = ec;
+        auto fail = [](std::filesystem::path& file, std::error_code& error) {
                 std::error_code cleanupError;
-                std::filesystem::remove(temporaryFile, cleanupError);
-                ec = renameError;
+                std::filesystem::remove(file, cleanupError);
+                ec = error;
+                return false;
+        };
+
+        auto renamed = NfFileUtils::rename(temporaryFile, uniqueDestFile, ec);
+        if (ec || !renamed) {
                 NF_LOG_ERROR("failed to rename " << temporaryFile << " to "
                              << uniqueDestFile << ": " << ec.message());
-                if (cleanupError)
-                        NF_LOG_ERROR("failed to remove temporary file "
-                                     << temporaryFile << ": "
-                                     << cleanupError.message());
-                return false;
+                return fail(temporaryFile, ec);
         }
 
-        if (ec) {
-                NF_LOG_ERROR("failed to move " << srcFile << " to "
+        auto identical = NfFileUtils::filesIdentical(srcFle, uniqueDestFile, ec, cb);
+        if (ec || !identical) {
+                NF_LOG_ERROR("file are not identical " << temporaryFile << " to "
                              << uniqueDestFile << ": " << ec.message());
-                return false;
-        }
 
-        std::filesystem::remove(srcFile, ec);
-        if (ec) {
-                NF_LOG_ERROR("failed to remove source file after moving "
-                             << srcFile << " to " << uniqueDestFile << ": "
-                             << ec.message());
-                return false;
+                return fail(uniqueDestFile, ec);
         }
 
         return true;

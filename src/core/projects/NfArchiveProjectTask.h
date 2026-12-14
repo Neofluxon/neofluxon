@@ -59,6 +59,8 @@ public:
 private:
         TaskStatus archivePhotos(const std::vector<NfPhoto>& photos);
         TaskStatus archivePhoto(const NfPhoto& photo);
+        TaskStatus createProjectFolder(std::filesystem::path &projectDirectory);
+        TaskStatus removeProjectFolder(std::filesystem::path &projectDirectory);
 
         NfProjectData m_project;
         NfArchiveProjectOptions m_options;
