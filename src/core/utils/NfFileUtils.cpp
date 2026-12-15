@@ -49,6 +49,22 @@ std::string NfFileUtils::pathToUtf8(const std::filesystem::path& path)
         return {reinterpret_cast<const char*>(utf8Path.data()), utf8Path.size()};
 }
 
+std::filesystem::path NfFileUtils::absolutePath(const std::filesystem::path& path,
+                                                std::error_code& ec)
+{
+        ec.clear();
+        if (path.empty()) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return {};
+        }
+
+        auto result = std::filesystem::absolute(path, ec);
+        if (ec)
+                return {};
+
+        return result.lexically_normal();
+}
+
 std::string NfFileUtils::extension(const std::filesystem::path& path, Case casing)
 {
         auto result = path.extension().string();
@@ -91,6 +107,18 @@ bool NfFileUtils::fileExists(const std::filesystem::path& path,
                 ec.clear();
 
         return !ec && res;
+}
+
+bool NfFileUtils::isDirectory(const std::filesystem::path& path,
+                              std::error_code& ec)
+{
+        ec.clear();
+        if (path.empty()) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+        }
+
+        return std::filesystem::is_directory(path, ec);
 }
 
 bool NfFileUtils::directoryExists(const std::filesystem::path& dir,
@@ -308,6 +336,155 @@ std::filesystem::path NfFileUtils::safeCopy(const std::filesystem::path& srcFile
         }
 
         return uniqueDestFile;
+}
+
+/**
+ * Safely copies a folder tree to a new destination.
+ *
+ * Directories are recreated, and each regular file is copied and verified
+ * with safeCopy. Symbolic links and other unsupported entries fail the
+ * operation. Cancellation or any copy error removes the partial destination.
+ *
+ * @param sourceFolder      Folder to copy.
+ * @param destinationFolder New destination folder, which must not exist.
+ * @param ec                The error code if the operation fails.
+ * @param cb                Optional callback used to check if the operation is canceled.
+ * @return true if the folder is copied successfully; false otherwise.
+ */
+bool NfFileUtils::copyFolder(const std::filesystem::path& sourceFolder,
+                             const std::filesystem::path& destinationFolder,
+                             std::error_code& ec,
+                             IsCanceledCallback cb)
+{
+        ec.clear();
+
+        const auto source = absolutePath(sourceFolder, ec);
+        if (ec)
+                return false;
+
+        const auto destination = absolutePath(destinationFolder, ec);
+        if (ec)
+                return false;
+
+        if (!isDirectory(source, ec)) {
+                if (!ec)
+                        ec = std::make_error_code(std::errc::not_a_directory);
+                return false;
+        }
+
+        const auto relativeDestination = destination.lexically_relative(source);
+        if (destination == source
+            || (!relativeDestination.empty()
+                && *relativeDestination.begin() != "..")) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+        }
+
+        if (std::filesystem::exists(destination, ec)) {
+                ec = std::make_error_code(std::errc::file_exists);
+                return false;
+        }
+        if (ec)
+                return false;
+
+        std::filesystem::create_directories(destination.parent_path(), ec);
+        if (ec)
+                return false;
+
+        std::vector<std::filesystem::path> files;
+        std::vector<std::filesystem::path> directories;
+        std::filesystem::recursive_directory_iterator it{source, ec};
+        const std::filesystem::recursive_directory_iterator end;
+        while (!ec && it != end) {
+                if (cb && cb()) {
+                        ec = std::make_error_code(std::errc::operation_canceled);
+                        return false;
+                }
+
+                const auto entryStatus = it->symlink_status(ec);
+                if (ec)
+                        break;
+
+                const auto relativePath = it->path().lexically_relative(source);
+                if (relativePath.empty() || relativePath.is_absolute()) {
+                        ec = std::make_error_code(std::errc::invalid_argument);
+                        break;
+                }
+
+                if (std::filesystem::is_symlink(entryStatus)) {
+                        ec = std::make_error_code(std::errc::operation_not_supported);
+                        return false;
+                }
+
+                if (std::filesystem::is_directory(entryStatus))
+                        directories.push_back(relativePath);
+                else if (std::filesystem::is_regular_file(entryStatus))
+                        files.push_back(it->path());
+                else {
+                        ec = std::make_error_code(std::errc::operation_not_supported);
+                        return false;
+                }
+
+                it.increment(ec);
+        }
+        if (ec)
+                return false;
+
+        if (cb && cb()) {
+                ec = std::make_error_code(std::errc::operation_canceled);
+                return false;
+        }
+
+        if (!std::filesystem::create_directory(destination, ec) || ec) {
+                if (!ec)
+                        ec = std::make_error_code(std::errc::file_exists);
+                return false;
+        }
+
+        auto fail = [&](std::error_code error) {
+                ec = error;
+                std::error_code cleanupError;
+                std::filesystem::remove_all(destination, cleanupError);
+                if (cleanupError) {
+                        NF_LOG_ERROR("failed to remove incomplete copied folder "
+                                     << destination << ": "
+                                     << cleanupError.message());
+                }
+                return false;
+        };
+
+        for (const auto& directory : directories) {
+                if (cb && cb())
+                        return fail(std::make_error_code(std::errc::operation_canceled));
+
+                std::filesystem::create_directories(destination / directory, ec);
+                if (ec)
+                        return fail(ec);
+        }
+
+        for (const auto& file : files) {
+                if (cb && cb())
+                        return fail(std::make_error_code(std::errc::operation_canceled));
+
+                const auto relativePath = file.lexically_relative(source);
+                const auto destinationFile = destination / relativePath;
+                const auto copiedFile = safeCopy(file, destinationFile, ec, cb);
+                if (ec || copiedFile.empty())
+                        return fail(ec ? ec : std::make_error_code(std::errc::io_error));
+
+                if (copiedFile != destinationFile) {
+                        std::error_code cleanupError;
+                        std::filesystem::remove(copiedFile, cleanupError);
+                        if (cleanupError) {
+                                NF_LOG_ERROR("failed to remove unexpected copied file "
+                                             << copiedFile << ": "
+                                             << cleanupError.message());
+                        }
+                        return fail(std::make_error_code(std::errc::file_exists));
+                }
+        }
+
+        return true;
 }
 
 /**

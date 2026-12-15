@@ -47,6 +47,8 @@ class NfRepresentationRecord;
 class NfSourceRecord;
 class NfLibraryEntry;
 class NfLibraryQuery;
+class NfPhoto;
+class NfPhotoId;
 
 class NfDatabase {
 public:
@@ -99,6 +101,8 @@ public:
                          int64_t cameraId,
                          int64_t lensId,
                          int rating = 0);
+        bool relocatePhoto(const NfPhotoId& sourcePhotoId,
+                           const NfPhoto& destinationPhoto);
         std::optional<NfDateRange> getDateTimeRange(int64_t libraryId) const;
         NfImageRecords getImages(const NfLibraryQuery &query) const;
         NfImageRecords getImagesByFolderId(int64_t folderId,

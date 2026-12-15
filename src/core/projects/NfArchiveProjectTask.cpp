@@ -82,6 +82,9 @@ NfTask::TaskStatus NfArchiveProjectTask::execute()
                 case State::VerifyFiles:
                         verifyFiles();
                         break;
+                case State::RelocatingPhotos:
+                        relocatePhotos();
+                        break;
                 case State::IndexiPickedPhotos:
                         indexPickedPhotos();
                         break;
@@ -145,8 +148,79 @@ void NfArchiveProjectTask::prepare()
 
 void NfArchiveProjectTask::createDestination()
 {
-        if (m_options.mode != NfArchiveProjectOptions::Mode::InPlace) {
-                NF_LOG_ERROR("move mode is not implemented");
+        if (m_options.mode == NfArchiveProjectOptions::Mode::InPlace) {
+                m_state = State::CopyFiles;
+                return;
+        }
+
+        if (m_options.customProjectPath.empty() || m_project.path.empty()) {
+                NF_LOG_ERROR("move mode requires source and destination paths");
+                m_state = State::Failed;
+                return;
+        }
+
+        std::error_code ec;
+        m_sourcePath = NfFileUtils::absolutePath(m_project.path, ec);
+        if (ec) {
+                NF_LOG_ERROR("failed to resolve project path " << m_project.path
+                             << ": " << ec.message());
+                m_state = State::Failed;
+                return;
+        }
+
+        if (!NfFileUtils::isDirectory(m_sourcePath, ec)) {
+                NF_LOG_ERROR("project path is not an accessible directory: "
+                             << m_sourcePath
+                             << (ec ? ": " + ec.message() : ""));
+                m_state = State::Failed;
+                return;
+        }
+
+        const auto archiveRoot =
+                NfFileUtils::absolutePath(m_options.customProjectPath, ec);
+        if (ec) {
+                NF_LOG_ERROR("failed to resolve archive path "
+                             << m_options.customProjectPath << ": " << ec.message());
+                m_state = State::Failed;
+                return;
+        }
+
+        const auto projectFolderName = m_sourcePath.filename();
+        if (projectFolderName.empty()) {
+                NF_LOG_ERROR("can't determine project folder name: " << m_sourcePath);
+                m_state = State::Failed;
+                return;
+        }
+
+        m_destinationPath = (archiveRoot / projectFolderName).lexically_normal();
+        const auto destinationRelativeToSource =
+                m_destinationPath.lexically_relative(m_sourcePath);
+        if (m_destinationPath == m_sourcePath
+            || (!destinationRelativeToSource.empty()
+                && *destinationRelativeToSource.begin() != "..")) {
+                NF_LOG_ERROR("archive destination cannot be inside the project folder: "
+                             << m_destinationPath);
+                m_state = State::Failed;
+                return;
+        }
+
+        std::filesystem::create_directories(archiveRoot, ec);
+        if (ec) {
+                NF_LOG_ERROR("can't create archive directory " << archiveRoot
+                             << ": " << ec.message());
+                m_state = State::Failed;
+                return;
+        }
+
+        if (std::filesystem::exists(m_destinationPath, ec)) {
+                NF_LOG_ERROR("archive project destination already exists: "
+                             << m_destinationPath);
+                m_state = State::Failed;
+                return;
+        }
+        if (ec) {
+                NF_LOG_ERROR("can't check archive destination "
+                             << m_destinationPath << ": " << ec.message());
                 m_state = State::Failed;
                 return;
         }
@@ -156,7 +230,27 @@ void NfArchiveProjectTask::createDestination()
 
 void NfArchiveProjectTask::copyFiles()
 {
-        // In-place archiving leaves photo files at their current paths.
+        if (m_options.mode == NfArchiveProjectOptions::Mode::InPlace) {
+                m_state = State::VerifyFiles;
+                return;
+        }
+
+        std::error_code ec;
+        if (!NfFileUtils::copyFolder(
+                    m_sourcePath,
+                    m_destinationPath,
+                    ec,
+                    [this]() { return isCancelled(); })) {
+                NF_LOG_ERROR("failed to copy project folder "
+                             << m_sourcePath << " to " << m_destinationPath
+                             << ": " << ec.message());
+                m_state = ec == std::errc::operation_canceled
+                        ? State::Cancelled
+                        : State::Failed;
+                return;
+        }
+
+        m_destinationCreated = true;
         m_state = State::VerifyFiles;
 }
 
@@ -183,7 +277,61 @@ void NfArchiveProjectTask::verifyFiles()
                 }
         }
 
-        m_state = State::IndexiPickedPhotos;
+        m_relocateIndex = 0;
+        m_state = m_options.mode == NfArchiveProjectOptions::Mode::Move
+                ? State::RelocatingPhotos
+                : State::IndexiPickedPhotos;
+}
+
+std::filesystem::path
+NfArchiveProjectTask::archivePhotoPath(const NfPhoto& photo) const
+{
+        std::error_code ec;
+        const auto photoPath =
+                std::filesystem::absolute(photo.path(), ec).lexically_normal();
+        if (ec)
+                return {};
+
+        const auto relativePath = photoPath.lexically_relative(m_sourcePath);
+        if (relativePath.empty() || relativePath.is_absolute()
+            || *relativePath.begin() == "..") {
+                return {};
+        }
+
+        return m_destinationPath / relativePath;
+}
+
+void NfArchiveProjectTask::relocatePhotos()
+{
+        if (m_relocateIndex == m_photos.size()) {
+                m_state = State::IndexiPickedPhotos;
+                return;
+        }
+
+        if (isCancelled()) {
+                m_state = State::Cancelled;
+                return;
+        }
+
+        auto& photo = m_photos[m_relocateIndex];
+        const auto archivedPath = archivePhotoPath(photo);
+        if (archivedPath.empty()) {
+                NF_LOG_ERROR("can't determine archived photo path for "
+                             << photo.path());
+                m_state = State::Failed;
+                return;
+        }
+
+        auto relocatedPhoto = photo.clone(archivedPath);
+        if (!m_projectsManager->relocatePhoto(photo.id(), relocatedPhoto)) {
+                m_state = State::Failed;
+                return;
+        }
+
+        photo = std::move(relocatedPhoto);
+        m_archiveReferencesMovedFiles = true;
+        ++m_relocateIndex;
+        m_progressTimer.tick();
 }
 
 void NfArchiveProjectTask::indexPickedPhotos()
@@ -280,11 +428,39 @@ void NfArchiveProjectTask::removeRejectedFiles()
 
 void NfArchiveProjectTask::updateProject()
 {
+        if (m_options.mode == NfArchiveProjectOptions::Mode::Move) {
+                NfProjectInfo info{m_project.name,
+                                   m_project.description,
+                                   m_destinationPath};
+                const auto updated =
+                        m_projectsManager->updateProject(m_project.id, std::move(info));
+                if (!updated) {
+                        NF_LOG_ERROR("failed to update archived project path: "
+                                     << m_destinationPath);
+                        m_state = State::Failed;
+                        return;
+                }
+
+                m_project = *updated;
+                m_projectPathUpdated = true;
+        }
+
         m_state = State::Cleanup;
 }
 
 void NfArchiveProjectTask::cleanup()
 {
+        if (m_options.mode == NfArchiveProjectOptions::Mode::Move) {
+                std::error_code ec;
+                std::filesystem::remove_all(m_sourcePath, ec);
+                if (ec) {
+                        NF_LOG_ERROR("failed to clean up original project folder "
+                                     << m_sourcePath << ": " << ec.message());
+                        m_state = State::Failed;
+                        return;
+                }
+        }
+
         m_state = State::Completed;
 }
 
@@ -300,9 +476,33 @@ void NfArchiveProjectTask::recover()
 
 void NfArchiveProjectTask::complete() {}
 
-void NfArchiveProjectTask::fail() {}
+void NfArchiveProjectTask::fail()
+{
+        if (m_destinationCreated
+            && !m_archiveReferencesMovedFiles
+            && !m_projectPathUpdated) {
+                std::error_code ec;
+                std::filesystem::remove_all(m_destinationPath, ec);
+                if (ec) {
+                        NF_LOG_ERROR("failed to remove incomplete archive folder "
+                                     << m_destinationPath << ": " << ec.message());
+                }
+        }
+}
 
-void NfArchiveProjectTask::cancelTask() {}
+void NfArchiveProjectTask::cancelTask()
+{
+        if (m_destinationCreated
+            && !m_archiveReferencesMovedFiles
+            && !m_projectPathUpdated) {
+                std::error_code ec;
+                std::filesystem::remove_all(m_destinationPath, ec);
+                if (ec) {
+                        NF_LOG_ERROR("failed to remove cancelled archive folder "
+                                     << m_destinationPath << ": " << ec.message());
+                }
+        }
+}
 
 void NfArchiveProjectTask::notifySubmitted()
 {

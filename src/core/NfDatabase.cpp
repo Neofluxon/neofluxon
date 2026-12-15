@@ -576,7 +576,7 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                             camera_id, lens_id,
                             rating)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(photo_id, folder_id, file_name) DO NOTHING
+        ON CONFLICT(photo_id) DO NOTHING
         RETURNING id;)";
 
         sqlite3_stmt* stmt = nullptr;
@@ -641,6 +641,172 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
         sqlite3_finalize(stmt);
 
         return resultId;
+}
+
+bool NfDatabase::relocatePhoto(const NfPhotoId& sourcePhotoId,
+                               const NfPhoto& destinationPhoto)
+{
+        if (!m_db || !sourcePhotoId.isValid() || !destinationPhoto.isValid()) {
+                NF_LOG_ERROR("invalid database or photo data for relocation");
+                return false;
+        }
+
+        constexpr auto getImageSql = R"(
+            SELECT id, folder_id
+            FROM images
+            WHERE photo_id = ?
+            LIMIT 1;
+        )";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, getImageSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare photo lookup for relocation: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        if (sqlite3_bind_int64(stmt,
+                               1,
+                               static_cast<sqlite3_int64>(sourcePhotoId.value()))
+                    != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind source photo id for relocation: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+
+        const auto lookupResult = sqlite3_step(stmt);
+        if (lookupResult != SQLITE_ROW) {
+                NF_LOG_ERROR("source photo does not exist for relocation: "
+                             << sourcePhotoId.value());
+                sqlite3_finalize(stmt);
+                return false;
+        }
+
+        const auto imageId = sqlite3_column_int64(stmt, 0);
+        const auto sourceFolderId = sqlite3_column_int64(stmt, 1);
+        sqlite3_finalize(stmt);
+
+        const auto destinationFolderId =
+                addFolder(destinationPhoto.path().parent_path());
+        if (destinationFolderId < 0) {
+                NF_LOG_ERROR("can't add destination photo folder: "
+                             << destinationPhoto.path().parent_path());
+                return false;
+        }
+
+        constexpr auto updateImageSql = R"(
+            UPDATE images
+            SET photo_id = ?,
+                folder_id = ?
+            WHERE id = ?
+              AND photo_id = ?;
+        )";
+        if (sqlite3_prepare_v2(m_db, updateImageSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare photo relocation update: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        const auto destinationPhotoId =
+                static_cast<sqlite3_int64>(destinationPhoto.id().value());
+        const auto bindResult =
+                sqlite3_bind_int64(stmt, 1, destinationPhotoId) == SQLITE_OK
+                && sqlite3_bind_int64(stmt, 2, destinationFolderId) == SQLITE_OK
+                && sqlite3_bind_int64(stmt, 3, imageId) == SQLITE_OK
+                && sqlite3_bind_int64(
+                           stmt, 4,
+                           static_cast<sqlite3_int64>(sourcePhotoId.value())) == SQLITE_OK;
+        if (!bindResult || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't update relocated photo: " << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        const auto updated = sqlite3_changes(m_db);
+        sqlite3_finalize(stmt);
+        if (updated != 1) {
+                NF_LOG_ERROR("photo was not updated during relocation: "
+                             << sourcePhotoId.value());
+                return false;
+        }
+
+        constexpr auto updateProjectsSql = R"(
+            UPDATE projects
+            SET modified_date = unixepoch()
+            WHERE id IN (
+                SELECT project_id
+                FROM project_images
+                WHERE image_id = ?
+            );
+        )";
+        if (sqlite3_prepare_v2(m_db, updateProjectsSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project timestamp update for relocation: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        if (sqlite3_bind_int64(stmt, 1, imageId) != SQLITE_OK
+            || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't update project timestamps for relocation: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        sqlite3_finalize(stmt);
+
+        if (sourceFolderId != destinationFolderId) {
+                constexpr auto removeEmptyFolderLinksSql = R"(
+                    DELETE FROM library_folders
+                    WHERE folder_id = ?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM images WHERE folder_id = ?
+                      );
+                )";
+                if (sqlite3_prepare_v2(m_db,
+                                       removeEmptyFolderLinksSql,
+                                       -1,
+                                       &stmt,
+                                       nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare empty folder links cleanup: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                if (sqlite3_bind_int64(stmt, 1, sourceFolderId) != SQLITE_OK
+                    || sqlite3_bind_int64(stmt, 2, sourceFolderId) != SQLITE_OK
+                    || sqlite3_step(stmt) != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't remove links for empty photo folder: "
+                                     << sqlite3_errmsg(m_db));
+                        sqlite3_finalize(stmt);
+                        return false;
+                }
+                sqlite3_finalize(stmt);
+
+                constexpr auto removeEmptyFolderSql = R"(
+                    DELETE FROM folders
+                    WHERE id = ?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM images WHERE folder_id = ?
+                      );
+                )";
+                if (sqlite3_prepare_v2(m_db,
+                                       removeEmptyFolderSql,
+                                       -1,
+                                       &stmt,
+                                       nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare empty folder cleanup: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                if (sqlite3_bind_int64(stmt, 1, sourceFolderId) != SQLITE_OK
+                    || sqlite3_bind_int64(stmt, 2, sourceFolderId) != SQLITE_OK
+                    || sqlite3_step(stmt) != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't remove empty photo folder: "
+                                     << sqlite3_errmsg(m_db));
+                        sqlite3_finalize(stmt);
+                        return false;
+                }
+                sqlite3_finalize(stmt);
+        }
+
+        return true;
 }
 
 NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
@@ -1515,7 +1681,48 @@ std::optional<NfProjectData> NfDatabase::addProject(NfProjectInfo info)
 
 std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInfo info)
 {
-        return std::nullopt;
+        if (!m_db || id == 0) {
+                NF_LOG_ERROR("invalid database or project id");
+                return std::nullopt;
+        }
+
+        constexpr auto sql = R"(
+            UPDATE projects
+            SET name = ?,
+                description = ?,
+                path = ?,
+                modified_date = unixepoch()
+            WHERE id = ?;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project update: "
+                             << sqlite3_errmsg(m_db));
+                return std::nullopt;
+        }
+
+        const auto path = NfFileUtils::pathToUtf8(info.path);
+        const auto bindResult =
+                sqlite3_bind_text(stmt, 1, info.name.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK
+                && sqlite3_bind_text(stmt, 2, info.description.c_str(), -1,
+                                     SQLITE_TRANSIENT) == SQLITE_OK
+                && sqlite3_bind_text(stmt, 3, path.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK
+                && sqlite3_bind_int64(stmt, 4, static_cast<sqlite3_int64>(id)) == SQLITE_OK;
+        if (!bindResult || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't update project: " << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return std::nullopt;
+        }
+
+        const auto changed = sqlite3_changes(m_db);
+        sqlite3_finalize(stmt);
+        if (changed != 1) {
+                NF_LOG_ERROR("project does not exist: " << id);
+                return std::nullopt;
+        }
+
+        return getProjectById(static_cast<int64_t>(id));
 }
 
 bool NfDatabase::removeProject(uint64_t id)

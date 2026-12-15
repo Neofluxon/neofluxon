@@ -73,6 +73,7 @@ private:
                 CreateDestination,
                 CopyFiles,
                 VerifyFiles,
+                RelocatingPhotos,
                 UpdatingProject,
                 Cleanup,
                 RollingBack,
@@ -86,6 +87,7 @@ private:
         void createDestination();
         void copyFiles();
         void verifyFiles();
+        void relocatePhotos();
         void indexPickedPhotos();
         void unindexRejectedPhotos();
         void removeRejectedFiles();
@@ -93,6 +95,7 @@ private:
         void cleanup();
         void rollback();
         void recover();
+        std::filesystem::path archivePhotoPath(const NfPhoto& photo) const;
         void complete();
         void fail();
         void cancelTask();
@@ -103,6 +106,12 @@ private:
         NfProjectsManager* m_projectsManager;
         NfLibraryManager* m_libraryManager;
         std::vector<NfPhoto> m_photos;
+        std::filesystem::path m_sourcePath;
+        std::filesystem::path m_destinationPath;
+        std::size_t m_relocateIndex{0};
+        bool m_destinationCreated{false};
+        bool m_archiveReferencesMovedFiles{false};
+        bool m_projectPathUpdated{false};
         NfArchiveProjectTaskData m_data;
         NfTimer m_progressTimer;
 };

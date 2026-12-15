@@ -48,10 +48,14 @@ public:
         NfFileUtils() = delete;
         static std::filesystem::path pathFromUtf8(std::string_view path);
         static std::string pathToUtf8(const std::filesystem::path& path);
+        static std::filesystem::path absolutePath(const std::filesystem::path& path,
+                                                  std::error_code& ec);
         static std::string extension(const std::filesystem::path& path,
                                      Case casing = Case::Preserve);
         static bool fileExists(const std::filesystem::path& path,
                                std::error_code& ec);
+        static bool isDirectory(const std::filesystem::path& path,
+                                std::error_code& ec);
         static bool directoryExists(const std::filesystem::path& dir,
                                     std::error_code& ec);
         static std::optional<std::uintmax_t> fileSize(const std::filesystem::path& path);
@@ -65,6 +69,10 @@ public:
                                               const std::filesystem::path& destFile,
                                               std::error_code& ec,
                                               IsCanceledCallback cb);
+        static bool copyFolder(const std::filesystem::path& sourceFolder,
+                               const std::filesystem::path& destinationFolder,
+                               std::error_code& ec,
+                               IsCanceledCallback cb);
         static bool move(const std::filesystem::path& srcFile,
                          const std::filesystem::path& destFile,
                          std::error_code& ec,

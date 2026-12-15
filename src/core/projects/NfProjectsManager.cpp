@@ -303,6 +303,20 @@ bool NfProjectsManager::addPhotoToProject(int64_t projectId,
         return true;
 }
 
+bool NfProjectsManager::relocatePhoto(const NfPhotoId& sourcePhotoId,
+                                      const NfPhoto& destinationPhoto)
+{
+        NfDatabase::Transaction tx(m_db);
+        if (!m_db->relocatePhoto(sourcePhotoId, destinationPhoto)) {
+                NF_LOG_ERROR("failed to relocate photo: "
+                             << destinationPhoto.path());
+                return false;
+        }
+
+        tx.commit();
+        return true;
+}
+
 bool NfProjectsManager::setPhotosFavorite(int64_t projectId,
                                           std::vector<NfPhotoId> photoIds,
                                           bool favorite)

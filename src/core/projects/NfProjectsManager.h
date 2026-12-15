@@ -65,6 +65,8 @@ public:
         void archiveProject(uint64_t projectId, NfArchiveProjectOptions options);
         void importSource(uint64_t projectId, const NfPhotoSource& source);
         bool addPhotoToProject(int64_t projectId, const NfPhoto& photo);
+        bool relocatePhoto(const NfPhotoId& sourcePhotoId,
+                           const NfPhoto& destinationPhoto);
         bool removePhotoFromProject(int64_t projectId, const NfPhotoId& photoId);
         bool setPhotosFavorite(int64_t projectId,
                                std::vector<NfPhotoId> photoIds,
