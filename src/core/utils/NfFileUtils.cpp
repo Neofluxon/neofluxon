@@ -667,14 +667,14 @@ bool NfFileUtils::isSubPath(const std::filesystem::path& path,
                 && *relativePath.begin() != "..";
 }
 
-static bool NfFileUtils::isSamePath(const std::filesystem::path& path1,
-                                    const std::filesystem::path& path2)
+bool NfFileUtils::isSamePath(const std::filesystem::path& path1,
+                             const std::filesystem::path& path2)
 {
         return path1.lexically_normal() == path2.lexically_normal();
 }
 
-static std::filesystem::path NfFileUtils::relativePath(const std::filesystem::path& path,
-                                                       const std::filesystem::path& parent)
+std::filesystem::path NfFileUtils::relativePath(const std::filesystem::path& path,
+                                                const std::filesystem::path& parent)
 {
         const auto relativePath = path.lexically_relative(parent);
 

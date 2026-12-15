@@ -86,7 +86,7 @@ public:
                            std::error_code& ec);
         static std::filesystem::path alternativeFile(const std::filesystem::path& file);
         static bool isSubPath(const std::filesystem::path& path,
-                              const std::filesystem::path& path);
+                              const std::filesystem::path& parent);
         static bool isSamePath(const std::filesystem::path& path1,
                                const std::filesystem::path& path2);
         static std::filesystem::path relativePath(const std::filesystem::path& path,

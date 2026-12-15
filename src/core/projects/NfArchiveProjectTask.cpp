@@ -195,7 +195,7 @@ void NfArchiveProjectTask::createDestination()
         }
 
         m_destinationPath = (archiveRoot / projectFolderName).lexically_normal();
-        if (NfFileUtils::samepPath(m_destinationPath, m_sourcePath)
+        if (NfFileUtils::isSamePath(m_destinationPath, m_sourcePath)
             || NfFileUtils::isSubPath(m_destinationPath, m_sourcePath)) {
                 NF_LOG_ERROR("archive destination cannot be inside the project folder: "
                              << m_destinationPath);
@@ -345,6 +345,17 @@ void NfArchiveProjectTask::indexPickedPhotos()
 
         if (isCancelled()) {
                 m_state = State::Cancelled;
+                return;
+        }
+
+        const auto projectPath =
+                m_options.mode == NfArchiveProjectOptions::Mode::InPlace
+                ? m_project.path
+                : m_destinationPath;
+        if (projectPath.empty() || !library->addFolder(projectPath)) {
+                NF_LOG_ERROR("failed to register archived project folder in library: "
+                             << projectPath);
+                m_state = State::Failed;
                 return;
         }
 
