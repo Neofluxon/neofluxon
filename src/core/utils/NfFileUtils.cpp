@@ -261,10 +261,13 @@ bool NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
                 return false;
         }
 
-        auto fail = [](std::filesystem::path& file, std::error_code& error) {
+        auto fail = [](const std::filesystem::path& file) {
                 std::error_code cleanupError;
                 std::filesystem::remove(file, cleanupError);
-                ec = error;
+                if (cleanupError) {
+                        NF_LOG_ERROR("failed to remove incomplete file "
+                                     << file << ": " << cleanupError.message());
+                }
                 return false;
         };
 
@@ -272,15 +275,15 @@ bool NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
         if (ec || !renamed) {
                 NF_LOG_ERROR("failed to rename " << temporaryFile << " to "
                              << uniqueDestFile << ": " << ec.message());
-                return fail(temporaryFile, ec);
+                return fail(temporaryFile);
         }
 
-        auto identical = NfFileUtils::filesIdentical(srcFle, uniqueDestFile, ec, cb);
+        auto identical = NfFileUtils::filesIdentical(srcFile, uniqueDestFile, ec, cb);
         if (ec || !identical) {
                 NF_LOG_ERROR("file are not identical " << temporaryFile << " to "
                              << uniqueDestFile << ": " << ec.message());
 
-                return fail(uniqueDestFile, ec);
+                return fail(uniqueDestFile);
         }
 
         return true;
@@ -415,7 +418,7 @@ bool NfFileUtils::rename(const std::filesystem::path& srcFile,
                 return false;
         }
 
-        std::filesystem::rename(srcNorm, destNorm, ec);
+        std::filesystem::rename(srcFile, destFile, ec);
 
         return !ec;
 }

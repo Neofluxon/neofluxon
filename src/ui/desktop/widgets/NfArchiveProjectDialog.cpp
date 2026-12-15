@@ -190,8 +190,12 @@ NfCore::NfArchiveProjectOptions NfArchiveProjectDialog::archiveOptions() const
         return {
                 .libraryId = m_libraryCombo->currentData().toLongLong(),
                 .deleteRejectedPhotos = m_deleteRejected->isChecked(),
-                .moveProjectFolder = m_moveFolder->isChecked(),
-                .archivePath = m_archivePath->text().toStdString()
+                .mode = m_moveFolder->isChecked()
+                        ? NfCore::NfArchiveProjectOptions::Mode::Move
+                        : NfCore::NfArchiveProjectOptions::Mode::InPlace,
+                .customProjectPath = m_moveFolder->isChecked()
+                        ? std::filesystem::path{m_archivePath->text().toStdString()}
+                        : std::filesystem::path{}
         };
 }
 

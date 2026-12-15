@@ -25,8 +25,8 @@
 #define NF_ARCHIVE_PROJECT_TASK_H
 
 #include "NfArchiveProjectTaskData.h"
-#include "NfProjectData.h"
 #include "NfPhoto.h"
+#include "NfProjectData.h"
 #include "NfTimer.h"
 #include "NfUserTask.h"
 
@@ -57,15 +57,52 @@ public:
         void notifyRemoved() override;
 
 private:
-        TaskStatus archivePhotos(const std::vector<NfPhoto>& photos);
-        TaskStatus archivePhoto(const NfPhoto& photo);
-        TaskStatus createProjectFolder(std::filesystem::path &projectDirectory);
-        TaskStatus removeProjectFolder(std::filesystem::path &projectDirectory);
+        enum class State {
+                Initial,
+                Preparing,
 
+                // Index picked photos into the library
+                IndexiPickedPhotos,
+
+                // Unindex rejected photos from the project
+                UnindexRejectedPhotos,
+
+                // Remove rejected photo files
+                RemoveRejectedFiles,
+
+                CreateDestination,
+                CopyFiles,
+                VerifyFiles,
+                UpdatingProject,
+                Cleanup,
+                RollingBack,
+                Recovering,
+                Completed,
+                Failed,
+                Cancelled
+        };
+
+        void prepare();
+        void createDestination();
+        void copyFiles();
+        void verifyFiles();
+        void indexPickedPhotos();
+        void unindexRejectedPhotos();
+        void removeRejectedFiles();
+        void updateProject();
+        void cleanup();
+        void rollback();
+        void recover();
+        void complete();
+        void fail();
+        void cancelTask();
+
+        State m_state{State::Initial};
         NfProjectData m_project;
         NfArchiveProjectOptions m_options;
         NfProjectsManager* m_projectsManager;
         NfLibraryManager* m_libraryManager;
+        std::vector<NfPhoto> m_photos;
         NfArchiveProjectTaskData m_data;
         NfTimer m_progressTimer;
 };

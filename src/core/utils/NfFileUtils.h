@@ -61,6 +61,10 @@ public:
                          const std::filesystem::path& destFile,
                          std::error_code& ec,
                          IsCanceledCallback cb);
+        static bool safeCopy(const std::filesystem::path& srcFile,
+                             const std::filesystem::path& destFile,
+                             std::error_code& ec,
+                             IsCanceledCallback cb);
         static bool move(const std::filesystem::path& srcFile,
                          const std::filesystem::path& destFile,
                          std::error_code& ec,

@@ -208,8 +208,6 @@ NfImportToProjectTask::importPhotosFromDirectory(const NfFolderFiles& folder)
                         break;
                 case PhotoImportStatus::Failed:
                         m_data.failedPhotos++;
-                        break;
-                case PhotoImportStatus::FatalError:
                         return TaskStatus::Failed;
                 case PhotoImportStatus::Cancelled:
                         return TaskStatus::Cancelled;
@@ -274,6 +272,10 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                 return PhotoImportStatus::Cancelled;
         }
 
+        NF_LOG_DEBUG("file compied to temporary file: "
+                     << srcFile
+                     << " to " << temporaryFile);
+
         if (!NfFileUtils::rename(temporaryFile, uniqueDestFile, ec)) {
                 NF_LOG_ERROR("can't rename temporary file "
                              << temporaryFile << " to " << uniqueDestFile
@@ -282,7 +284,9 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                 return PhotoImportStatus::Failed;
         }
 
-        NF_LOG_DEBUG("file compied: " << srcFile << " to " << uniqueDestFile);
+        NF_LOG_DEBUG("file renamed: "
+                     << temporaryFile
+                     << " to " << uniqueDestFile);
 
         NfPhoto photo{uniqueDestFile};
         if (!photo.loadSummary()) {
@@ -301,7 +305,7 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                 NF_LOG_ERROR("failed to add photo to project: "
                              << photo.path());
                 cleanUp(photo.path());
-                return PhotoImportStatus::FatalError;
+                return PhotoImportStatus::Failed;
         }
 
         return PhotoImportStatus::Success;

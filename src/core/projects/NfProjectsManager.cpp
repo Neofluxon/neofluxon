@@ -374,4 +374,18 @@ bool NfProjectsManager::setPhotosPickStatus(int64_t projectId,
         return true;
 }
 
+bool NfProjectsManager::removePhotoFromProject(int64_t projectId,
+                                               const NfPhotoId& photoId)
+{
+        NfDatabase::Transaction tx(m_db);
+        if (!m_db->removeImageFromProject(projectId, photoId)) {
+                NF_LOG_ERROR("failed to remove photo from project id: "
+                             << projectId);
+                return false;
+        }
+
+        tx.commit();
+        return true;
+}
+
 } // namespace NfCore

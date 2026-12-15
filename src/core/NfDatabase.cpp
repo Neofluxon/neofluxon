@@ -576,11 +576,7 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                             camera_id, lens_id,
                             rating)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(photo_id, folder_id, file_name) DO UPDATE SET
-            datetime_taken = excluded.datetime_taken,
-            camera_id = excluded.camera_id,
-            lens_id = excluded.lens_id,
-            rating = CASE WHEN images.rating IS NULL THEN excluded.rating ELSE images.rating END
+        ON CONFLICT(photo_id, folder_id, file_name) DO NOTHING
         RETURNING id;)";
 
         sqlite3_stmt* stmt = nullptr;
@@ -608,10 +604,40 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                 sqlite3_bind_null(stmt, index++);
         sqlite3_bind_int(stmt, index++, std::clamp(rating, 0, 5));
 
-        int64_t resultId = -1;
-        if (sqlite3_step(stmt) == SQLITE_ROW)
-                resultId = sqlite3_column_int64(stmt, 0);
+        const auto insertResult = sqlite3_step(stmt);
+        const auto insertedId = insertResult == SQLITE_ROW
+                ? sqlite3_column_int64(stmt, 0)
+                : -1;
+        sqlite3_finalize(stmt);
 
+        if (insertResult == SQLITE_ROW)
+                return insertedId;
+        if (insertResult != SQLITE_DONE) {
+                NF_LOG_ERROR("can't insert image: " << sqlite3_errmsg(m_db));
+                return -1;
+        }
+
+        constexpr auto selectSql = R"(
+            SELECT id FROM images
+            WHERE photo_id = ? AND folder_id = ? AND file_name = ?
+            LIMIT 1;
+        )";
+        if (sqlite3_prepare_v2(m_db, selectSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare existing image lookup: "
+                             << sqlite3_errmsg(m_db));
+                return -1;
+        }
+
+        sqlite3_bind_int64(stmt, 1, static_cast<int64_t>(photo_id));
+        sqlite3_bind_int64(stmt, 2, folderId);
+        sqlite3_bind_text(stmt, 3, fileName.c_str(), -1, SQLITE_TRANSIENT);
+        const auto selectResult = sqlite3_step(stmt);
+        const auto resultId = selectResult == SQLITE_ROW
+                ? sqlite3_column_int64(stmt, 0)
+                : -1;
+        if (selectResult != SQLITE_ROW && selectResult != SQLITE_DONE) {
+                NF_LOG_ERROR("can't find existing image: " << sqlite3_errmsg(m_db));
+        }
         sqlite3_finalize(stmt);
 
         return resultId;
@@ -1645,6 +1671,105 @@ bool NfDatabase::addImageToProject(int64_t projectId, int64_t imageId)
                              << sqlite3_errmsg(m_db));
                 return false;
         }
+
+        return true;
+}
+
+bool NfDatabase::removeImageFromProject(int64_t projectId,
+                                        const NfPhotoId& photoId)
+{
+        if (!m_db || projectId <= 0 || !photoId.isValid()) {
+                NF_LOG_ERROR("invalid database, project id, or photo id");
+                return false;
+        }
+
+        constexpr auto removeProjectImageSql = R"(
+            DELETE FROM project_images
+            WHERE project_id = ?
+              AND image_id IN (
+                  SELECT id FROM images WHERE photo_id = ?
+              );
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db,
+                              removeProjectImageSql,
+                              -1,
+                              &stmt,
+                              nullptr)
+            != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project image removal statement: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        if (sqlite3_bind_int64(stmt, 1, projectId) != SQLITE_OK
+            || sqlite3_bind_int64(stmt,
+                                  2,
+                                  static_cast<int64_t>(photoId.value()))
+                    != SQLITE_OK
+            || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't remove photo association from project: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+
+        sqlite3_finalize(stmt);
+
+        constexpr auto removeOrphanImageSql = R"(
+            DELETE FROM images
+            WHERE photo_id = ?
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM library_folders AS lf
+                  WHERE lf.folder_id = images.folder_id
+              )
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM project_images AS pi
+                  WHERE pi.image_id = images.id
+              );
+        )";
+
+        if (sqlite3_prepare_v2(m_db,
+                               removeOrphanImageSql,
+                               -1,
+                               &stmt,
+                               nullptr)
+            != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare orphan image removal: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        if (sqlite3_bind_int64(stmt,
+                               1,
+                               static_cast<int64_t>(photoId.value())) != SQLITE_OK
+            || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't remove orphan image: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        sqlite3_finalize(stmt);
+
+        constexpr auto updateSql =
+                "UPDATE projects SET modified_date = unixepoch() WHERE id = ?;";
+        if (sqlite3_prepare_v2(m_db, updateSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project modified date update: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        if (sqlite3_bind_int64(stmt, 1, projectId) != SQLITE_OK
+            || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't update project modified date: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        sqlite3_finalize(stmt);
 
         return true;
 }

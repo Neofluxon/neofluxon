@@ -30,8 +30,14 @@
 namespace NfCore {
 
 struct NfArchiveProjectOptions {
+        enum class Mode {
+                InPlace,
+                Move
+        };
+
         int64_t libraryId{-1};
         bool deleteRejectedPhotos{false};
+        Mode mode{Mode::InPlace};
         // This is the custom project archive path.
         std::filesystem::path customProjectPath;
 

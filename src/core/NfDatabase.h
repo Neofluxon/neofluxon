@@ -139,6 +139,7 @@ public:
                 const std::vector<NfPhotoId> &ids) const;
         NfImageRecords getProjectImages(int64_t projectId) const;
         bool addImageToProject(int64_t projectId, int64_t imageId);
+        bool removeImageFromProject(int64_t projectId, const NfPhotoId& photoId);
 
 protected:
         void populateSourceData(NfRepresentationRecord *record);

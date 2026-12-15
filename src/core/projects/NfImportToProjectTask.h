@@ -60,7 +60,6 @@ private:
         enum class PhotoImportStatus {
                 Success,
                 Failed,
-                FatalError,
                 Cancelled
         };
 
