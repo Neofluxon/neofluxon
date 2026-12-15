@@ -56,57 +56,59 @@ NfImportToProjectTask::~NfImportToProjectTask() = default;
 
 NfTask::TaskStatus NfImportToProjectTask::execute()
 {
-        if (const auto* fs = std::get_if<NfFilesystemPhotoSource>(&m_source))
-                return importFromFileSystem(*fs);
+        while (true) {
+                if (isCancelled()
+                    && m_state != State::Completed
+                    && m_state != State::Failed
+                    && m_state != State::Cancelled) {
+                        m_state = State::Cancelled;
+                }
 
-        m_data.status = NfImportToProjectTaskData::Status::Failed;
-        notifyUpdated();
-
-        return TaskStatus::Failed;
+                switch (m_state) {
+                case State::Initial:
+                        m_state = State::Preparing;
+                        break;
+                case State::Preparing:
+                        prepare();
+                        break;
+                case State::CreateDestination:
+                        createDestination();
+                        break;
+                case State::Importing:
+                        importNextPhoto();
+                        break;
+                case State::Completed:
+                        m_data.status = NfImportToProjectTaskData::Status::Completed;
+                        notifyUpdated();
+                        return TaskStatus::Success;
+                case State::Failed:
+                        m_data.status = NfImportToProjectTaskData::Status::Failed;
+                        notifyUpdated();
+                        return TaskStatus::Failed;
+                case State::Cancelled:
+                        m_data.status = NfImportToProjectTaskData::Status::Cancelled;
+                        notifyUpdated();
+                        return TaskStatus::Cancelled;
+                }
+        }
 }
 
-NfTask::TaskStatus
-NfImportToProjectTask::importFromFileSystem(const NfFilesystemPhotoSource& source)
+void NfImportToProjectTask::prepare()
 {
-        const auto result = importFolder(source.path(), source.isRecursive());
-        switch (result) {
-        case TaskStatus::Success:
-                m_data.status = NfImportToProjectTaskData::Status::Completed;
-                break;
-        case TaskStatus::Failed:
-                m_data.status = NfImportToProjectTaskData::Status::Failed;
-                break;
-        case TaskStatus::Cancelled:
-                m_data.status = NfImportToProjectTaskData::Status::Cancelled;
-                break;
+        if (!m_projectsManager) {
+                NF_LOG_ERROR("import task is missing a required projects manager");
+                m_state = State::Failed;
+                return;
         }
 
-        notifyUpdated();
+        const auto* source = std::get_if<NfFilesystemPhotoSource>(&m_source);
+        if (!source) {
+                NF_LOG_ERROR("unsupported photo source for project import");
+                m_state = State::Failed;
+                return;
+        }
 
-        return result;
-}
-
-/**
- * Imports folder into the project.
- *
- * It will import all photos found in the path
- * (and subpaths if recursive parameter is set).
- * Folders that are empty or contain only other items
- * than photos will not be registered in the database.
- *
- * @param path Path to the folder to import.
- * @param recursive Whether to include subdirectories.
- *
- * @return The status of the import operation.
- */
-NfTask::TaskStatus NfImportToProjectTask::importFolder(const std::filesystem::path &path,
-                                                       bool recursive)
-{
-        NF_LOG_DEBUG("import folder: " << path);
-
-        m_data.status = NfImportToProjectTaskData::Status::Importing;
-
-        notifyUpdated();
+        NF_LOG_DEBUG("import folder: " << source->path());
 
         std::string settingsError;
         const auto setting = NfSettings::load(&settingsError);
@@ -117,130 +119,108 @@ NfTask::TaskStatus NfImportToProjectTask::importFolder(const std::filesystem::pa
                                                   setting.selectedFormats.end());
         if (extensions.empty()) {
                 NF_LOG_DEBUG("no photo formats are enabled");
-                return TaskStatus::Success;
+                m_state = State::Completed;
+                return;
         }
 
-        NfPathScanner scanner(path, extensions, recursive);
-        if (!scanner.scan([this]() { return isCancelled(); }))
-                return isCancelled() ? TaskStatus::Cancelled : TaskStatus::Failed;
+        NfPathScanner scanner(source->path(),
+                              extensions,
+                              source->isRecursive());
+        if (!scanner.scan([this]() { return isCancelled(); })) {
+                m_state = isCancelled()
+                        ? State::Cancelled
+                        : State::Failed;
+                return;
+        }
 
-        const auto& folders = scanner.paths();
-        for (const auto& folder : folders)
+        m_folders = scanner.paths();
+        for (const auto& folder : m_folders)
                 m_data.discoveredPhotos += folder.files.size();
         notifyUpdated();
 
         if (m_data.discoveredPhotos == 0) {
                 NF_LOG_DEBUG("no photos found");
-                return TaskStatus::Success;
+                m_state = State::Completed;
+                return;
         }
 
-        for (const auto& folder : folders) {
-                if (isCancelled())
-                        return TaskStatus::Cancelled;
-
-                if (const auto status = importPhotosFromDirectory(folder);
-                    status != TaskStatus::Success) {
-                        return status;
-                }
-
-                notifyUpdated();
-        }
-
-        NF_LOG_DEBUG("folder import finished: " << path);
-
-        return TaskStatus::Success;
+        m_state = State::CreateDestination;
 }
 
-/**
- * Imports the photos found in one directory during the scan phase.
- *
- * It will import ony all photos found at the level the directory
- * stored in the folder parameter. If the folder contains
- * photos it will be registered into the DB folders table.
- * For projects there is no need to store
- * paths that are scanned by the import
- * but donot contain photos.
- *
- * It will not check duplicates,
- * duplicates will be added as new photos.
- *
- * @param folder Folder and discovered photo filenames to import.
- *
- * @return The status of the import operation.
- */
-NfTask::TaskStatus
-NfImportToProjectTask::importPhotosFromDirectory(const NfFolderFiles& folder)
+void NfImportToProjectTask::createDestination()
 {
-        NF_LOG_DEBUG("import photos from directory: " << folder.folder);
-
-        const auto originalsPath = m_project.path / "originals";
+        m_originalsPath = m_project.path / "originals";
         std::error_code ec;
-        auto dirExists = NfFileUtils::directoryExists(originalsPath, ec);
-        if (ec) {
-                NF_LOG_ERROR("I/O error on: "  << originalsPath
-                             << ": " << ec.message());
-                return TaskStatus::Failed;
-        }
+        if (!NfFileUtils::directoryExists(m_originalsPath, ec)) {
+                if (ec) {
+                        NF_LOG_ERROR("I/O error on: " << m_originalsPath
+                                     << ": " << ec.message());
+                        m_state = State::Failed;
+                        return;
+                }
 
-        if (!dirExists) {
-                std::filesystem::create_directories(originalsPath, ec);
+                std::filesystem::create_directories(m_originalsPath, ec);
                 if (ec) {
                         NF_LOG_ERROR("can't create project originals directory "
-                                     << originalsPath << ": " << ec.message());
-                        return TaskStatus::Failed;
+                                     << m_originalsPath
+                                     << ": " << ec.message());
+                        m_state = State::Failed;
+                        return;
                 }
 
-                NF_LOG_DEBUG("project directory created: " << originalsPath);
+                NF_LOG_DEBUG("project directory created: "
+                             << m_originalsPath);
         } else {
-                NF_LOG_DEBUG("project directory already exists: " << originalsPath);
+                NF_LOG_DEBUG("project directory already exists: "
+                             << m_originalsPath);
         }
 
-        for (const auto& filename : folder.files) {
-                if (isCancelled())
-                        return TaskStatus::Cancelled;
-
-                const auto relativeFilename = NfFileUtils::pathFromUtf8(filename);
-                const auto srcFile = folder.folder / relativeFilename;
-                const auto destFile = originalsPath / relativeFilename;
-                switch (importPhoto(srcFile, destFile)) {
-                case PhotoImportStatus::Success:
-                        m_data.importedPhotos++;
-                        break;
-                case PhotoImportStatus::Failed:
-                        m_data.failedPhotos++;
-                        return TaskStatus::Failed;
-                case PhotoImportStatus::Cancelled:
-                        return TaskStatus::Cancelled;
-                }
-
-                m_progressTimer.tick();
-        }
-
-        return TaskStatus::Success;
+        m_state = State::Importing;
 }
 
-NfImportToProjectTask::PhotoImportStatus
+void NfImportToProjectTask::importNextPhoto()
+{
+        while (m_folderIndex < m_folders.size()
+               && m_photoIndex >= m_folders[m_folderIndex].files.size()) {
+                m_folderIndex++;
+                m_photoIndex = 0;
+        }
+
+        if (m_folderIndex == m_folders.size()) {
+                NF_LOG_DEBUG("folder import finished: "
+                             << m_data.sourceFolder);
+                m_state = State::Completed;
+                return;
+        }
+
+        const auto& folder = m_folders[m_folderIndex];
+        const auto relativeFilename =
+                NfFileUtils::pathFromUtf8(folder.files[m_photoIndex]);
+        const auto srcFile = folder.folder / relativeFilename;
+        const auto destFile = m_originalsPath / relativeFilename;
+        m_photoIndex++;
+
+        switch (importPhoto(srcFile, destFile)) {
+        case TaskStatus::Success:
+                m_data.importedPhotos++;
+                m_progressTimer.tick();
+                break;
+        case TaskStatus::Failed:
+                m_data.failedPhotos++;
+                m_state = State::Failed;
+                break;
+        case TaskStatus::Cancelled:
+                m_state = State::Cancelled;
+                break;
+        }
+}
+
+NfTask::TaskStatus
 NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                                    const std::filesystem::path& destFile)
 {
         if (srcFile.empty() || destFile.empty())
-                return PhotoImportStatus::Failed;
-
-        const auto uniqueDestFile = NfFileUtils::alternativeFile(destFile);
-        if (uniqueDestFile.empty()) {
-                NF_LOG_ERROR("can't get a destination file path for source file: "
-                             << srcFile);
-                return PhotoImportStatus::Failed;
-        }
-
-        auto temporaryFile = uniqueDestFile;
-        temporaryFile += ".tmp";
-        temporaryFile = NfFileUtils::alternativeFile(temporaryFile);
-        if (temporaryFile.empty()) {
-                NF_LOG_ERROR("can't get a temporary file path for source file: "
-                             << srcFile);
-                return PhotoImportStatus::Failed;
-        }
+                return TaskStatus::Failed;
 
         auto cleanUp = [&](const std::filesystem::path &file) {
                 std::error_code cleanupError;
@@ -253,62 +233,51 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
         };
 
         std::error_code ec;
-        const auto copied = NfFileUtils::copy(srcFile,
-                                              temporaryFile,
-                                              ec,
-                                              [this]() { return isCancelled(); });
+        const auto copiedFile = NfFileUtils::safeCopy(
+                srcFile,
+                destFile,
+                ec,
+                [this]() { return isCancelled(); });
         if (ec == std::errc::operation_canceled)
-                return PhotoImportStatus::Cancelled;
+                return TaskStatus::Cancelled;
 
-        if (ec || !copied) {
+        if (ec || copiedFile.empty()) {
                 NF_LOG_ERROR("error on copy source "
-                             << srcFile << " to " << temporaryFile
+                             << srcFile << " to " << destFile
                              << ": " << ec.message());
-                return PhotoImportStatus::Failed;
+                return TaskStatus::Failed;
         }
 
         if (isCancelled()) {
-                cleanUp(temporaryFile);
-                return PhotoImportStatus::Cancelled;
+                cleanUp(copiedFile);
+                return TaskStatus::Cancelled;
         }
 
-        NF_LOG_DEBUG("file compied to temporary file: "
+        NF_LOG_DEBUG("file copied to project: "
                      << srcFile
-                     << " to " << temporaryFile);
+                     << " to " << copiedFile);
 
-        if (!NfFileUtils::rename(temporaryFile, uniqueDestFile, ec)) {
-                NF_LOG_ERROR("can't rename temporary file "
-                             << temporaryFile << " to " << uniqueDestFile
-                             << ": " << ec.message());
-                cleanUp(temporaryFile);
-                return PhotoImportStatus::Failed;
-        }
-
-        NF_LOG_DEBUG("file renamed: "
-                     << temporaryFile
-                     << " to " << uniqueDestFile);
-
-        NfPhoto photo{uniqueDestFile};
+        NfPhoto photo{copiedFile};
         if (!photo.loadSummary()) {
                 NF_LOG_ERROR("failed to load photo summary: "
                              << photo.path());
                 cleanUp(photo.path());
-                return PhotoImportStatus::Failed;
+                return TaskStatus::Failed;
         }
 
         if (isCancelled()) {
                 cleanUp(photo.path());
-                return PhotoImportStatus::Cancelled;
+                return TaskStatus::Cancelled;
         }
 
         if (!m_projectsManager->addPhotoToProject(m_project.id, photo)) {
                 NF_LOG_ERROR("failed to add photo to project: "
                              << photo.path());
                 cleanUp(photo.path());
-                return PhotoImportStatus::Failed;
+                return TaskStatus::Failed;
         }
 
-        return PhotoImportStatus::Success;
+        return TaskStatus::Success;
 }
 
 void NfImportToProjectTask::notifySubmitted()

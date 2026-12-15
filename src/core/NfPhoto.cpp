@@ -127,7 +127,8 @@ bool NfPhoto::isValid() const
 
 bool NfPhoto::loadSummary(bool fileSystemOnly)
 {
-        NfScopedTimer timer{"NfPhoto::loadSummary: ", name()};
+        NfScopedTimer timer{"NfPhoto::loadSummary: ",
+                            m_filePath};
         if (m_filePath.empty() || !m_photoId.isValid())
                 return false;
 

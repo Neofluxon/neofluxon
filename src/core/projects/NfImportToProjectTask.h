@@ -33,6 +33,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <vector>
 
 namespace NfCore {
 
@@ -57,23 +58,31 @@ public:
         void notifyRemoved() override;
 
 private:
-        enum class PhotoImportStatus {
-                Success,
+        enum class State {
+                Initial,
+                Preparing,
+                CreateDestination,
+                Importing,
+                Completed,
                 Failed,
                 Cancelled
         };
 
-        TaskStatus importFromFileSystem(const NfFilesystemPhotoSource& source);
-        TaskStatus importFolder(const std::filesystem::path& path,
-                                bool recursive);
-        TaskStatus importPhotosFromDirectory(const NfFolderFiles& folder);
-        PhotoImportStatus importPhoto(const std::filesystem::path& srcFile,
-                                      const std::filesystem::path& destFile);
+        void prepare();
+        void createDestination();
+        void importNextPhoto();
+        TaskStatus importPhoto(const std::filesystem::path& srcFile,
+                               const std::filesystem::path& destFile);
 
+        State m_state{State::Initial};
         NfPhotoSource m_source;
         NfProjectData m_project;
         NfProjectsManager* m_projectsManager;
         NfImportToProjectTaskData m_data;
+        std::vector<NfFolderFiles> m_folders;
+        std::size_t m_folderIndex{0};
+        std::size_t m_photoIndex{0};
+        std::filesystem::path m_originalsPath;
         NfTimer m_progressTimer;
 };
 

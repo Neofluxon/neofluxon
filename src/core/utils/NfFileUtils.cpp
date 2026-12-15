@@ -225,18 +225,36 @@ bool NfFileUtils::copy(const std::filesystem::path& srcFile,
         return true;
 }
 
-bool NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
-                           const std::filesystem::path& destFile,
-                           std::error_code& ec,
-                           IsCanceledCallback cb)
+/**
+ * Copies a file to a unique destination and verifies the copy.
+ *
+ * The file is copied to a temporary path, renamed to the destination, and
+ * verified against the source. Returns the actual destination path on
+ * success, or an empty path on failure. The error parameter is cleared at
+ * the beginning and contains the corresponding error on failure.
+ *
+ * If the operation fails after creating a file, the incomplete file is
+ * removed.
+ *
+ * @param srcFile  Path to the source file.
+ * @param destFile Desired destination path; a numeric suffix is added if needed.
+ * @param ec       The error code if the operation fails.
+ * @param cb       Optional callback used to check if the operation is canceled.
+ * @return The actual destination path, or an empty path on failure.
+ */
+std::filesystem::path NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
+                                            const std::filesystem::path& destFile,
+                                            std::error_code& ec,
+                                            IsCanceledCallback cb)
 {
         ec.clear();
+
         const auto uniqueDestFile = NfFileUtils::alternativeFile(destFile);
         if (uniqueDestFile.empty()) {
                 ec = std::make_error_code(std::errc::io_error);
                 NF_LOG_ERROR("failed to select destination for " << srcFile
                              << " -> " << destFile << ": " << ec.message());
-                return false;
+                return {};
         }
 
         auto temporaryFile = uniqueDestFile;
@@ -246,7 +264,7 @@ bool NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
                 ec = std::make_error_code(std::errc::io_error);
                 NF_LOG_ERROR("failed to select temporary destination for " << srcFile
                              << ": " << ec.message());
-                return false;
+                return {};
         }
 
         const auto copied = NfFileUtils::copy(srcFile,
@@ -258,35 +276,38 @@ bool NfFileUtils::safeCopy(const std::filesystem::path& srcFile,
                              << srcFile << " to "
                              << temporaryFile
                              << ": " << ec.message());
-                return false;
+                return {};
         }
 
-        auto fail = [](const std::filesystem::path& file) {
+        auto cleanUp = [](const std::filesystem::path& file) {
                 std::error_code cleanupError;
                 std::filesystem::remove(file, cleanupError);
                 if (cleanupError) {
                         NF_LOG_ERROR("failed to remove incomplete file "
                                      << file << ": " << cleanupError.message());
                 }
-                return false;
         };
 
         auto renamed = NfFileUtils::rename(temporaryFile, uniqueDestFile, ec);
         if (ec || !renamed) {
                 NF_LOG_ERROR("failed to rename " << temporaryFile << " to "
                              << uniqueDestFile << ": " << ec.message());
-                return fail(temporaryFile);
+                cleanUp(temporaryFile);
+                return {};
         }
 
         auto identical = NfFileUtils::filesIdentical(srcFile, uniqueDestFile, ec, cb);
         if (ec || !identical) {
+                if (!ec)
+                        ec = std::make_error_code(std::errc::io_error);
                 NF_LOG_ERROR("file are not identical " << temporaryFile << " to "
                              << uniqueDestFile << ": " << ec.message());
 
-                return fail(uniqueDestFile);
+                cleanUp(uniqueDestFile);
+                return {};
         }
 
-        return true;
+        return uniqueDestFile;
 }
 
 /**
@@ -453,7 +474,7 @@ std::filesystem::path NfFileUtils::alternativeFile(const std::filesystem::path& 
                         return alternativeFile;
 
                 suffixNumber++;
-                auto fileName = file.stem();
+                fileName = file.stem();
                 fileName += std::filesystem::path("_" + std::to_string(suffixNumber));
                 fileName += file.extension();
         }
