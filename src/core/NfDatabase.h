@@ -153,6 +153,20 @@ protected:
         void loadCollectionsSource(NfSourceRecord *source, int64_t libraryId);
 
 private:
+        struct PhotoLocation {
+                int64_t imageId;
+                int64_t folderId;
+        };
+
+        std::optional<PhotoLocation> photoLocation(const NfPhotoId& photoId) const;
+        bool updatePhotoLocation(int64_t imageId,
+                                 const NfPhotoId& sourcePhotoId,
+                                 const NfPhotoId& destinationPhotoId,
+                                 int64_t destinationFolderId,
+                                 const std::string& destinationFileName);
+        bool updateProjectsModifiedDate(int64_t imageId);
+        bool removeFolderIfEmpty(int64_t folderId);
+
         mutable std::mutex m_mutex;
         struct sqlite3* m_db = nullptr;
         std::filesystem::path m_dbPath;

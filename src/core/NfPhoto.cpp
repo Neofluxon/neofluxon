@@ -198,13 +198,14 @@ int NfPhoto::pickStatus() const
         return m_pickStatus;
 }
 
-NfPhoto NfPhoto::clone(const std::filesystem::path &newPath) const
+NfPhoto NfPhoto::relocate(const std::filesystem::path &newPath) const
 {
-        NfPhoto clonedPhoto = *this;
-        clonedPhoto.m_filePath = newPath;
-        clonedPhoto.m_photoId = NfPhotoId{newPath};
+        NfPhoto relocatedPhoto = *this;
+        relocatedPhoto.m_filePath = newPath;
+        relocatedPhoto.m_photoId = NfPhotoId{newPath};
+        relocatedPhoto.m_name = NfFileUtils::pathToUtf8(newPath.filename());
 
-        return clonedPhoto;
+        return relocatedPhoto;
 }
 
 NfPhoto::PhotoFormat NfPhoto::determineFormat(const std::filesystem::path& path)

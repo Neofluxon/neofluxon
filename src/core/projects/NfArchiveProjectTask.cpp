@@ -322,7 +322,7 @@ void NfArchiveProjectTask::relocatePhotos()
                 return;
         }
 
-        auto relocatedPhoto = photo.clone(archivedPath);
+        auto relocatedPhoto = photo.relocate(archivedPath);
         if (!m_projectsManager->relocatePhoto(photo.id(), relocatedPhoto)) {
                 m_state = State::Failed;
                 return;
