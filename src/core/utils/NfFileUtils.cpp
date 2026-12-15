@@ -659,4 +659,32 @@ std::filesystem::path NfFileUtils::alternativeFile(const std::filesystem::path& 
         return {};
 }
 
+bool NfFileUtils::isSubPath(const std::filesystem::path& path,
+                            const std::filesystem::path& parent)
+{
+        const auto relativePath = path.lexically_relative(parent);
+        return !relativePath.empty()
+                && *relativePath.begin() != "..";
+}
+
+static bool NfFileUtils::isSamePath(const std::filesystem::path& path1,
+                                    const std::filesystem::path& path2)
+{
+        return path1.lexically_normal() == path2.lexically_normal();
+}
+
+static std::filesystem::path NfFileUtils::relativePath(const std::filesystem::path& path,
+                                                       const std::filesystem::path& parent)
+{
+        const auto relativePath = path.lexically_relative(parent);
+
+        if (relativePath.empty() || relativePath.is_absolute()
+            || *relativePath.begin() == "..") {
+                return {};
+        }
+
+        return relativePath;
+}
+
+
 } // namespace NfCore

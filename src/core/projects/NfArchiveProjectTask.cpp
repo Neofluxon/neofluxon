@@ -180,24 +180,23 @@ void NfArchiveProjectTask::createDestination()
                 NfFileUtils::absolutePath(m_options.customProjectPath, ec);
         if (ec) {
                 NF_LOG_ERROR("failed to resolve archive path "
-                             << m_options.customProjectPath << ": " << ec.message());
+                             << m_options.customProjectPath
+                             << ": " << ec.message());
                 m_state = State::Failed;
                 return;
         }
 
         const auto projectFolderName = m_sourcePath.filename();
         if (projectFolderName.empty()) {
-                NF_LOG_ERROR("can't determine project folder name: " << m_sourcePath);
+                NF_LOG_ERROR("can't determine project folder name: "
+                             << m_sourcePath);
                 m_state = State::Failed;
                 return;
         }
 
         m_destinationPath = (archiveRoot / projectFolderName).lexically_normal();
-        const auto destinationRelativeToSource =
-                m_destinationPath.lexically_relative(m_sourcePath);
-        if (m_destinationPath == m_sourcePath
-            || (!destinationRelativeToSource.empty()
-                && *destinationRelativeToSource.begin() != "..")) {
+        if (NfFileUtils::samepPath(m_destinationPath, m_sourcePath)
+            || NfFileUtils::isSubPath(m_destinationPath, m_sourcePath)) {
                 NF_LOG_ERROR("archive destination cannot be inside the project folder: "
                              << m_destinationPath);
                 m_state = State::Failed;
@@ -206,21 +205,24 @@ void NfArchiveProjectTask::createDestination()
 
         std::filesystem::create_directories(archiveRoot, ec);
         if (ec) {
-                NF_LOG_ERROR("can't create archive directory " << archiveRoot
+                NF_LOG_ERROR("can't create archive directory "
+                             << archiveRoot
                              << ": " << ec.message());
                 m_state = State::Failed;
                 return;
         }
 
-        if (std::filesystem::exists(m_destinationPath, ec)) {
+        if (NfFileUtils::fileExists(m_destinationPath, ec)) {
                 NF_LOG_ERROR("archive project destination already exists: "
                              << m_destinationPath);
                 m_state = State::Failed;
                 return;
         }
+
         if (ec) {
                 NF_LOG_ERROR("can't check archive destination "
-                             << m_destinationPath << ": " << ec.message());
+                             << m_destinationPath
+                             << ": " << ec.message());
                 m_state = State::Failed;
                 return;
         }
@@ -287,16 +289,13 @@ std::filesystem::path
 NfArchiveProjectTask::archivePhotoPath(const NfPhoto& photo) const
 {
         std::error_code ec;
-        const auto photoPath =
-                std::filesystem::absolute(photo.path(), ec).lexically_normal();
+        const auto photoPath = NfFileUtils::absolutePath(photo.path(), ec);
         if (ec)
                 return {};
 
-        const auto relativePath = photoPath.lexically_relative(m_sourcePath);
-        if (relativePath.empty() || relativePath.is_absolute()
-            || *relativePath.begin() == "..") {
+        const auto relativePath = NfFileUtils::relativePath(photoPath, m_sourcePath);
+        if (relativePath.empty())
                 return {};
-        }
 
         return m_destinationPath / relativePath;
 }
