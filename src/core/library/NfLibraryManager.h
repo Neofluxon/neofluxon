@@ -48,6 +48,7 @@ class NfUserTaskManager;
 class NfLibraryManager {
 public:
         using FolderImportedCallback = std::function<void()>;
+        using LibraryTreeUpdatedCallback = std::function<void()>;
         using LibraryTreeResultCallback = std::function<void(NfLibraryTreeSnapshot snapshot)>;
         using LibraryResultCallback = std::function<void(NfLibrarySnapshot snapshot)>;
         NfLibraryManager(NfDatabase *db,
@@ -63,13 +64,14 @@ public:
         bool removeLibrary(uint64_t libraryId);
         std::unique_ptr<NfLibrary> getLibrary(uint64_t id) const;
         std::vector<NfPhoto> queryPhotos(const NfLibraryQuery &query) const;
+        void notifyLibraryTreeUpdated();
         void loadTreeAsync(LibraryTreeResultCallback resultCb,
                            NfRequestType request = NfRequestType::VisibleLibraryTree);
         void loadLibraryBranchAsync(
                 int64_t libraryId,
                 LibraryResultCallback resultCb,
                 NfRequestType request = NfRequestType::VisibleLibraryTree);
-        void setFolderImportedCallback(FolderImportedCallback cb);
+        void setLibraryTreeUpdatedCallback(LibraryTreeUpdatedCallback cb);
         bool setImageFavorite(int64_t libraryId,
                               const NfPhotoId& photoId,
                               bool favorite = true);
@@ -83,7 +85,7 @@ private:
         NfUserTaskManager* m_userTaskManager;
         NfDatabase* m_db;
         std::mutex m_mutex;
-        FolderImportedCallback m_folderImportedCb;
+        LibraryTreeUpdatedCallback m_libraryTreeUpdatedCb;
 };
 
 #endif // NF_LIBRARY_MANAGER_H

@@ -127,12 +127,6 @@ NfTask::TaskStatus NfArchiveProjectTask::execute()
 
 void NfArchiveProjectTask::prepare()
 {
-        if (!m_projectsManager || !m_libraryManager) {
-                NF_LOG_ERROR("archive task is missing a required manager");
-                m_state = State::Failed;
-                return;
-        }
-
         m_photos = m_projectsManager->queryPhotos(
                 NfProjectQuery{.projectId = m_project.id});
         m_data.photosToArchive = static_cast<uint64_t>(std::count_if(
@@ -458,6 +452,8 @@ void NfArchiveProjectTask::updateProject()
                 m_project = *updated;
                 m_projectPathUpdated = true;
         }
+
+        m_libraryManager->notifyLibraryTreeUpdated();
 
         m_state = State::Cleanup;
 }

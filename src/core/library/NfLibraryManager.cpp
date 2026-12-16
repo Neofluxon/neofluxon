@@ -151,10 +151,7 @@ void NfLibraryManager::importPath(const std::filesystem::path& path, uint64_t id
                         return;
                 }
 
-                std::scoped_lock lock(m_mutex);
-                if (m_folderImportedCb)
-                        m_folderImportedCb();
-
+                notifyLibraryTreeUpdated();
                 importTask->notifyRemoved();
 
                 NF_LOG_DEBUG("library import finished for: "
@@ -183,6 +180,13 @@ NfLibraryManager::queryPhotos(const NfLibraryQuery& query) const
         }
 
         return result;
+}
+
+void NfLibraryManager::notifyLibraryTreeUpdated()
+{
+        std::scoped_lock lock(m_mutex);
+        if (m_libraryTreeUpdatedCb)
+                m_libraryTreeUpdatedCb();
 }
 
 void NfLibraryManager::loadTreeAsync(LibraryTreeResultCallback resultCb,
@@ -228,9 +232,10 @@ void NfLibraryManager::loadLibraryBranchAsync(int64_t libraryId,
         m_foregroundScheduler->submit(std::move(task));
 }
 
-void NfLibraryManager::setFolderImportedCallback(FolderImportedCallback cb)
+void NfLibraryManager::setLibraryTreeUpdatedCallback(LibraryTreeUpdatedCallback cb)
 {
-        m_folderImportedCb = std::move(cb);
+        std::scoped_lock lock(m_mutex);
+        m_libraryTreeUpdatedCb = std::move(cb);
 }
 
 bool NfLibraryManager::setImageFavorite(int64_t libraryId,

@@ -36,9 +36,7 @@ NfLibraryAdapter::NfLibraryAdapter(NfLibraryManager *library,
         : QObject(parent)
         , m_library{library}
 {
-        // TODO: do the same way as for requestLibraryTree()
-        m_library->setFolderImportedCallback([this]() {
-                // TODO: emit folderImported();
+        m_library->setLibraryTreeUpdatedCallback([this]() {
                 requestLibraryTree();
         });
 }
@@ -47,7 +45,7 @@ NfLibraryAdapter::~NfLibraryAdapter()
 {
         NF_LOG_DEBUG("called");
 
-        m_library->setFolderImportedCallback({});
+        m_library->setLibraryTreeUpdatedCallback({});
 }
 
 std::optional<std::unique_ptr<NfLibrary>> NfLibraryAdapter::addLibrary(std::string_view name)
