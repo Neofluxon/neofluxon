@@ -24,9 +24,9 @@
 #ifndef NF_ARCHIVE_PROJECT_DIALOG_H
 #define NF_ARCHIVE_PROJECT_DIALOG_H
 
-#include "NfDialog.h"
 #include "core/projects/NfArchiveProjectTaskData.h"
 
+#include <QDialog>
 #include <QList>
 #include <QPair>
 #include <QString>
@@ -38,7 +38,7 @@ class QPushButton;
 
 namespace NfDesktop {
 
-class NfArchiveProjectDialog : public NfDialog
+class NfArchiveProjectDialog : public QDialog
 {
         Q_OBJECT
 

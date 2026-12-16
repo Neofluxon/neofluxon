@@ -41,53 +41,34 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
                                                const QList<QPair<QString, qint64>>& libraries,
                                                qint64 currentLibraryId,
                                                QWidget* parent)
-        : NfDialog(parent)
+        : QDialog(parent)
 {
         setWindowTitle(tr("Archive Project"));
         setModal(true);
         setMinimumWidth(620);
         resize(700, 580);
 
-        auto* mainLayout = new QVBoxLayout(contentWidget());
+        auto* mainLayout = new QVBoxLayout(this);
         mainLayout->setContentsMargins(20, 14, 20, 18);
         mainLayout->setSpacing(10);
 
-        auto* headerLayout = new QHBoxLayout;
-        auto* title = new QLabel(tr("Archive Project"), contentWidget());
-        title->setObjectName("ArchiveDialogTitle");
-        auto* closeButton = new QToolButton(contentWidget());
-        closeButton->setObjectName("ArchiveDialogCloseButton");
-        closeButton->setText(QStringLiteral("×"));
-        closeButton->setToolTip(tr("Close"));
-        closeButton->setAccessibleName(tr("Close"));
-        closeButton->setFixedSize(28, 28);
-        headerLayout->addWidget(title);
-        headerLayout->addStretch();
-        headerLayout->addWidget(closeButton);
-        mainLayout->addLayout(headerLayout);
-
-        auto* divider = new QFrame(contentWidget());
-        divider->setFrameShape(QFrame::HLine);
-        divider->setObjectName("ArchiveDialogDivider");
-        mainLayout->addWidget(divider);
-
         auto* prompt = new QLabel(
-                tr("Archive \"%1\"?").arg(projectName), contentWidget());
+                tr("Archive \"%1\"?").arg(projectName), this);
         prompt->setObjectName("ArchiveProjectPrompt");
         mainLayout->addWidget(prompt);
 
         auto* description = new QLabel(
                 tr("Project photos will be added to the selected library. "
                    "You can also move the photo files or delete rejected photos."),
-                contentWidget());
+                this);
         description->setObjectName("ArchiveProjectDescription");
         description->setWordWrap(true);
         mainLayout->addWidget(description);
 
         auto* libraryLayout = new QHBoxLayout;
         auto* libraryLabel = new QLabel(tr("Index photos in library:"),
-                                        contentWidget());
-        m_libraryCombo = new QComboBox(contentWidget());
+                                        this);
+        m_libraryCombo = new QComboBox(this);
         m_libraryCombo->setObjectName("ArchiveLibraryCombo");
         for (const auto& [name, id] : libraries)
                 m_libraryCombo->addItem(name, id);
@@ -100,16 +81,16 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
         mainLayout->addLayout(libraryLayout);
         auto* libraryDescription = new QLabel(
                 tr("Project photos are added to this library."),
-                contentWidget());
+                this);
         libraryDescription->setObjectName("ArchiveOptionDescription");
         mainLayout->addWidget(libraryDescription);
 
         auto* optionsTitle = new QLabel(tr("Archive Options"),
-                                        contentWidget());
+                                        this);
         optionsTitle->setObjectName("ArchiveOptionsTitle");
         mainLayout->addWidget(optionsTitle);
 
-        auto* optionsFrame = new QFrame(contentWidget());
+        auto* optionsFrame = new QFrame(this);
         optionsFrame->setObjectName("ArchiveOptionsFrame");
         auto* optionsLayout = new QVBoxLayout(optionsFrame);
         optionsLayout->setContentsMargins(12, 10, 12, 10);
@@ -153,16 +134,14 @@ NfArchiveProjectDialog::NfArchiveProjectDialog(const QString& projectName,
 
         auto* buttonLayout = new QHBoxLayout;
         buttonLayout->addStretch();
-        auto* cancelButton = new QPushButton(tr("Cancel"), contentWidget());
-        auto* archiveButton = new QPushButton(tr("Archive Project"), contentWidget());
+        auto* cancelButton = new QPushButton(tr("Cancel"), this);
+        auto* archiveButton = new QPushButton(tr("Archive Project"), this);
         archiveButton->setObjectName("ArchiveConfirmButton");
         archiveButton->setEnabled(m_libraryCombo->count() > 0);
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(archiveButton);
         mainLayout->addLayout(buttonLayout);
 
-        QObject::connect(closeButton, &QToolButton::clicked,
-                         this, &QDialog::reject);
         QObject::connect(cancelButton, &QPushButton::clicked,
                          this, &QDialog::reject);
         QObject::connect(archiveButton, &QPushButton::clicked,

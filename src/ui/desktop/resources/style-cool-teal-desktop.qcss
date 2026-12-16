@@ -10,7 +10,6 @@ QWidget {
 QDialog {
     background-color: #1e1f28;
     color: #e6eaf2;
-    border-radius: 8px;
 }
 
 QDialog QGroupBox {
@@ -1292,15 +1291,6 @@ QLabel#CardChevron {
     background: transparent;
 }
 
-/* ================= NfDialog ========== */
-
-QFrame#dialogFrame {
-    background-color: #242632;
-    border: 1px solid #3a3d4d;
-    border-radius: 10px;
-}
-
-QLabel#ArchiveDialogTitle,
 QLabel#ArchiveProjectPrompt {
     color: #e6eaf2;
     font-size: 16px;
@@ -1338,9 +1328,89 @@ QFrame#ArchiveOptionsFrame {
     border-radius: 6px;
 }
 
-QFrame#ArchiveDialogDivider {
-    color: #3a3d4d;
-    max-height: 1px;
+/* ================= New Project Dialog ================= */
+
+NfDesktop--NfNewProjectDialog {
+    background-color: #242632;
+}
+
+NfDesktop--NfNewProjectDialog QLabel {
+    background: transparent;
+    color: #b4bbc9;
+    font-size: 12px;
+}
+
+NfDesktop--NfNewProjectDialog QLineEdit,
+NfDesktop--NfNewProjectDialog QTextEdit {
+    background-color: #1d1f29;
+    color: #edf1f7;
+    border: 1px solid #414558;
+    border-radius: 6px;
+    selection-background-color: #38bdf8;
+    selection-color: #0b0d12;
+}
+
+NfDesktop--NfNewProjectDialog QLineEdit {
+    min-height: 34px;
+    padding: 0 10px;
+}
+
+NfDesktop--NfNewProjectDialog QTextEdit {
+    padding: 8px 10px;
+}
+
+NfDesktop--NfNewProjectDialog QLineEdit:hover,
+NfDesktop--NfNewProjectDialog QTextEdit:hover {
+    border-color: #596176;
+}
+
+NfDesktop--NfNewProjectDialog QLineEdit:focus,
+NfDesktop--NfNewProjectDialog QTextEdit:focus {
+    border: 1px solid #38bdf8;
+    background-color: #20232f;
+}
+
+NfDesktop--NfNewProjectDialog QLineEdit::placeholder,
+NfDesktop--NfNewProjectDialog QTextEdit::placeholder {
+    color: #777f93;
+}
+
+NfDesktop--NfNewProjectDialog QPushButton {
+    background-color: #303442;
+    color: #e6eaf2;
+    border: 1px solid #4a4f61;
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 14px;
+}
+
+NfDesktop--NfNewProjectDialog QPushButton:hover {
+    background-color: #393d4d;
+    border-color: #38bdf8;
+}
+
+NfDesktop--NfNewProjectDialog QPushButton:pressed {
+    background-color: #454b5d;
+    color: #ffffff;
+}
+
+NfDesktop--NfNewProjectDialog QPushButton:disabled {
+    background-color: #282a35;
+    color: #686f80;
+    border-color: #343745;
+}
+
+NfDesktop--NfNewProjectDialog QDialogButtonBox {
+    background: transparent;
+}
+
+NfDesktop--NfNewProjectDialog #NewProjectDialogSeparator {
+    background-color: #464c60;
+    border: none;
+}
+
+NfDesktop--NfNewProjectDialog QDialogButtonBox QPushButton {
+    min-width: 96px;
 }
 
 QToolButton#ArchiveDialogCloseButton {

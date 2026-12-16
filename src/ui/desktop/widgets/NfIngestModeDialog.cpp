@@ -34,11 +34,14 @@
 namespace NfDesktop {
 
 NfIngestModeDialog::NfIngestModeDialog(QWidget* parent)
-        : NfDialog(parent)
+        : QDialog(parent)
 {
+        setWindowTitle(tr("Import Photos"));
         setMinimumWidth(440);
 
-        auto* mainLayout = new QVBoxLayout(contentWidget());
+        auto* mainLayout = new QVBoxLayout(this);
+        mainLayout->setContentsMargins(20, 12, 20, 18);
+        mainLayout->setSpacing(10);
         mainLayout->addWidget(new QLabel(tr("Choose how to import")));
 
         auto buttonsGroup = new QButtonGroup(this);
@@ -79,7 +82,7 @@ NfIngestModeDialog::NfIngestModeDialog(QWidget* parent)
                       IngestMode::Library);
 
         auto buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel,
-                                              contentWidget());
+                                              this);
         auto cancelButton = buttonBox->button(QDialogButtonBox::Cancel);
         cancelButton->setText(tr("Cancel"));
         cancelButton->setIcon(QIcon());

@@ -24,11 +24,11 @@
 #ifndef NF_INGEST_MODE_DIALOG_H
 #define NF_INGEST_MODE_DIALOG_H
 
-#include "NfDialog.h"
+#include <QDialog>
 
 namespace NfDesktop {
 
-class NfIngestModeDialog: public NfDialog
+class NfIngestModeDialog: public QDialog
 {
         Q_OBJECT
 

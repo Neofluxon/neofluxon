@@ -23,6 +23,7 @@
 
 #include "NfNewProjectDialog.h"
 #include "NfContext.h"
+#include "NfSeparator.h"
 #include "NfQtPathUtils.h"
 #include "core/projects/NfProjectInfo.h"
 #include "core/NfSettings.h"
@@ -54,7 +55,7 @@ using namespace NfCore;
 namespace NfDesktop {
 
 NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
-        : NfDialog(parent)
+        : QDialog(parent)
         , m_context{ctx}
         , m_projectsDefaultPath{m_context.core()->settings().projectsPath}
 {
@@ -62,8 +63,11 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         setModal(true);
         setMinimumWidth(440);
 
-        auto* mainLayout = new QVBoxLayout(contentWidget());
+        auto* mainLayout = new QVBoxLayout(this);
+        mainLayout->setContentsMargins(0, 0, 0, 0);
+        mainLayout->setSpacing(12);
         auto* formLayout = new QFormLayout;
+        formLayout->setContentsMargins(20, 12, 20, 0);
 
         m_nameEdit = new QLineEdit;
         m_nameEdit->setPlaceholderText(tr("Project name"));
@@ -89,6 +93,7 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
 
         // Project path
         auto* folderLayout = new QVBoxLayout;
+        folderLayout->setContentsMargins(20, 0, 20, 0);
         auto* folderLabel = new QLabel(tr("Project path:"));
         folderLayout->addWidget(folderLabel);
 
@@ -135,6 +140,11 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
         m_createErrorLabel->hide();
 
         // Dialog buttons
+        auto* buttonSeparator =
+                new NfSeparator(this, NfSeparator::Orientation::Horizontal);
+        buttonSeparator->setObjectName(QStringLiteral("NewProjectDialogSeparator"));
+        mainLayout->addWidget(buttonSeparator);
+
         m_buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel |
                                            QDialogButtonBox::Ok,
                                            this);
@@ -153,7 +163,11 @@ NfNewProjectDialog::NfNewProjectDialog(const NfContext& ctx, QWidget* parent)
                          &QDialogButtonBox::rejected,
                          this,
                          &NfNewProjectDialog::reject);
-        mainLayout->addWidget(m_buttonBox);
+        auto* buttonLayout = new QHBoxLayout;
+        buttonLayout->setContentsMargins(20, 0, 20, 18);
+        buttonLayout->addStretch();
+        buttonLayout->addWidget(m_buttonBox);
+        mainLayout->addLayout(buttonLayout);
 
         validateInputs();
 }
