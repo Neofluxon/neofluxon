@@ -188,14 +188,14 @@ bool NfDatabase::initializeSchema()
 
         CREATE TABLE IF NOT EXISTS images (
             id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-            photo_id INTEGER NOT NULL UNIQUE CHECK (photo_id <> 0),
+            photo_id           INTEGER NOT NULL UNIQUE CHECK (photo_id <> 0),
             folder_id           INTEGER NOT NULL,
             file_name           TEXT NOT NULL,
-            file_size           INTEGER NOT NULL,
+            file_size           INTEGER NOT NULL CHECK (file_size >= 0),
             format              INTEGER NOT NULL,
-            orientation         INTEGER,
-            favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
-            rating              INTEGER,
+            orientation         INTEGER CHECK (orientation BETWEEN 1 AND 8),
+            favorite            INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+            rating              INTEGER CHECK (rating BETWEEN 0 AND 5),
             lens_id             INTEGER,
             camera_id           INTEGER,
             datetime_taken      INTEGER,
@@ -203,14 +203,22 @@ bool NfDatabase::initializeSchema()
             datetime_imported   INTEGER,
 
             FOREIGN KEY (folder_id) REFERENCES folders(id)
-                ON DELETE CASCADE,
+                ON DELETE RESTRICT,
             FOREIGN KEY (camera_id) REFERENCES cameras(id)
                 ON DELETE SET NULL,
             FOREIGN KEY (lens_id) REFERENCES lenses(id)
                 ON DELETE SET NULL,
 
-           UNIQUE (folder_id, file_name),
-           UNIQUE (photo_id, folder_id, file_name)
+           UNIQUE (folder_id, file_name)
+       );
+
+       CREATE TABLE IF NOT EXISTS library_images (
+            library_id  INTEGER NOT NULL,
+            image_id    INTEGER NOT NULL,
+
+            PRIMARY KEY (library_id, image_id),
+            FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE,
+            FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE
        );
 
        CREATE TABLE IF NOT EXISTS projects (
@@ -218,7 +226,7 @@ bool NfDatabase::initializeSchema()
             name             TEXT NOT NULL UNIQUE,
             description      TEXT,
             path             TEXT NOT NULL UNIQUE,
-            status           INTEGER NOT NULL DEFAULT 0,
+            status           INTEGER NOT NULL DEFAULT 0 CHECK (status IN (0, 1, 2)),
             creation_date    INTEGER NOT NULL DEFAULT (unixepoch()),
             modified_date    INTEGER NOT NULL DEFAULT (unixepoch()),
             archived_date    INTEGER
@@ -231,16 +239,15 @@ bool NfDatabase::initializeSchema()
                  CHECK (pick_status IN (-1, 0, 1)),
 
             PRIMARY KEY (project_id, image_id),
-
-            FOREIGN KEY (project_id)
-                REFERENCES projects(id) ON DELETE CASCADE,
-
-            FOREIGN KEY (image_id)
-                REFERENCES images(id) ON DELETE CASCADE
+            FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+            FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE
        );
 
        CREATE INDEX IF NOT EXISTS idx_project_images_image_id
            ON project_images(image_id);
+
+       CREATE INDEX IF NOT EXISTS idx_project_images_project_pick
+           ON project_images(project_id, pick_status);
 
        CREATE INDEX IF NOT EXISTS idx_images_camera_id
            ON images(camera_id);
@@ -254,11 +261,9 @@ bool NfDatabase::initializeSchema()
        CREATE INDEX IF NOT EXISTS idx_library_folders_folder_id
            ON library_folders(folder_id);
 
-       CREATE INDEX IF NOT EXISTS idx_library_folders_library_folder
-           ON library_folders(library_id, folder_id);
-
-       CREATE INDEX IF NOT EXISTS idx_folders_path
-           ON folders(path);)";
+       CREATE INDEX IF NOT EXISTS idx_library_images_image_id
+           ON library_images(image_id);
+       )";
 
        char* sqliteError = nullptr;
        const auto result = sqlite3_exec(m_db, sql, nullptr, nullptr, &sqliteError);
@@ -320,7 +325,7 @@ bool NfDatabase::updateLibrary(int64_t id, std::string_view name)
 
 bool NfDatabase::removeLibrary(int64_t id)
 {
-        // Deleting the library cascades to its folder memberships.
+        // Deleting the library cascades to its folder and image memberships.
         sqlite3_stmt* stmt = nullptr;
         const char* removeLibrarySql =
                 "DELETE FROM libraries WHERE id = ?;";
@@ -337,13 +342,29 @@ bool NfDatabase::removeLibrary(int64_t id)
         if (!libraryRemoved)
                 return false;
 
-        // Removing orphan folders also cascades to their image records.
+        const char* removeOrphanImagesSql = R"(
+        DELETE FROM images
+        WHERE NOT EXISTS (
+            SELECT 1 FROM library_images
+            WHERE library_images.image_id = images.id
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM project_images
+            WHERE project_images.image_id = images.id
+        );)";
+        if (sqlite3_exec(m_db, removeOrphanImagesSql, nullptr, nullptr, nullptr)
+            != SQLITE_OK)
+                return false;
+
         const char* removeOrphanFoldersSql = R"(
         DELETE FROM folders
         WHERE NOT EXISTS (
             SELECT 1
             FROM library_folders
             WHERE library_folders.folder_id = folders.id
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM images WHERE images.folder_id = folders.id
         );)";
 
         return sqlite3_exec(m_db, removeOrphanFoldersSql, nullptr, nullptr, nullptr)
@@ -555,7 +576,8 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                              int64_t timestamp,
                              int64_t cameraId,
                              int64_t lensId,
-                             int rating)
+                             int rating,
+                             int64_t libraryId)
 {
         NF_LOG_DEBUG("photo_id: " << photo_id
                      << "folderId: " << folderId
@@ -605,42 +627,70 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
         sqlite3_bind_int(stmt, index++, std::clamp(rating, 0, 5));
 
         const auto insertResult = sqlite3_step(stmt);
-        const auto insertedId = insertResult == SQLITE_ROW
+        auto imageId = insertResult == SQLITE_ROW
                 ? sqlite3_column_int64(stmt, 0)
                 : -1;
         sqlite3_finalize(stmt);
 
-        if (insertResult == SQLITE_ROW)
-                return insertedId;
-        if (insertResult != SQLITE_DONE) {
+        if (insertResult != SQLITE_ROW && insertResult != SQLITE_DONE) {
                 NF_LOG_ERROR("can't insert image: " << sqlite3_errmsg(m_db));
                 return -1;
         }
 
-        constexpr auto selectSql = R"(
-            SELECT id FROM images
-            WHERE photo_id = ? AND folder_id = ? AND file_name = ?
-            LIMIT 1;
-        )";
-        if (sqlite3_prepare_v2(m_db, selectSql, -1, &stmt, nullptr) != SQLITE_OK) {
-                NF_LOG_ERROR("can't prepare existing image lookup: "
-                             << sqlite3_errmsg(m_db));
+        if (imageId < 0) {
+                constexpr auto selectSql = R"(
+                    SELECT id FROM images
+                    WHERE photo_id = ? AND folder_id = ? AND file_name = ?
+                    LIMIT 1;
+                )";
+                if (sqlite3_prepare_v2(m_db, selectSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare existing image lookup: "
+                                     << sqlite3_errmsg(m_db));
+                        return -1;
+                }
+
+                sqlite3_bind_int64(stmt, 1, static_cast<int64_t>(photo_id));
+                sqlite3_bind_int64(stmt, 2, folderId);
+                sqlite3_bind_text(stmt, 3, fileName.c_str(), -1, SQLITE_TRANSIENT);
+                const auto selectResult = sqlite3_step(stmt);
+                imageId = selectResult == SQLITE_ROW
+                        ? sqlite3_column_int64(stmt, 0)
+                        : -1;
+                if (selectResult != SQLITE_ROW && selectResult != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't find existing image: "
+                                     << sqlite3_errmsg(m_db));
+                }
+                sqlite3_finalize(stmt);
+        }
+
+        if (imageId < 0)
                 return -1;
+
+        if (libraryId > 0) {
+                constexpr auto associateSql = R"(
+                    INSERT OR IGNORE INTO library_images (library_id, image_id)
+                    VALUES (?, ?);
+                )";
+                if (sqlite3_prepare_v2(m_db, associateSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare library image association: "
+                                     << sqlite3_errmsg(m_db));
+                        return -1;
+                }
+
+                const auto associateResult =
+                        sqlite3_bind_int64(stmt, 1, libraryId) == SQLITE_OK
+                        && sqlite3_bind_int64(stmt, 2, imageId) == SQLITE_OK
+                        ? sqlite3_step(stmt)
+                        : SQLITE_ERROR;
+                sqlite3_finalize(stmt);
+                if (associateResult != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't associate image with library: "
+                                     << sqlite3_errmsg(m_db));
+                        return -1;
+                }
         }
 
-        sqlite3_bind_int64(stmt, 1, static_cast<int64_t>(photo_id));
-        sqlite3_bind_int64(stmt, 2, folderId);
-        sqlite3_bind_text(stmt, 3, fileName.c_str(), -1, SQLITE_TRANSIENT);
-        const auto selectResult = sqlite3_step(stmt);
-        const auto resultId = selectResult == SQLITE_ROW
-                ? sqlite3_column_int64(stmt, 0)
-                : -1;
-        if (selectResult != SQLITE_ROW && selectResult != SQLITE_DONE) {
-                NF_LOG_ERROR("can't find existing image: " << sqlite3_errmsg(m_db));
-        }
-        sqlite3_finalize(stmt);
-
-        return resultId;
+        return imageId;
 }
 
 bool NfDatabase::relocatePhoto(const NfPhotoId& sourcePhotoId,
@@ -849,9 +899,9 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
             LEFT JOIN lenses AS l ON l.id = i.lens_id
             WHERE EXISTS (
                 SELECT 1
-                FROM library_folders AS lf
-                WHERE lf.folder_id = i.folder_id
-                AND lf.library_id = ?)
+                FROM library_images AS li
+                WHERE li.image_id = i.id
+                AND li.library_id = ?)
         )"};
 
         auto parameters = std::vector<std::string>{};
@@ -1013,8 +1063,8 @@ NfDatabase::getDateTimeRange(int64_t libraryId) const
         constexpr auto sql = R"(
             SELECT MIN(i.datetime_taken), MAX(i.datetime_taken)
             FROM images AS i
-            JOIN library_folders AS lf ON lf.folder_id = i.folder_id
-            WHERE lf.library_id = ? AND i.datetime_taken IS NOT NULL;
+            JOIN library_images AS li ON li.image_id = i.id
+            WHERE li.library_id = ? AND i.datetime_taken IS NOT NULL;
         )";
 
         sqlite3_stmt* stmt = nullptr;
@@ -1075,7 +1125,11 @@ NfDatabase::getImagesByFolderId(int64_t folderId,
                 i.rating
             FROM images AS i
             JOIN folders AS f ON f.id = i.folder_id
-            WHERE i.folder_id IN (SELECT id FROM folder_tree);
+            WHERE i.folder_id IN (SELECT id FROM folder_tree)
+            AND EXISTS (
+                SELECT 1 FROM library_images AS li
+                WHERE li.image_id = i.id AND li.library_id = ?
+            );
         )";
 
         auto images = NfImageRecords{};
@@ -1086,6 +1140,7 @@ NfDatabase::getImagesByFolderId(int64_t folderId,
 
         sqlite3_bind_int64(stmt, 1, folderId);
         sqlite3_bind_int64(stmt, 2, libraryId);
+        sqlite3_bind_int64(stmt, 3, libraryId);
 
         while (sqlite3_step(stmt) == SQLITE_ROW) {
                 const auto* fileName = reinterpret_cast<const char*>(
@@ -1140,9 +1195,9 @@ NfDatabase::getImagesByDate(const NfDateRange& dateRange,
             ON i.folder_id = f.id
             WHERE EXISTS (
             SELECT 1
-            FROM library_folders AS lf
-            WHERE lf.folder_id = f.id
-            AND lf.library_id = ?)
+            FROM library_images AS li
+            WHERE li.image_id = i.id
+            AND li.library_id = ?)
             AND i.datetime_taken >= ?
             AND i.datetime_taken < ?;
         )";
@@ -1215,9 +1270,9 @@ NfDatabase::getImagesByEquipment(const NfEquipmentQuery& equipment,
                 WHERE i.camera_id = ?
                 AND EXISTS (
                 SELECT 1
-                FROM library_folders AS lf
-                WHERE lf.folder_id = f.id
-                AND lf.library_id = ?)
+                FROM library_images AS li
+                WHERE li.image_id = i.id
+                AND li.library_id = ?)
                 ORDER BY i.file_name;
         )";
                 break;
@@ -1237,9 +1292,9 @@ NfDatabase::getImagesByEquipment(const NfEquipmentQuery& equipment,
                 WHERE i.lens_id = ?
                 AND EXISTS (
                 SELECT 1
-                FROM library_folders AS lf
-                WHERE lf.folder_id = f.id
-                AND lf.library_id = ?)
+                FROM library_images AS li
+                WHERE li.image_id = i.id
+                AND li.library_id = ?)
                 ORDER BY i.file_name;)";
                 break;
         }
@@ -1948,8 +2003,8 @@ bool NfDatabase::removeImageFromProject(int64_t projectId,
             WHERE photo_id = ?
               AND NOT EXISTS (
                   SELECT 1
-                  FROM library_folders AS lf
-                  WHERE lf.folder_id = images.folder_id
+                  FROM library_images AS li
+                  WHERE li.image_id = images.id
               )
               AND NOT EXISTS (
                   SELECT 1
@@ -2102,10 +2157,9 @@ void NfDatabase::loadDateTimeSource(NfSourceRecord *source, int64_t libraryId)
         const char* sql =
                 "SELECT DISTINCT i.datetime_taken "
                 "FROM images i "
-                "JOIN folders f ON f.id = i.folder_id "
-                "JOIN library_folders lf ON lf.folder_id = f.id "
+                "JOIN library_images li ON li.image_id = i.id "
                 "WHERE i.datetime_taken IS NOT NULL "
-                "AND lf.library_id = ? "
+                "AND li.library_id = ? "
                 "ORDER BY i.datetime_taken;";
 
         sqlite3_stmt* stmt = nullptr;
@@ -2158,8 +2212,8 @@ void NfDatabase::loadEquipmentSource(NfSourceRecord *source, int64_t libraryId)
                 "SELECT DISTINCT c.id, c.maker, c.model "
                 "FROM cameras c "
                 "INNER JOIN images i ON c.id = i.camera_id "
-                "INNER JOIN library_folders lf ON lf.folder_id = i.folder_id "
-                "WHERE lf.library_id = ? "
+                "INNER JOIN library_images li ON li.image_id = i.id "
+                "WHERE li.library_id = ? "
                 "ORDER BY c.maker ASC, c.model ASC;";
 
         sqlite3_stmt* stmt = nullptr;
@@ -2181,8 +2235,8 @@ void NfDatabase::loadEquipmentSource(NfSourceRecord *source, int64_t libraryId)
                 "SELECT DISTINCT l.id, l.name "
                 "FROM lenses l "
                 "INNER JOIN images i ON l.id = i.lens_id "
-                "INNER JOIN library_folders lf ON lf.folder_id = i.folder_id "
-                "WHERE lf.library_id = ? "
+                "INNER JOIN library_images li ON li.image_id = i.id "
+                "WHERE li.library_id = ? "
                 "ORDER BY l.name ASC;";
 
         if (sqlite3_prepare_v2(m_db, sqlLenses, -1, &stmt, nullptr) == SQLITE_OK) {

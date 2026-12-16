@@ -121,7 +121,8 @@ bool NfLibrary::addPhoto(const NfPhoto& photo)
                                             photo.dateTaken().time_since_epoch().count(),
                                             cameraId,
                                             lensId,
-                                            photo.rating());
+                                            photo.rating(),
+                                            id());
 
         if (photoId < 0) {
                 NF_LOG_ERROR("Failed to add photo entry: " << photo.path());

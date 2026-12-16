@@ -100,7 +100,8 @@ public:
                          int64_t timestamp,
                          int64_t cameraId,
                          int64_t lensId,
-                         int rating = 0);
+                         int rating = 0,
+                         int64_t libraryId = -1);
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,
                            const NfPhoto& destinationPhoto);
         std::optional<NfDateRange> getDateTimeRange(int64_t libraryId) const;
