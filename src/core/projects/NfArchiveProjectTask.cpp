@@ -212,6 +212,7 @@ void NfArchiveProjectTask::createDestination()
                 return;
         }
 
+        // TODO: in the future there is no need to fial if it exist
         if (NfFileUtils::fileExists(m_destinationPath, ec)) {
                 NF_LOG_ERROR("archive project destination already exists: "
                              << m_destinationPath);
@@ -237,6 +238,7 @@ void NfArchiveProjectTask::copyFiles()
                 return;
         }
 
+        // TODO: avoid to copy event at this stage the rejected files
         std::error_code ec;
         if (!NfFileUtils::copyFolder(
                     m_sourcePath,
@@ -321,6 +323,8 @@ void NfArchiveProjectTask::relocatePhotos()
                 return;
         }
 
+        // This updates the image path and the photo ID (also in the DB)
+        // to new file location.
         auto relocatedPhoto = photo.relocate(archivedPath);
         if (!m_projectsManager->relocatePhoto(photo.id(), relocatedPhoto)) {
                 m_state = State::Failed;
@@ -352,6 +356,7 @@ void NfArchiveProjectTask::indexPickedPhotos()
                 m_options.mode == NfArchiveProjectOptions::Mode::InPlace
                 ? m_project.path
                 : m_destinationPath;
+
         if (projectPath.empty() || !library->addFolder(projectPath)) {
                 NF_LOG_ERROR("failed to register archived project folder in library: "
                              << projectPath);
@@ -364,7 +369,6 @@ void NfArchiveProjectTask::indexPickedPhotos()
         };
 
         auto pickedPhotosView = m_photos | std::views::filter(isPickedPhoto);
-
         for (const auto& photo : pickedPhotosView) {
                 if (isCancelled()) {
                         m_state = State::Cancelled;
