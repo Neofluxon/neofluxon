@@ -92,6 +92,10 @@ NfSourceBrowser::NfSourceBrowser(QWidget* parent)
                          &NfPathTreeView::importToCurrentProjectRequested,
                          this,
                          &NfSourceBrowser::importToCurrentProjectRequested);
+        QObject::connect(m_pathTreeView,
+                         &NfPathTreeView::importToLibraryRequested,
+                         this,
+                         &NfSourceBrowser::importToLibraryRequested);
         QObject::connect(m_placesListView,
                          &NfPlacesListView::pathSelected,
                          m_pathTreeView,

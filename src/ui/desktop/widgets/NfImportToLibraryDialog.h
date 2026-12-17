@@ -1,5 +1,5 @@
 /**
- * File name: NfIngestModeDialog.h
+ * File name: NfImportToLibraryDialog.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,31 +21,41 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_INGEST_MODE_DIALOG_H
-#define NF_INGEST_MODE_DIALOG_H
+#ifndef NF_IMPORT_TO_LIBRARY_DIALOG_H
+#define NF_IMPORT_TO_LIBRARY_DIALOG_H
+
+#include "core/NfPhotoSource.h"
 
 #include <QDialog>
 
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+class QLineEdit;
+class QComboBox;
+
+namespace NfCore {
+class NfLibrary;
+}
+
 namespace NfDesktop {
 
-class NfIngestModeDialog: public QDialog
+class NfImportToLibraryDialog : public QDialog
 {
         Q_OBJECT
 
- public:
-        enum class IngestMode {
-                NewProject,
-                CurrentProject,
-                Library
-        };
+public:
+        explicit NfImportToLibraryDialog(const NfCore::NfPhotoSource& source,
+                                         const std::vector<std::unique_ptr<NfCore::NfLibrary>>& libraries,
+                                         std::int64_t currentLibraryId,
+                                         QWidget* parent = nullptr);
 
-        explicit NfIngestModeDialog(QWidget* parent = nullptr);
-        IngestMode ingestMode() const;
-
- private:
-        IngestMode m_mode{IngestMode::NewProject};
+private:
+        QComboBox* m_libraryCombo{nullptr};
+        QLineEdit* m_sourcePathEdit{nullptr};
 };
 
 } // namespace NfDesktop
 
-#endif // NF_INGEST_MODE_DIALOG_H
+#endif // NF_IMPORT_TO_LIBRARY_DIALOG_H

@@ -23,21 +23,25 @@
 
 #include "NfAssetIngest.h"
 #include "NfUiState.h"
+#include "NfUiLibraryModeState.h"
 #include "NfUiProjectsModeState.h"
 #include "NfContext.h"
 #include "NfDesktopContext.h"
+#include "NfLibraryAdapter.h"
 #include "NfProjectsAdapter.h"
-#include "NfIngestModeDialog.h"
 #include "widgets/NfImportToProjectDialog.h"
+#include "widgets/NfImportToLibraryDialog.h"
 #include "NfNewProjectDialog.h"
 #include "core/NfPhotoSource.h"
 #include "core/NfLogger.h"
+#include "core/library/NfLibrary.h"
 
 #include <QWidget>
 #include <QDialog>
 #include <QString>
-#include <QCoreApplication>
-#include <QMessageBox>
+
+#include <algorithm>
+#include <cstdint>
 
 using namespace NfCore;
 using namespace NfUi;
@@ -50,25 +54,6 @@ NfAssetIngest::NfAssetIngest(const NfDesktopContext &ctx,
         , m_parentWidget{parent}
         , m_context{ctx}
 {
-}
-
-void NfAssetIngest::ingest(const NfPhotoSource& source)
-{
-        NfIngestModeDialog dialog(m_parentWidget);
-        if (dialog.exec() != QDialog::Accepted)
-                return;
-
-        switch(dialog.ingestMode()) {
-        case NfIngestModeDialog::IngestMode::NewProject:
-                addNewProject(source);
-                break;
-        case NfIngestModeDialog::IngestMode::CurrentProject:
-                addToCurrentProject(source);
-                break;
-        case NfIngestModeDialog::IngestMode::Library:
-                addToLibrary(source);
-                break;
-        }
 }
 
 void NfAssetIngest::addNewProject(const NfPhotoSource& source)
@@ -106,11 +91,35 @@ void NfAssetIngest::showImportToCurrentProjectDialog(const NfPhotoSource& source
         }
 
         NfImportToProjectDialog dialog(source, *project, m_parentWidget);
-        dialog.exec();
+        if (dialog.exec() == QDialog::Accepted)
+                addToCurrentProject(dialog.source());
 }
 
-void NfAssetIngest::addToLibrary(const NfPhotoSource& source)
+void NfAssetIngest::showImportToLibraryDialog(const NfPhotoSource& source)
 {
+        const auto libraryId = m_context.uiState()->libraryModeState()->currentLibrary();
+        if (libraryId <= 0) {
+                NF_LOG_ERROR("cannot show import dialog: no library is selected");
+                return;
+        }
+
+        const auto libraries = m_context.library()->libraries();
+        const auto currentLibraryFound = std::any_of(
+                libraries.begin(),
+                libraries.end(),
+                [libraryId](const auto& library) {
+                        return library && library->id() == libraryId;
+                });
+        if (!currentLibraryFound) {
+                NF_LOG_ERROR("cannot show import dialog: current library not found");
+                return;
+        }
+
+        NfImportToLibraryDialog dialog(source,
+                                       libraries,
+                                       libraryId,
+                                       m_parentWidget);
+        dialog.exec();
 }
 
 } // namespace NfDesktop

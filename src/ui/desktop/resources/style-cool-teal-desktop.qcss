@@ -320,7 +320,8 @@ QTreeView#FolderTreeView::branch {
 }
 
 QToolButton#ImportToNewProjectButton,
-QToolButton#ImportToCurrentProjectButton {
+QToolButton#ImportToCurrentProjectButton,
+QToolButton#ImportToLibraryButton {
     background-color: transparent;
     color: #d4dbe6;
     border: 1px solid transparent;
@@ -329,13 +330,15 @@ QToolButton#ImportToCurrentProjectButton {
 }
 
 QToolButton#ImportToNewProjectButton:hover,
-QToolButton#ImportToCurrentProjectButton:hover {
+QToolButton#ImportToCurrentProjectButton:hover,
+QToolButton#ImportToLibraryButton:hover {
     background-color: rgba(255, 255, 255, 0.10);
     color: #ffffff;
 }
 
 QToolButton#ImportToNewProjectButton:focus,
-QToolButton#ImportToCurrentProjectButton:focus {
+QToolButton#ImportToCurrentProjectButton:focus,
+QToolButton#ImportToLibraryButton:focus {
     border-color: #88c0d0;
 }
 
@@ -1545,6 +1548,152 @@ NfDesktop--NfImportToProjectDialog QDialogButtonBox QPushButton#ImportProjectCon
 }
 
 NfDesktop--NfImportToProjectDialog QWidget#ImportProjectFooter {
+    background-color: #242632;
+    border-top: 1px solid #464c60;
+}
+
+NfDesktop--NfImportToLibraryDialog {
+    background-color: #242632;
+    color: #e6eaf2;
+}
+
+NfDesktop--NfImportToLibraryDialog QWidget#ImportLibraryBody {
+    background: transparent;
+}
+
+NfDesktop--NfImportToLibraryDialog QFrame#ImportLibraryInfoPanel {
+    background-color: #20222e;
+    border: 1px solid #323546;
+    border-radius: 6px;
+}
+
+NfDesktop--NfImportToLibraryDialog QWidget#ImportLibraryNameRow {
+    background-color: #20222e;
+}
+
+NfDesktop--NfImportToLibraryDialog QLabel#ImportLibraryNameLabel,
+NfDesktop--NfImportToLibraryDialog QLabel#ImportLibrarySourceLabel {
+    background-color: #20222e;
+    color: #b4bbc9;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+NfDesktop--NfImportToLibraryDialog QLabel#ImportLibraryNameValue {
+    background-color: #20222e;
+    color: #edf1f7;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+NfDesktop--NfImportToLibraryDialog QComboBox#ImportLibraryTargetCombo {
+    background-color: #1d1f29;
+    color: #edf1f7;
+    border: 1px solid #414558;
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 10px;
+}
+
+NfDesktop--NfImportToLibraryDialog QComboBox#ImportLibraryTargetCombo:hover {
+    border-color: #596176;
+}
+
+NfDesktop--NfImportToLibraryDialog QComboBox#ImportLibraryTargetCombo:focus {
+    border: 1px solid #38bdf8;
+    background-color: #20232f;
+}
+
+NfDesktop--NfImportToLibraryDialog QComboBox#ImportLibraryTargetCombo::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 26px;
+    border-left: 1px solid #414558;
+}
+
+NfDesktop--NfImportToLibraryDialog QComboBox#ImportLibraryTargetCombo::down-arrow {
+    image: url(:/icons/chevron-down.svg);
+    width: 12px;
+    height: 12px;
+}
+
+NfDesktop--NfImportToLibraryDialog QComboBox#ImportLibraryTargetCombo QAbstractItemView {
+    background-color: #20222e;
+    color: #e6eaf2;
+    selection-background-color: #323546;
+    border: 1px solid #414558;
+}
+
+NfDesktop--NfImportToLibraryDialog QLabel#ImportLibraryBehaviorHint {
+    background: transparent;
+    color: #9aa1b2;
+    font-size: 11px;
+}
+
+NfDesktop--NfImportToLibraryDialog QLabel#ImportLibrarySourceHint {
+    background: transparent;
+    color: #7d8799;
+    font-size: 11px;
+}
+
+NfDesktop--NfImportToLibraryDialog QLineEdit#ImportLibrarySourcePath {
+    background-color: #1d1f29;
+    color: #edf1f7;
+    border: 1px solid #414558;
+    border-radius: 6px;
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 12px;
+    min-height: 34px;
+    padding: 0 10px;
+}
+
+NfDesktop--NfImportToLibraryDialog QLineEdit#ImportLibrarySourcePath::placeholder {
+    color: #777f93;
+}
+
+NfDesktop--NfImportToLibraryDialog QLineEdit#ImportLibrarySourcePath:focus {
+    border: 1px solid #38bdf8;
+    background-color: #20232f;
+}
+
+NfDesktop--NfImportToLibraryDialog QPushButton#ImportLibraryBrowseButton {
+    background-color: #303442;
+    color: #e6eaf2;
+    border: 1px solid #4a4f61;
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 14px;
+}
+
+NfDesktop--NfImportToLibraryDialog QPushButton#ImportLibraryBrowseButton:hover {
+    background-color: #393d4d;
+    border-color: #38bdf8;
+}
+
+NfDesktop--NfImportToLibraryDialog QDialogButtonBox QPushButton {
+    background-color: #303442;
+    color: #e6eaf2;
+    border: 1px solid #4a4f61;
+    border-radius: 6px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0 14px;
+}
+
+NfDesktop--NfImportToLibraryDialog QDialogButtonBox QPushButton:hover {
+    background-color: #393d4d;
+    border-color: #38bdf8;
+}
+
+NfDesktop--NfImportToLibraryDialog QDialogButtonBox QPushButton#ImportLibraryConfirmButton {
+    background-color: #303442;
+}
+
+NfDesktop--NfImportToLibraryDialog QDialogButtonBox QPushButton#ImportLibraryConfirmButton:hover {
+    background-color: #393d4d;
+}
+
+NfDesktop--NfImportToLibraryDialog QWidget#ImportLibraryFooter {
     background-color: #242632;
     border-top: 1px solid #464c60;
 }

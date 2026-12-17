@@ -29,6 +29,8 @@
 
 #include <QDialog>
 
+class QLineEdit;
+
 namespace NfDesktop {
 
 class NfImportToProjectDialog : public QDialog
@@ -39,6 +41,12 @@ public:
         explicit NfImportToProjectDialog(const NfCore::NfPhotoSource& source,
                                          const NfCore::NfProjectData& project,
                                          QWidget* parent = nullptr);
+
+        NfCore::NfPhotoSource source() const;
+
+private:
+        NfCore::NfPhotoSource m_source;
+        QLineEdit* m_sourcePathEdit{nullptr};
 };
 
 } // namespace NfDesktop

@@ -51,9 +51,16 @@ signals:
         void folderSelected(const std::filesystem::path& path);
         void importToNewProjectRequested(const NfCore::NfPhotoSource& source);
         void importToCurrentProjectRequested(const NfCore::NfPhotoSource& source);
+        void importToLibraryRequested(const NfCore::NfPhotoSource& source);
 
 private:
-        void requestImport(const QModelIndex& index, bool newProject);
+        enum class ImportTarget {
+                NewProject,
+                CurrentProject,
+                Library
+        };
+
+        void requestImport(const QModelIndex& index, ImportTarget target);
 
         QFileSystemModel* m_model;
         QTreeView* m_treeView;

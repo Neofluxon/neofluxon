@@ -33,13 +33,15 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+using namespace NfCore;
+
 namespace NfDesktop {
 
-NfImportToProjectDialog::NfImportToProjectDialog(
-        const NfCore::NfPhotoSource& source,
-        const NfCore::NfProjectData& project,
-        QWidget* parent)
+NfImportToProjectDialog::NfImportToProjectDialog(const NfPhotoSource& source,
+                                                 const NfProjectData& project,
+                                                 QWidget* parent)
         : QDialog(parent)
+        , m_source{source}
 {
         setObjectName(QStringLiteral("NfImportToProjectDialog"));
         setWindowTitle(tr("Import to Current Project"));
@@ -120,15 +122,15 @@ NfImportToProjectDialog::NfImportToProjectDialog(
 
         auto* sourceRow = new QHBoxLayout;
         sourceRow->setSpacing(12);
-        auto* sourcePathEdit = new QLineEdit(this);
-        sourcePathEdit->setObjectName(QStringLiteral("ImportProjectSourcePath"));
-        sourcePathEdit->setPlaceholderText(tr("Select a folder to import from..."));
+        m_sourcePathEdit = new QLineEdit(this);
+        m_sourcePathEdit->setObjectName(QStringLiteral("ImportProjectSourcePath"));
+        m_sourcePathEdit->setPlaceholderText(tr("Select a folder to import from..."));
         if (const auto* filesystemSource =
-                    std::get_if<NfCore::NfFilesystemPhotoSource>(&source)) {
-                sourcePathEdit->setText(
+                    std::get_if<NfFilesystemPhotoSource>(&m_source)) {
+                m_sourcePathEdit->setText(
                         NfUi::NfQtPathUtils::fromPath(filesystemSource->path()));
         }
-        sourceRow->addWidget(sourcePathEdit, 1);
+        sourceRow->addWidget(m_sourcePathEdit, 1);
         auto* browseButton = new QPushButton(tr("Browse..."), this);
         browseButton->setObjectName(QStringLiteral("ImportProjectBrowseButton"));
         sourceRow->addWidget(browseButton);
@@ -136,13 +138,13 @@ NfImportToProjectDialog::NfImportToProjectDialog(
         QObject::connect(browseButton,
                          &QPushButton::clicked,
                          this,
-                         [this, sourcePathEdit]() {
+                         [this]() {
                                  const auto folder = QFileDialog::getExistingDirectory(
                                          this,
                                          tr("Select Source Folder"),
-                                         sourcePathEdit->text());
+                                         m_sourcePathEdit->text());
                                  if (!folder.isEmpty())
-                                         sourcePathEdit->setText(folder);
+                                         m_sourcePathEdit->setText(folder);
                          });
         mainLayout->addWidget(body);
 
@@ -171,6 +173,20 @@ NfImportToProjectDialog::NfImportToProjectDialog(
                          this, &QDialog::accept);
         QObject::connect(buttonBox, &QDialogButtonBox::rejected,
                          this, &QDialog::reject);
+}
+
+NfPhotoSource NfImportToProjectDialog::source() const
+{
+        auto source = m_source;
+        const auto path = NfUi::NfQtPathUtils::toPath(m_sourcePathEdit->text());
+        if (auto* filesystemSource =
+                    std::get_if<NfFilesystemPhotoSource>(&source)) {
+                filesystemSource->setPath(path);
+        } else {
+                source = NfFilesystemPhotoSource{path};
+        }
+
+        return source;
 }
 
 } // namespace NfDesktop

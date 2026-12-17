@@ -118,18 +118,38 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
         currentProjectButton->setEnabled(false);
         actionsLayout->addWidget(currentProjectButton);
 
+        auto* libraryButton = new QToolButton(m_importActions);
+        libraryButton->setObjectName(QStringLiteral("ImportToLibraryButton"));
+        libraryButton->setIcon(QIcon(QStringLiteral(":/icons/import-to-library.svg")));
+        libraryButton->setIconSize(QSize(20, 20));
+        libraryButton->setToolTip(tr("Select a folder to import into the current library"));
+        libraryButton->setEnabled(false);
+        actionsLayout->addWidget(libraryButton);
+
         QObject::connect(newProjectButton, &QToolButton::clicked,
-                         this, [this]() { requestImport(m_treeView->currentIndex(), true); });
+                         this, [this]() {
+                                 requestImport(m_treeView->currentIndex(),
+                                               ImportTarget::NewProject);
+                         });
         QObject::connect(currentProjectButton, &QToolButton::clicked,
-                         this, [this]() { requestImport(m_treeView->currentIndex(), false); });
+                         this, [this]() {
+                                 requestImport(m_treeView->currentIndex(),
+                                               ImportTarget::CurrentProject);
+                         });
+        QObject::connect(libraryButton, &QToolButton::clicked,
+                         this, [this]() {
+                                 requestImport(m_treeView->currentIndex(),
+                                               ImportTarget::Library);
+                         });
         QObject::connect(m_treeView->selectionModel(),
                          &QItemSelectionModel::currentChanged,
                          this,
-                         [this, newProjectButton, currentProjectButton]
+                         [this, newProjectButton, currentProjectButton, libraryButton]
                          (const QModelIndex& current, const QModelIndex&) {
                                  m_importActions->setVisible(current.isValid());
                                  newProjectButton->setEnabled(current.isValid());
                                  currentProjectButton->setEnabled(current.isValid());
+                                 libraryButton->setEnabled(current.isValid());
                                  if (!current.isValid())
                                          return;
 
@@ -139,6 +159,9 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
                                          tr("Import \"%1\" into a new project").arg(folderName));
                                  currentProjectButton->setToolTip(
                                          tr("Import \"%1\" into the current project")
+                                                 .arg(folderName));
+                                 libraryButton->setToolTip(
+                                         tr("Import \"%1\" into the current library")
                                                  .arg(folderName));
                          });
 
@@ -170,13 +193,23 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
                                  auto* currentProjectAction = menu.addAction(
                                          QIcon(QStringLiteral(":/icons/import-existing-project.svg")),
                                          tr("Import \"%1\" into existing project").arg(folderName));
+                                 auto* libraryAction = menu.addAction(
+                                         QIcon(QStringLiteral(":/icons/import-to-library.svg")),
+                                         tr("Import \"%1\" into current library").arg(folderName));
                                  QObject::connect(newProjectAction, &QAction::triggered,
                                                   this, [this, index]() {
-                                                          requestImport(index, true);
+                                                          requestImport(index,
+                                                                        ImportTarget::NewProject);
                                                   });
                                  QObject::connect(currentProjectAction, &QAction::triggered,
                                                   this, [this, index]() {
-                                                          requestImport(index, false);
+                                                          requestImport(index,
+                                                                        ImportTarget::CurrentProject);
+                                                  });
+                                 QObject::connect(libraryAction, &QAction::triggered,
+                                                  this, [this, index]() {
+                                                          requestImport(index,
+                                                                        ImportTarget::Library);
                                                   });
                                  menu.exec(m_treeView->viewport()->mapToGlobal(position));
                          });
@@ -197,7 +230,7 @@ QWidget* NfPathTreeView::headerActionsWidget() const
         return m_importActions;
 }
 
-void NfPathTreeView::requestImport(const QModelIndex& index, bool newProject)
+void NfPathTreeView::requestImport(const QModelIndex& index, ImportTarget target)
 {
         if (!index.isValid())
                 return;
@@ -205,10 +238,17 @@ void NfPathTreeView::requestImport(const QModelIndex& index, bool newProject)
         const auto folderPath = std::filesystem::path(m_model->filePath(index).toStdWString());
         NF_LOG_DEBUG("import folder: " << folderPath);
         const auto source = NfFilesystemPhotoSource(folderPath);
-        if (newProject)
+        switch (target) {
+        case ImportTarget::NewProject:
                 emit importToNewProjectRequested(source);
-        else
+                break;
+        case ImportTarget::CurrentProject:
                 emit importToCurrentProjectRequested(source);
+                break;
+        case ImportTarget::Library:
+                emit importToLibraryRequested(source);
+                break;
+        }
 }
 
 void NfPathTreeView::selectPath(const QString& path)
