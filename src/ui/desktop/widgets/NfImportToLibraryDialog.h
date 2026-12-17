@@ -51,6 +51,9 @@ public:
                                          std::int64_t currentLibraryId,
                                          QWidget* parent = nullptr);
 
+        std::filesystem::path sourceFolder() const;
+        std::int64_t selectedLibraryId() const;
+
 private:
         QComboBox* m_libraryCombo{nullptr};
         QLineEdit* m_sourcePathEdit{nullptr};

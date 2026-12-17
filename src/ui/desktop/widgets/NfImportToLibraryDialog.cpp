@@ -37,6 +37,16 @@
 
 namespace NfDesktop {
 
+std::filesystem::path NfImportToLibraryDialog::sourceFolder() const
+{
+        return NfUi::NfQtPathUtils::toPath(m_sourcePathEdit->text());
+}
+
+std::int64_t NfImportToLibraryDialog::selectedLibraryId() const
+{
+        return m_libraryCombo->currentData().toLongLong();
+}
+
 NfImportToLibraryDialog::NfImportToLibraryDialog(
         const NfCore::NfPhotoSource& source,
         const std::vector<std::unique_ptr<NfCore::NfLibrary>>& libraries,

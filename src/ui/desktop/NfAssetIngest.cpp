@@ -119,7 +119,18 @@ void NfAssetIngest::showImportToLibraryDialog(const NfPhotoSource& source)
                                        libraries,
                                        libraryId,
                                        m_parentWidget);
-        dialog.exec();
+        if (dialog.exec() != QDialog::Accepted)
+                return;
+
+        const auto selectedLibraryId = dialog.selectedLibraryId();
+        if (selectedLibraryId <= 0) {
+                NF_LOG_ERROR("cannot import photos: no library is selected");
+                return;
+        }
+
+        m_context.library()->importPath(
+                dialog.sourceFolder(),
+                static_cast<std::uint64_t>(selectedLibraryId));
 }
 
 } // namespace NfDesktop
