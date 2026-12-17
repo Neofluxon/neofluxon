@@ -61,7 +61,7 @@ void NfMetadataSectionWidget::setModel(NfPhotoMetadataModel* model)
         m_tableView->setModel(proxy);
         QObject::connect(proxy,
                          &QAbstractItemModel::modelReset,
-                         m_tableView,
+                         this,
                          [this] {
                                  m_tableView->resizeRowsToContents();
                                  m_tableView->updateGeometry();

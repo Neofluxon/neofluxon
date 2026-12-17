@@ -82,6 +82,7 @@ void NfBrowserSortBar::setupUi()
                 action->setCheckable(true);
                 QObject::connect(action,
                                  &QAction::triggered,
+                                 this,
                                  [this, field](bool b) {
                                          {
                                                  const QSignalBlocker blocker(m_state);

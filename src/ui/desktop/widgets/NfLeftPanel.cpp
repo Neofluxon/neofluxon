@@ -65,16 +65,16 @@ NfLeftPanel::NfLeftPanel(const NfDesktopContext& context, QWidget *parent)
         panelLayout->addWidget(m_stack);
         setLayout(panelLayout);
 
-        QObject::connect(mainMenu, &NfMainMenu::projectsClicked, [this]() {
+        QObject::connect(mainMenu, &NfMainMenu::projectsClicked, this, [this]() {
                 m_context.uiState()->setMode(NfUiMode::Projects);
         });
-        QObject::connect(mainMenu, &NfMainMenu::foldersClicked, [this]() {
+        QObject::connect(mainMenu, &NfMainMenu::foldersClicked, this, [this]() {
                 m_context.uiState()->setMode(NfUiMode::Folders);
         });
-        QObject::connect(mainMenu, &NfMainMenu::libraryClicked, [this]() {
+        QObject::connect(mainMenu, &NfMainMenu::libraryClicked, this, [this]() {
                 m_context.uiState()->setMode(NfUiMode::Library);
         });
-        QObject::connect(mainMenu, &NfMainMenu::libraryClicked, [this]() {
+        QObject::connect(mainMenu, &NfMainMenu::libraryClicked, this, [this]() {
                 m_context.uiState()->setMode(NfUiMode::Library);
         });
 

@@ -83,6 +83,7 @@ void NfPhotoPreviewView::connectModel()
 
         QObject::connect(m_model,
                          &NfBrowserModel::modelUpdated,
+                         this,
                          [this]() {
                                  updatePreview();
                          });

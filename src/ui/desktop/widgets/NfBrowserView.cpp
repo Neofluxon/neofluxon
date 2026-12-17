@@ -81,11 +81,13 @@ NfBrowserView::NfBrowserView(const NfDesktopContext& context,
                          &NfBrowserModel::setFavoriteFilter);
         QObject::connect(m_state,
                          &NfUiBrowserState::sortingUpdated,
+                         this,
                          [this]() {
                                  m_model->setSortFields(m_state->sortingFields());
                          });
         QObject::connect(m_state,
                          &NfUiBrowserState::sortingUpdated,
+                         this,
                          [this]() {
                                  m_model->setSortOrder(m_state->sortOrder());
                          });
@@ -114,11 +116,13 @@ NfBrowserView::NfBrowserView(const NfDesktopContext& context,
         m_model->setFavoriteFilter(m_state->favoriteFilter());
 
         QObject::connect(m_thumbnailsView, &QListView::doubleClicked,
+                         this,
                          [this](const QModelIndex &index) {
                                  m_state->setViewMode(NfUiBrowserState::ViewMode::Preview);
                          });
         QObject::connect(m_thumbnailsView,
                          &NfThumbnailsView::photoActivated,
+                         this,
                          [this](const QModelIndex&) {
                                  m_state->setViewMode(NfUiBrowserState::ViewMode::Preview);
                          });
