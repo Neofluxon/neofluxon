@@ -111,7 +111,7 @@ NfLeftPanel::NfLeftPanel(const NfDesktopContext& context, QWidget *parent)
         QObject::connect(m_sourceBrowser,
                          &NfSourceBrowser::importToCurrentProjectRequested,
                          m_context.assetIngest,
-                         &NfAssetIngest::addToCurrentProject);
+                         &NfAssetIngest::showImportToCurrentProjectDialog);
 
         updateMode(m_context.uiState()->mode());
 }

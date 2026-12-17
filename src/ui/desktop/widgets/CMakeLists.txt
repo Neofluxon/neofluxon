@@ -47,6 +47,7 @@ set(WIDGETS_HEADERS
     NfProjectCardDelegate.h
     NfProjectView.h
     NfIngestModeDialog.h
+    NfImportToProjectDialog.h
 )
 
 set(WIDGETS_UTILS
@@ -103,6 +104,7 @@ set(WIDGETS_SOURCES
     NfProjectCardDelegate.cpp
     NfProjectView.cpp
     NfIngestModeDialog.cpp
+    NfImportToProjectDialog.cpp
 )
 
 add_library(NfDesktopWidgets STATIC

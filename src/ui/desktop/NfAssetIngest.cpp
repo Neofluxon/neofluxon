@@ -28,6 +28,7 @@
 #include "NfDesktopContext.h"
 #include "NfProjectsAdapter.h"
 #include "NfIngestModeDialog.h"
+#include "widgets/NfImportToProjectDialog.h"
 #include "NfNewProjectDialog.h"
 #include "core/NfPhotoSource.h"
 #include "core/NfLogger.h"
@@ -88,6 +89,24 @@ void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)
         }
 
         m_context.projects()->importSource(projectId, source);
+}
+
+void NfAssetIngest::showImportToCurrentProjectDialog(const NfPhotoSource& source)
+{
+        const auto projectId = m_context.uiState()->projectsModeState()->currentProject();
+        if (projectId <= 0) {
+                NF_LOG_ERROR("cannot show import dialog: no project is selected");
+                return;
+        }
+
+        const auto project = m_context.projects()->getProject(projectId);
+        if (!project) {
+                NF_LOG_ERROR("cannot show import dialog: current project not found");
+                return;
+        }
+
+        NfImportToProjectDialog dialog(source, *project, m_parentWidget);
+        dialog.exec();
 }
 
 void NfAssetIngest::addToLibrary(const NfPhotoSource& source)

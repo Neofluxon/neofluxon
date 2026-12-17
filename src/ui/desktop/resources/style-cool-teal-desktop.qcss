@@ -1433,6 +1433,122 @@ NfDesktop--NfNewProjectDialog QDialogButtonBox QPushButton {
     min-width: 96px;
 }
 
+NfDesktop--NfImportToProjectDialog {
+    background-color: #242632;
+    color: #e6eaf2;
+}
+
+NfDesktop--NfImportToProjectDialog QWidget#ImportProjectBody {
+    background: transparent;
+}
+
+NfDesktop--NfImportToProjectDialog QFrame#ImportProjectInfoPanel {
+    background-color: #20222e;
+    border: 1px solid #323546;
+    border-radius: 6px;
+}
+
+NfDesktop--NfImportToProjectDialog QWidget#ImportProjectNameRow,
+NfDesktop--NfImportToProjectDialog QWidget#ImportProjectPathRow {
+    background-color: #20222e;
+}
+
+NfDesktop--NfImportToProjectDialog QLabel#ImportProjectNameLabel,
+NfDesktop--NfImportToProjectDialog QLabel#ImportProjectPathLabel,
+NfDesktop--NfImportToProjectDialog QLabel#ImportProjectSourceLabel {
+    background-color: #20222e;
+    color: #b4bbc9;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+NfDesktop--NfImportToProjectDialog QLabel#ImportProjectNameValue {
+    background-color: #20222e;
+    color: #edf1f7;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+NfDesktop--NfImportToProjectDialog QLabel#ImportProjectPathValue {
+    background-color: #20222e;
+    color: #b4bbc9;
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 12px;
+}
+
+NfDesktop--NfImportToProjectDialog QFrame#ImportProjectInfoDivider {
+    background-color: #323546;
+    border: none;
+}
+
+NfDesktop--NfImportToProjectDialog QLabel#ImportProjectSourceHint {
+    background: transparent;
+    color: #7d8799;
+    font-size: 11px;
+}
+
+NfDesktop--NfImportToProjectDialog QLineEdit#ImportProjectSourcePath {
+    background-color: #1d1f29;
+    color: #edf1f7;
+    border: 1px solid #414558;
+    border-radius: 6px;
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 12px;
+    min-height: 34px;
+    padding: 0 10px;
+}
+
+NfDesktop--NfImportToProjectDialog QLineEdit#ImportProjectSourcePath::placeholder {
+    color: #777f93;
+}
+
+NfDesktop--NfImportToProjectDialog QLineEdit#ImportProjectSourcePath:focus {
+    border: 1px solid #38bdf8;
+    background-color: #20232f;
+}
+
+NfDesktop--NfImportToProjectDialog QPushButton#ImportProjectBrowseButton {
+    background-color: #303442;
+    color: #e6eaf2;
+    border: 1px solid #4a4f61;
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 14px;
+}
+
+NfDesktop--NfImportToProjectDialog QPushButton#ImportProjectBrowseButton:hover {
+    background-color: #393d4d;
+    border-color: #38bdf8;
+}
+
+NfDesktop--NfImportToProjectDialog QDialogButtonBox QPushButton {
+    background-color: #303442;
+    color: #e6eaf2;
+    border: 1px solid #4a4f61;
+    border-radius: 6px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0 14px;
+}
+
+NfDesktop--NfImportToProjectDialog QDialogButtonBox QPushButton:hover {
+    background-color: #393d4d;
+    border-color: #38bdf8;
+}
+
+NfDesktop--NfImportToProjectDialog QDialogButtonBox QPushButton#ImportProjectConfirmButton {
+    background-color: #303442;
+}
+
+NfDesktop--NfImportToProjectDialog QDialogButtonBox QPushButton#ImportProjectConfirmButton:hover {
+    background-color: #393d4d;
+}
+
+NfDesktop--NfImportToProjectDialog QWidget#ImportProjectFooter {
+    background-color: #242632;
+    border-top: 1px solid #464c60;
+}
+
 QToolButton#ArchiveDialogCloseButton {
     color: #9aa1b2;
     border: none;

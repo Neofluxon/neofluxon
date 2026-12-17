@@ -50,6 +50,7 @@ public slots:
         void ingest(const NfCore::NfPhotoSource& source = {});
         void addNewProject(const NfCore::NfPhotoSource& source);
         void addToCurrentProject(const NfCore::NfPhotoSource& source);
+        void showImportToCurrentProjectDialog(const NfCore::NfPhotoSource& source);
         void addToLibrary(const NfCore::NfPhotoSource& source);
 
 private:
