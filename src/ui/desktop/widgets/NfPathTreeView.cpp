@@ -105,7 +105,7 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
         auto* newProjectButton = new QToolButton(m_importActions);
         newProjectButton->setObjectName(QStringLiteral("ImportToNewProjectButton"));
         newProjectButton->setIcon(QIcon(QStringLiteral(":/icons/import-new-project.svg")));
-        newProjectButton->setIconSize(QSize(16, 16));
+        newProjectButton->setIconSize(QSize(20, 20));
         newProjectButton->setToolTip(tr("Select a folder to import into a new project"));
         newProjectButton->setEnabled(false);
         actionsLayout->addWidget(newProjectButton);
@@ -113,7 +113,7 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
         auto* currentProjectButton = new QToolButton(m_importActions);
         currentProjectButton->setObjectName(QStringLiteral("ImportToCurrentProjectButton"));
         currentProjectButton->setIcon(QIcon(QStringLiteral(":/icons/import-existing-project.svg")));
-        currentProjectButton->setIconSize(QSize(16, 16));
+        currentProjectButton->setIconSize(QSize(20, 20));
         currentProjectButton->setToolTip(tr("Select a folder to import into the current project"));
         currentProjectButton->setEnabled(false);
         actionsLayout->addWidget(currentProjectButton);

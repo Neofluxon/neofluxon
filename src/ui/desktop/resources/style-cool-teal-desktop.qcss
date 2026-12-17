@@ -325,7 +325,7 @@ QToolButton#ImportToCurrentProjectButton {
     color: #d4dbe6;
     border: 1px solid transparent;
     border-radius: 5px;
-    padding: 4px;
+    padding: 2px;
 }
 
 QToolButton#ImportToNewProjectButton:hover,
