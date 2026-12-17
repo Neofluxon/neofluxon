@@ -27,6 +27,7 @@ set(WIDGETS_HEADERS
     NfNewLibraryDialog.h
     NfPhotoPreviewView.h
     NfTopBar.h
+    NfProjectToolBar.h
     NfBrowserTopBar.h
     NfBrowserSortBar.h
     NfBrowserFilterBar.h
@@ -84,6 +85,7 @@ set(WIDGETS_SOURCES
     NfNewLibraryDialog.cpp
     NfPhotoPreviewView.cpp
     NfTopBar.cpp
+    NfProjectToolBar.cpp
     NfBrowserTopBar.cpp
     NfBrowserSortBar.cpp
     NfBrowserFilterBar.cpp

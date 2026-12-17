@@ -32,7 +32,6 @@ class NfUiBrowserState;
 }
 
 class QLabel;
-class QToolButton;
 class QHBoxLayout;
 
 namespace NfDesktop {
@@ -56,15 +55,12 @@ protected slots:
         void onModeChanged(NfUi::NfUiMode mode);
 
 private:
-        void createCurrentProjectControls(QHBoxLayout *topBarLayout);
         void showBrowserViewModeBar(NfUi::NfUiBrowserState* state);
         void updateLibraryName(uint64_t libraryId);
-        void updateProjectName(uint64_t projectId);
 
         const NfDesktopContext& m_context;
         NfBrowserViewModeBar *m_browserViewModeBar{nullptr};
         QLabel* m_libraryName{nullptr};
-        QToolButton* m_projectButton{nullptr};
 };
 
 } // namespace NfDesktop

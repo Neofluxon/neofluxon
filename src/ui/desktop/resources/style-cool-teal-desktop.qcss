@@ -534,6 +534,11 @@ QLabel#TaskPopupCount {
     background-color: transparent;
 }
 
+NfDesktop--NfProjectToolBar {
+    background-color: transparent;
+    border: none;
+}
+
 #NfTopBar QLabel#CurrentLibraryIcon,
 #NfTopBar QLabel#CurrentLibraryName,
 #NfTopBar QLabel#CurrentProjectIcon,
@@ -545,7 +550,7 @@ QLabel#TaskPopupCount {
 }
 
 #NfTopBar QToolButton#SettingsButton,
-          QToolButton#NewProjectButton {
+#NfTopBar QToolButton#NewProjectButton {
     background-color: transparent;
     border: 1px solid transparent;
     border-radius: 6px;
@@ -553,13 +558,24 @@ QLabel#TaskPopupCount {
 }
 
 #NfTopBar QToolButton#SettingsButton:hover,
-          QToolButton#NewProjectButton:hover {
+#NfTopBar QToolButton#NewProjectButton:hover {
     background-color: #323546;
 }
 
 #NfTopBar QToolButton#SettingsButton:pressed,
-          QToolButton#NewProjectButton:pressed {
+#NfTopBar QToolButton#NewProjectButton:pressed {
     background-color: #383b4e;
+}
+
+#NfTopBar QToolButton#OpenProjectFolderButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 2px;
+}
+
+#NfTopBar QToolButton#OpenProjectFolderButton:hover {
+    background-color: #323546;
 }
 
 #NfTopBar QPushButton#btnMinimize,

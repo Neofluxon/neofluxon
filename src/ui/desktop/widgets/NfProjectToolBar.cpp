@@ -1,0 +1,174 @@
+/**
+ * File name: NfProjectToolBar.cpp
+ * Project: Neofluxon (a photography workflow software)
+ *
+ * Copyright (C) 2026 Iurie Nistor
+ *
+ * This file is part of Neofluxon.
+ *
+ * Neofluxon is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ */
+
+#include "NfProjectToolBar.h"
+#include "NfArchiveProjectDialog.h"
+#include "NfDesktopContext.h"
+#include "NfLibraryAdapter.h"
+#include "NfProjectsAdapter.h"
+#include "NfQtPathUtils.h"
+#include "NfUiLibraryModeState.h"
+#include "NfUiProjectsModeState.h"
+#include "NfUiState.h"
+#include "core/library/NfLibrary.h"
+
+#include <QAction>
+#include <QDesktopServices>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QMenu>
+#include <QMessageBox>
+#include <QToolButton>
+#include <QUrl>
+
+namespace NfDesktop {
+
+using namespace NfUi;
+
+NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* parent)
+        : NfStyledWidget(parent)
+        , m_context{context}
+{
+        setObjectName("NfProjectToolBar");
+
+        auto* layout = new QHBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(3);
+
+        m_projectButton = new QToolButton(this);
+        m_projectButton->setObjectName("CurrentProjectButton");
+        m_projectButton->setIcon(QIcon(":/icons/project.svg"));
+        m_projectButton->setIconSize(QSize(16, 16));
+        m_projectButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        m_projectButton->setPopupMode(QToolButton::InstantPopup);
+        m_projectButton->setAutoRaise(true);
+        m_projectButton->setCursor(Qt::PointingHandCursor);
+        m_projectButton->setToolTip(tr("Current project"));
+        m_projectButton->setAccessibleName(tr("Current project"));
+
+        auto* projectMenu = new QMenu(m_projectButton);
+        projectMenu->addAction(QIcon(":/icons/rename.svg"), tr("Rename Project"));
+        auto* openFolderAction = projectMenu->addAction(
+                QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
+        QObject::connect(openFolderAction,
+                         &QAction::triggered,
+                         this,
+                         &NfProjectToolBar::openCurrentProjectFolder);
+
+        projectMenu->addSeparator();
+        auto* archiveAction = projectMenu->addAction(
+                QIcon(":/icons/archive.svg"), tr("Archive Project"));
+        QObject::connect(archiveAction,
+                         &QAction::triggered,
+                         this,
+                         [this]() {
+                                 QList<QPair<QString, qint64>> libraries;
+                                 for (const auto& library : m_context.library()->libraries())
+                                         libraries.push_back({
+                                                 QString::fromStdString(library->name()),
+                                                 library->id()
+                                         });
+
+                                 NfArchiveProjectDialog dialog(m_projectButton->text(),
+                                                               libraries,
+                                                               m_context.uiState()
+                                                                       ->libraryModeState()
+                                                                       ->currentLibrary(),
+                                                               this);
+                                 if (dialog.exec() == QDialog::Accepted) {
+                                         const auto projectId =
+                                                 m_context.uiState()->projectsModeState()
+                                                         ->currentProject();
+                                         m_context.projects()->archiveProject(
+                                                 projectId, dialog.archiveOptions());
+                                 }
+                         });
+
+        m_projectButton->setMenu(projectMenu);
+        layout->addWidget(m_projectButton);
+
+        m_projectFolderButton = new QToolButton(this);
+        m_projectFolderButton->setObjectName("OpenProjectFolderButton");
+        m_projectFolderButton->setToolTip(tr("Open current project folder"));
+        m_projectFolderButton->setAccessibleName(tr("Open Project Folder"));
+        m_projectFolderButton->setIcon(QIcon(":/icons/folder.svg"));
+        m_projectFolderButton->setIconSize(QSize(16, 16));
+        m_projectFolderButton->setFixedSize(24, 24);
+        m_projectFolderButton->setCursor(Qt::PointingHandCursor);
+        m_projectFolderButton->setAutoRaise(true);
+        layout->addWidget(m_projectFolderButton);
+        QObject::connect(m_projectFolderButton,
+                         &QToolButton::clicked,
+                         this,
+                         &NfProjectToolBar::openCurrentProjectFolder);
+
+        auto* projectState = m_context.uiState()->projectsModeState();
+        QObject::connect(projectState,
+                         &NfUiProjectsModeState::currentProjectChanged,
+                         this,
+                         &NfProjectToolBar::updateProjectName);
+        updateProjectName(projectState->currentProject());
+}
+
+void NfProjectToolBar::openCurrentProjectFolder()
+{
+        const auto projectId = m_context.uiState()->projectsModeState()->currentProject();
+        const auto project = m_context.projects()->getProject(projectId);
+        if (!project) {
+                QMessageBox::warning(this,
+                                     tr("Open Project Folder"),
+                                     tr("The current project could not be found."));
+                return;
+        }
+
+        const auto folder = NfUi::NfQtPathUtils::fromPath(project->path);
+        if (!QFileInfo(folder).isDir()) {
+                QMessageBox::warning(this,
+                                     tr("Open Project Folder"),
+                                     tr("The project folder is not available:\n%1").arg(folder));
+                return;
+        }
+
+        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(folder)))
+                QMessageBox::warning(this,
+                                     tr("Open Project Folder"),
+                                     tr("Could not open the project folder:\n%1").arg(folder));
+}
+
+void NfProjectToolBar::updateProjectName(uint64_t projectId)
+{
+        const auto project = m_context.projects()->getProject(projectId);
+        if (!project) {
+                m_projectButton->setText({});
+                m_projectButton->hide();
+                m_projectFolderButton->hide();
+                return;
+        }
+
+        m_projectButton->setText(QString::fromStdString(project->name));
+        m_projectButton->show();
+        m_projectFolderButton->show();
+}
+
+} // namespace NfDesktop
