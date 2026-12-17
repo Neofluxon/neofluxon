@@ -50,7 +50,8 @@ public:
 
 signals:
         void folderSelected(const std::filesystem::path& path);
-        void importRequested(const NfCore::NfPhotoSource& source);
+        void importToNewProjectRequested(const NfCore::NfPhotoSource& source);
+        void importToCurrentProjectRequested(const NfCore::NfPhotoSource& source);
 
 private:
         NfScrollStack* m_scrollStack{nullptr};

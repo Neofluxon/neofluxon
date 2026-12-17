@@ -105,9 +105,13 @@ NfLeftPanel::NfLeftPanel(const NfDesktopContext& context, QWidget *parent)
                          m_context.uiState()->folderModeState(),
                          &NfUiFolderModeState::setPath);
         QObject::connect(m_sourceBrowser,
-                         &NfSourceBrowser::importRequested,
+                         &NfSourceBrowser::importToNewProjectRequested,
                          m_context.assetIngest,
-                         &NfAssetIngest::ingest);
+                         &NfAssetIngest::addNewProject);
+        QObject::connect(m_sourceBrowser,
+                         &NfSourceBrowser::importToCurrentProjectRequested,
+                         m_context.assetIngest,
+                         &NfAssetIngest::addToCurrentProject);
 
         updateMode(m_context.uiState()->mode());
 }

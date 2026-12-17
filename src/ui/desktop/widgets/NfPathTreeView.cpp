@@ -22,21 +22,21 @@
  */
 
 #include "NfPathTreeView.h"
-#include "NfFolderActionDelegate.h"
 #include "NfLibraryAdapter.h"
 #include "core/NfLogger.h"
 #include "core/utils/NfFileUtils.h"
 #include "core/NfFilesystemPhotoSource.h"
 
 #include <QVBoxLayout>
-#include <QLabel>
+#include <QAction>
+#include <QToolButton>
+#include <QHBoxLayout>
+#include <QMenu>
+#include <QItemSelectionModel>
 #include <QTreeView>
 #include <QFileSystemModel>
 #include <QFileInfo>
 #include <QFileIconProvider>
-#include <QPainter>
-#include <QStyle>
-#include <QStyleOption>
 #include <QDir>
 
 using namespace NfUi;
@@ -79,14 +79,9 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
         m_treeView->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
         m_treeView->setObjectName("FolderTreeView");
 
-        auto* actionHoverColor = new QWidget(m_treeView);
-        actionHoverColor->setObjectName("FolderActionHoverColor");
-        actionHoverColor->hide();
         m_treeView->setHeaderHidden(true);
         m_treeView->setRootIsDecorated(true);
         m_treeView->setModel(m_model);
-        m_treeView->viewport()->setAttribute(Qt::WA_Hover);
-        m_treeView->viewport()->setMouseTracking(true);
 
         // Optional: hide unnecessary columns
         m_treeView->setColumnHidden(1, true); // Size
@@ -94,23 +89,96 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
         m_treeView->setColumnHidden(3, true); // Date modified
 
         // Behavior
-        m_treeView->setHeaderHidden(true);
         m_treeView->setAnimated(true);
         m_treeView->setIndentation(16);
         m_treeView->setIconSize(QSize(18, 18));
 
-        layout->addWidget(m_treeView);
-
         layout->setContentsMargins(0, 0, 0, 0);
 
-        auto folderDelegate = new NfFolderActionDelegate(m_treeView);
-        m_treeView->setItemDelegate(folderDelegate);
+        m_importActions = new QWidget(this);
+        m_importActions->setObjectName(QStringLiteral("FolderTreeImportActions"));
+        auto* actionsLayout = new QHBoxLayout(m_importActions);
+        actionsLayout->setContentsMargins(0, 0, 4, 0);
+        actionsLayout->setSpacing(2);
+        m_importActions->hide();
 
-        QObject::connect(folderDelegate,
-                         &NfFolderActionDelegate::importRequested,
-                         this, [this](const std::filesystem::path& folderPath) {
-                                 NF_LOG_DEBUG("import folder: " << folderPath);
-                                 emit importRequested(NfFilesystemPhotoSource(folderPath));
+        auto* newProjectButton = new QToolButton(m_importActions);
+        newProjectButton->setObjectName(QStringLiteral("ImportToNewProjectButton"));
+        newProjectButton->setIcon(QIcon(QStringLiteral(":/icons/import-new-project.svg")));
+        newProjectButton->setIconSize(QSize(16, 16));
+        newProjectButton->setToolTip(tr("Select a folder to import into a new project"));
+        newProjectButton->setEnabled(false);
+        actionsLayout->addWidget(newProjectButton);
+
+        auto* currentProjectButton = new QToolButton(m_importActions);
+        currentProjectButton->setObjectName(QStringLiteral("ImportToCurrentProjectButton"));
+        currentProjectButton->setIcon(QIcon(QStringLiteral(":/icons/import-existing-project.svg")));
+        currentProjectButton->setIconSize(QSize(16, 16));
+        currentProjectButton->setToolTip(tr("Select a folder to import into the current project"));
+        currentProjectButton->setEnabled(false);
+        actionsLayout->addWidget(currentProjectButton);
+
+        QObject::connect(newProjectButton, &QToolButton::clicked,
+                         this, [this]() { requestImport(m_treeView->currentIndex(), true); });
+        QObject::connect(currentProjectButton, &QToolButton::clicked,
+                         this, [this]() { requestImport(m_treeView->currentIndex(), false); });
+        QObject::connect(m_treeView->selectionModel(),
+                         &QItemSelectionModel::currentChanged,
+                         this,
+                         [this, newProjectButton, currentProjectButton]
+                         (const QModelIndex& current, const QModelIndex&) {
+                                 m_importActions->setVisible(current.isValid());
+                                 newProjectButton->setEnabled(current.isValid());
+                                 currentProjectButton->setEnabled(current.isValid());
+                                 if (!current.isValid())
+                                         return;
+
+                                 const auto folderName = QFileInfo(
+                                         m_model->filePath(current)).fileName();
+                                 newProjectButton->setToolTip(
+                                         tr("Import \"%1\" into a new project").arg(folderName));
+                                 currentProjectButton->setToolTip(
+                                         tr("Import \"%1\" into the current project")
+                                                 .arg(folderName));
+                         });
+
+        layout->addWidget(m_treeView);
+        m_treeView->setContextMenuPolicy(Qt::CustomContextMenu);
+
+        QObject::connect(m_treeView,
+                         &QTreeView::customContextMenuRequested,
+                         this,
+                         [this](const QPoint& position) {
+                                 const auto index = m_treeView->indexAt(position);
+                                 if (!index.isValid())
+                                         return;
+
+                                 m_treeView->setCurrentIndex(index);
+                                 const auto folderPath = m_model->filePath(index);
+                                 auto folderName = QFileInfo(folderPath).fileName();
+                                 if (folderName.isEmpty())
+                                         folderName = folderPath;
+
+                                 QMenu menu(this);
+                                 menu.setObjectName(QStringLiteral("FolderTreeContextMenu"));
+                                 auto* pathAction = menu.addAction(folderPath);
+                                 pathAction->setEnabled(false);
+                                 menu.addSeparator();
+                                 auto* newProjectAction = menu.addAction(
+                                         QIcon(QStringLiteral(":/icons/import-new-project.svg")),
+                                         tr("Import \"%1\" into new project").arg(folderName));
+                                 auto* currentProjectAction = menu.addAction(
+                                         QIcon(QStringLiteral(":/icons/import-existing-project.svg")),
+                                         tr("Import \"%1\" into existing project").arg(folderName));
+                                 QObject::connect(newProjectAction, &QAction::triggered,
+                                                  this, [this, index]() {
+                                                          requestImport(index, true);
+                                                  });
+                                 QObject::connect(currentProjectAction, &QAction::triggered,
+                                                  this, [this, index]() {
+                                                          requestImport(index, false);
+                                                  });
+                                 menu.exec(m_treeView->viewport()->mapToGlobal(position));
                          });
 
         QObject::connect(m_treeView, &QTreeView::doubleClicked,
@@ -122,6 +190,25 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
                                                  utf8Path.constData(),
                                                  static_cast<std::size_t>(utf8Path.size())}));
                          });
+}
+
+QWidget* NfPathTreeView::headerActionsWidget() const
+{
+        return m_importActions;
+}
+
+void NfPathTreeView::requestImport(const QModelIndex& index, bool newProject)
+{
+        if (!index.isValid())
+                return;
+
+        const auto folderPath = std::filesystem::path(m_model->filePath(index).toStdWString());
+        NF_LOG_DEBUG("import folder: " << folderPath);
+        const auto source = NfFilesystemPhotoSource(folderPath);
+        if (newProject)
+                emit importToNewProjectRequested(source);
+        else
+                emit importToCurrentProjectRequested(source);
 }
 
 void NfPathTreeView::selectPath(const QString& path)

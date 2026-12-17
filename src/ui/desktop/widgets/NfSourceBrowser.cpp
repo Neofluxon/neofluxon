@@ -52,6 +52,7 @@ NfSourceBrowser::NfSourceBrowser(QWidget* parent)
         foldersSection->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         m_pathTreeView = new NfPathTreeView();
         m_pathTreeView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        foldersSection->setHeaderActions(m_pathTreeView->headerActionsWidget());
         foldersSection->setContent(m_pathTreeView);
         m_scrollStack->addWidget(foldersSection);
         QObject::connect(foldersSection,
@@ -84,9 +85,13 @@ NfSourceBrowser::NfSourceBrowser(QWidget* parent)
                          this,
                          &NfSourceBrowser::folderSelected);
         QObject::connect(m_pathTreeView,
-                         &NfPathTreeView::importRequested,
+                         &NfPathTreeView::importToNewProjectRequested,
                          this,
-                         &NfSourceBrowser::importRequested);
+                         &NfSourceBrowser::importToNewProjectRequested);
+        QObject::connect(m_pathTreeView,
+                         &NfPathTreeView::importToCurrentProjectRequested,
+                         this,
+                         &NfSourceBrowser::importToCurrentProjectRequested);
         QObject::connect(m_placesListView,
                          &NfPlacesListView::pathSelected,
                          m_pathTreeView,

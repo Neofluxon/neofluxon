@@ -201,24 +201,28 @@ QPushButton#SubmitSearchCriteriaButton:pressed {
     color: #0b0d12;
 }
 
-QMenu#LibraryContextMenu {
+QMenu#LibraryContextMenu,
+QMenu#FolderTreeContextMenu {
     background-color: #1e1f28;
     color: #aeb5c0;
     border: 1px solid #404452;
     padding: 4px 0;
 }
 
-QMenu#LibraryContextMenu::item {
+QMenu#LibraryContextMenu::item,
+QMenu#FolderTreeContextMenu::item {
     background-color: transparent;
     padding: 5px 24px;
 }
 
-QMenu#LibraryContextMenu::item:selected {
+QMenu#LibraryContextMenu::item:selected,
+QMenu#FolderTreeContextMenu::item:selected {
     background-color: #2a2c3a;
     color: #e6eaf2;
 }
 
-QMenu#LibraryContextMenu::separator {
+QMenu#LibraryContextMenu::separator,
+QMenu#FolderTreeContextMenu::separator {
     height: 1px;
     background-color: #404452;
     margin: 4px 8px;
@@ -315,8 +319,24 @@ QTreeView#FolderTreeView::branch {
     width: 10px;
 }
 
-QWidget#FolderActionHoverColor {
-    background-color: #292b37;
+QToolButton#ImportToNewProjectButton,
+QToolButton#ImportToCurrentProjectButton {
+    background-color: transparent;
+    color: #d4dbe6;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 4px;
+}
+
+QToolButton#ImportToNewProjectButton:hover,
+QToolButton#ImportToCurrentProjectButton:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+
+QToolButton#ImportToNewProjectButton:focus,
+QToolButton#ImportToCurrentProjectButton:focus {
+    border-color: #88c0d0;
 }
 
 #container {

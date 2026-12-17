@@ -33,6 +33,8 @@
 class QString;
 class QTreeView;
 class QFileSystemModel;
+class QModelIndex;
+class QWidget;
 
 namespace NfDesktop {
 
@@ -43,14 +45,19 @@ class NfPathTreeView : public QWidget
 public:
         explicit NfPathTreeView(QWidget* parent = nullptr);
         void selectPath(const QString& path);
+        QWidget* headerActionsWidget() const;
 
 signals:
         void folderSelected(const std::filesystem::path& path);
-        void importRequested(const NfCore::NfPhotoSource& source);
+        void importToNewProjectRequested(const NfCore::NfPhotoSource& source);
+        void importToCurrentProjectRequested(const NfCore::NfPhotoSource& source);
 
 private:
+        void requestImport(const QModelIndex& index, bool newProject);
+
         QFileSystemModel* m_model;
         QTreeView* m_treeView;
+        QWidget* m_importActions{nullptr};
 };
 
 } // namespace NfDesktop

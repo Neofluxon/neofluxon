@@ -14,7 +14,6 @@ set(WIDGETS_HEADERS
     NfLeftPanel.h
     NfRightPanel.h
     NfMainMenu.h
-    NfFolderActionDelegate.h
     NfPathTreeView.h
     NfLibraryListHeader.h
     NfLibraryListView.h
@@ -71,7 +70,6 @@ set(WIDGETS_SOURCES
     NfLeftPanel.cpp
     NfRightPanel.cpp
     NfMainMenu.cpp
-    NfFolderActionDelegate.cpp
     NfPathTreeView.cpp
     NfLibraryListHeader.cpp
     NfLibraryListView.cpp

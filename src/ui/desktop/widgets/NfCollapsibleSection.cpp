@@ -27,6 +27,7 @@
 #include <QToolButton>
 #include <QLabel>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
 
 namespace NfDesktop {
@@ -43,6 +44,11 @@ NfCollapsibleSection::NfCollapsibleSection(const QString& title,
         m_mainLayout->setSpacing(0);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
 
+        auto* headerWidget = new QWidget(this);
+        m_headerLayout = new QHBoxLayout(headerWidget);
+        m_headerLayout->setContentsMargins(0, 0, 0, 0);
+        m_headerLayout->setSpacing(2);
+
         if (m_collapsible) {
                 m_toggleButton = new QToolButton(this);
                 m_toggleButton->setCheckable(true);
@@ -52,7 +58,7 @@ NfCollapsibleSection::NfCollapsibleSection(const QString& title,
                 m_toggleButton->setIconSize(QSize(12, 12));
                 m_toggleButton->setIcon(QIcon(QStringLiteral(":/icons/chevron-right.svg")));
                 m_toggleButton->setChecked(false);
-                m_mainLayout->addWidget(m_toggleButton);
+                m_headerLayout->addWidget(m_toggleButton, 1);
                 QObject::connect(m_toggleButton,
                                  &QToolButton::toggled,
                                  this,
@@ -62,8 +68,10 @@ NfCollapsibleSection::NfCollapsibleSection(const QString& title,
                 m_titleLabel->setObjectName(QStringLiteral("SectionTitle"));
                 m_titleLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
                 m_titleLabel->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
-                m_mainLayout->addWidget(m_titleLabel);
+                m_headerLayout->addWidget(m_titleLabel, 1);
         }
+
+        m_mainLayout->addWidget(headerWidget);
 
         m_contentFrame = new QFrame(this);
         m_contentFrame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
@@ -94,6 +102,12 @@ void NfCollapsibleSection::setContent(QWidget* widget)
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(0);
         layout->addWidget(widget);
+}
+
+void NfCollapsibleSection::setHeaderActions(QWidget* widget)
+{
+        if (widget)
+                m_headerLayout->addWidget(widget);
 }
 
 bool NfCollapsibleSection::isExpanded() const

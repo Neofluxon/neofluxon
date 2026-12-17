@@ -31,6 +31,7 @@ class QToolButton;
 class QLabel;
 class QFrame;
 class QVBoxLayout;
+class QHBoxLayout;
 class QLayout;
 
 namespace NfDesktop {
@@ -43,6 +44,7 @@ public:
                                       bool collapsible = true,
                                       QWidget* parent = nullptr);
         void setContent(QWidget* widget);
+        void setHeaderActions(QWidget* widget);
         bool isExpanded() const;
         void setExpanded(bool expanded);
 
@@ -57,6 +59,7 @@ private:
         QLabel* m_titleLabel{nullptr};
         QFrame* m_contentFrame;
         QVBoxLayout* m_mainLayout;
+        QHBoxLayout* m_headerLayout;
         bool m_collapsible;
 };
 
