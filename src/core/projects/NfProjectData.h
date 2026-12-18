@@ -24,10 +24,13 @@
 #ifndef NF_PROJECT_DATA_H
 #define NF_PROJECT_DATA_H
 
+#include "NfPhoto.h"
+
 #include <cstdint>
 #include <string>
 #include <filesystem>
 #include <chrono>
+#include <optional>
 
 namespace NfCore {
 
@@ -46,6 +49,7 @@ struct NfProjectData {
         NfProjectStatus status{};
         int numberOfPhotos{0};
         std::chrono::system_clock::time_point updated;
+        NfPhoto thubnail;
 };
 
 } // namespace NfCore

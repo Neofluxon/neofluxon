@@ -42,6 +42,7 @@ NfProjectsModel::NfProjectsModel(const NfDesktopContext &ctx,
         : QAbstractListModel(parent)
         , m_context{ctx}
         , m_adapter{m_context.uiContext->projectsAdapter}
+        , m_photoProvider{m_context.uiContext->photoProvider}
 {
         QObject::connect(m_adapter,
                          &NfProjectsAdapter::projectsListUpdated,
@@ -59,6 +60,10 @@ NfProjectsModel::NfProjectsModel(const NfDesktopContext &ctx,
                          &NfProjectsAdapter::projectRemoved,
                          this,
                          &NfProjectsModel::onProjectRemoved);
+        QObject::connect(m_photoProvider,
+                         &NfPhotoProvider::thumbnailsLoaded,
+                         this,
+                         &NfProjectsModel::onThumbnailsLoaded);
 
         m_adapter->requestProjects();
 }
@@ -81,7 +86,7 @@ QVariant NfProjectsModel::data(const QModelIndex& index, int role) const
         case ProjectIdRole:
                 return QVariant::fromValue(project.id);
         case Qt::DecorationRole:
-                return m_context.uiContext->photoProvider->getThumbnail(NfPhoto());
+                return m_photoProvider->getThumbnail(project.thubnail);
         case Qt::DisplayRole:
                 return QString::fromStdString(project.name);
         case NumberOfPhotosRole:
@@ -146,6 +151,17 @@ void NfProjectsModel::onProjectRemoved(int64_t id)
         rebuildIndexMap();
 }
 
+void NfProjectsModel::onThumbnailsLoaded(const std::vector<NfPhotoId>& ids)
+{
+        for (const auto& id : ids) {
+                const auto [first, last] = m_thumbnailIndexMap.equal_range(id);
+                for (auto item = first; item != last; ++item) {
+                        const auto itemIndex = index(item->second);
+                        emit dataChanged(itemIndex, itemIndex, {Qt::DecorationRole});
+                }
+        }
+}
+
 void NfProjectsModel::updateProjectItem(int row, NfProjectData project)
 {
         const auto itemIndex = index(row);
@@ -153,7 +169,8 @@ void NfProjectsModel::updateProjectItem(int row, NfProjectData project)
                 return;
 
         m_projects[row] = std::move(project);
-        emit dataChanged(itemIndex, itemIndex, {Qt::DisplayRole});
+        rebuildIndexMap();
+        emit dataChanged(itemIndex, itemIndex, {Qt::DisplayRole, Qt::DecorationRole});
 }
 
 int NfProjectsModel::rowByProjectId(int64_t id) const
@@ -168,9 +185,14 @@ int NfProjectsModel::rowByProjectId(int64_t id) const
 void NfProjectsModel::rebuildIndexMap()
 {
         m_projectIndexMap.clear();
+        m_thumbnailIndexMap.clear();
         m_projectIndexMap.reserve(m_projects.size());
-        for (int row = 0; row < static_cast<int>(m_projects.size()); row++)
+        for (int row = 0; row < static_cast<int>(m_projects.size()); row++) {
                 m_projectIndexMap[m_projects[row].id] = row;
+                const auto photoId = m_projects[row].thubnail.id();
+                if (photoId.isValid())
+                        m_thumbnailIndexMap.emplace(photoId, row);
+        }
 }
 
 QString NfProjectsModel::statusText(NfProjectStatus status)

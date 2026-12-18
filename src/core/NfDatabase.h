@@ -165,6 +165,7 @@ private:
                                  const NfPhotoId& destinationPhotoId,
                                  int64_t destinationFolderId,
                                  const std::string& destinationFileName);
+        NfPhoto getProjectCover(int64_t projectId) const;
         bool updateProjectsModifiedDate(int64_t imageId);
         bool removeFolderIfEmpty(int64_t folderId);
 

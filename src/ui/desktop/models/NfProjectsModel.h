@@ -25,6 +25,7 @@
 #define NF_PROJECTS_MODEL_H
 
 #include "core/projects/NfProjectData.h"
+#include "core/NfPhotoId.h"
 
 #include <QAbstractListModel>
 #include <QMetaType>
@@ -38,6 +39,7 @@ Q_DECLARE_METATYPE(NfCore::NfProjectStatus)
 
 namespace NfUi {
 class NfProjectsAdapter;
+class NfPhotoProvider;
 }
 
 namespace NfDesktop {
@@ -69,6 +71,7 @@ protected slots:
         void onProjectAdded(NfCore::NfProjectData project);
         void onProjectUpdated(NfCore::NfProjectData project);
         void onProjectRemoved(int64_t id);
+        void onThumbnailsLoaded(const std::vector<NfCore::NfPhotoId>& ids);
 
 protected:
         int rowByProjectId(int64_t id) const;
@@ -80,9 +83,11 @@ private:
 
         const NfDesktopContext &m_context;
         NfUi::NfProjectsAdapter* m_adapter;
+        NfUi::NfPhotoProvider* m_photoProvider;
         std::vector<NfCore::NfProjectData> m_projects;
         // Map of task id to model row
         std::unordered_map<int64_t, int> m_projectIndexMap;
+        std::unordered_multimap<NfCore::NfPhotoId, int> m_thumbnailIndexMap;
 };
 
 } // namespace NfDesktop

@@ -104,7 +104,8 @@ bool NfDatabase::initialize()
                         return false;
                 }
 
-                NF_LOG_DEBUG("Database created: " << m_dbPath);
+                NF_LOG_DEBUG("Database created: "
+                             << NfFileUtils::pathToUtf8(m_dbPath));
         } catch (const std::exception& exception) {
                 NF_LOG_ERROR("Unable to initialize library database: "
                              << exception.what());
@@ -122,8 +123,8 @@ const std::filesystem::path& NfDatabase::path() const
 
 bool NfDatabase::open()
 {
-        auto u8path = m_dbPath.u8string();
-        if (sqlite3_open(reinterpret_cast<const char*>(u8path.c_str()), &m_db) == SQLITE_OK)
+        const auto dbPath = NfFileUtils::pathToUtf8(m_dbPath);
+        if (sqlite3_open(dbPath.c_str(), &m_db) == SQLITE_OK)
                 return true;
 
         NF_LOG_ERROR(m_db ? sqlite3_errmsg(m_db) : "SQLite failed to allocate a database handle");
@@ -708,8 +709,9 @@ bool NfDatabase::relocatePhoto(const NfPhotoId& sourcePhotoId,
         const auto destinationFolderId =
                 addFolder(destinationPhoto.path().parent_path());
         if (destinationFolderId < 0) {
+                const auto parentPath = destinationPhoto.path().parent_path();
                 NF_LOG_ERROR("can't add destination photo folder: "
-                             << destinationPhoto.path().parent_path());
+                             << NfFileUtils::pathToUtf8(parentPath));
                 return false;
         }
 
@@ -1031,7 +1033,8 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
                         sqlite3_column_text(stmt, index++));
                 images.push_back({
                         .path = folderPath && fileName
-                                ? std::filesystem::path(folderPath) / fileName
+                                ? NfFileUtils::pathFromUtf8(folderPath)
+                                        / NfFileUtils::pathFromUtf8(fileName)
                                 : std::filesystem::path{},
                         .name = fileName ? fileName : "",
                         .sizeOnDisk = fileSize,
@@ -1158,9 +1161,10 @@ NfDatabase::getImagesByFolderId(int64_t folderId,
                         sqlite3_column_text(stmt, 4));
 
                 images.push_back({
-                        .path = folderPath ? (std::filesystem::path(folderPath)
-                                              / std::filesystem::path(fileName))
-                                              : std::filesystem::path{},
+                        .path = folderPath && fileName
+                                ? NfFileUtils::pathFromUtf8(folderPath)
+                                        / NfFileUtils::pathFromUtf8(fileName)
+                                : std::filesystem::path{},
                         .name = fileName ? fileName : "",
                         .sizeOnDisk = fileSize,
                         .format = format,
@@ -1227,9 +1231,10 @@ NfDatabase::getImagesByDate(const NfDateRange& dateRange,
                         sqlite3_column_text(stmt, 4));
 
                 images.push_back({
-                        .path = folderPath ? (std::filesystem::path(folderPath)
-                                              / std::filesystem::path(fileName))
-                                              : std::filesystem::path{},
+                        .path = folderPath && fileName
+                                ? NfFileUtils::pathFromUtf8(folderPath)
+                                        / NfFileUtils::pathFromUtf8(fileName)
+                                : std::filesystem::path{},
                         .name = fileName ? fileName : "",
                         .sizeOnDisk = fileSize,
                         .format = format,
@@ -1324,9 +1329,10 @@ NfDatabase::getImagesByEquipment(const NfEquipmentQuery& equipment,
                         };
 
                 images.push_back({
-                        .path = folderPath ? (std::filesystem::path(folderPath)
-                                              / std::filesystem::path(fileName))
-                                              : std::filesystem::path{},
+                        .path = folderPath && fileName
+                                ? NfFileUtils::pathFromUtf8(folderPath)
+                                        / NfFileUtils::pathFromUtf8(fileName)
+                                : std::filesystem::path{},
                         .name = fileName ? fileName : "",
                         .sizeOnDisk = fileSize,
                         .format = format,
@@ -1599,7 +1605,7 @@ std::vector<NfProjectData> NfDatabase::getProjects() const
         if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK)
                 return {};
 
-        auto loadProject = [stmt]() -> NfProjectData {
+        auto loadProject = [this, stmt]() -> NfProjectData {
                 NfProjectData project;
 
                 size_t index = 0;
@@ -1623,6 +1629,7 @@ std::vector<NfProjectData> NfDatabase::getProjects() const
                                                                                  index++));
                 project.updated = sqliteColumnTimePoint(stmt, index++);
                 project.numberOfPhotos = sqlite3_column_int(stmt, index++);
+                project.thubnail = getProjectCover(project.id);
 
                 return project;
         };
@@ -1633,6 +1640,95 @@ std::vector<NfProjectData> NfDatabase::getProjects() const
         sqlite3_finalize(stmt);
 
         return projects;
+}
+
+NfPhoto NfDatabase::getProjectCover(int64_t projectId) const
+{
+        constexpr auto sql = R"(
+            SELECT i.file_name,
+                   i.file_size,
+                   i.format,
+                   i.datetime_taken,
+                   f.path,
+                   i.favorite,
+                   i.rating,
+                   pi.pick_status
+            FROM project_images AS pi
+            JOIN images AS i ON i.id = pi.image_id
+            JOIN folders AS f ON f.id = i.folder_id
+            WHERE pi.project_id = ?
+            ORDER BY CASE pi.pick_status
+                         WHEN 1 THEN 0
+                         WHEN 0 THEN 1
+                         WHEN -1 THEN 2
+                         ELSE 3
+                     END,
+                     pi.image_id
+            LIMIT 1;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project cover query: "
+                             << sqlite3_errmsg(m_db));
+                return {};
+        }
+
+        if (sqlite3_bind_int64(stmt, 1, projectId) != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind project id for cover query: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return {};
+        }
+
+        const int result = sqlite3_step(stmt);
+        if (result == SQLITE_DONE) {
+                sqlite3_finalize(stmt);
+                return {};
+        }
+        if (result != SQLITE_ROW) {
+                NF_LOG_ERROR("can't query project cover: " << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return {};
+        }
+
+        int index = 0;
+        const auto* fileName = reinterpret_cast<const char*>(
+                sqlite3_column_text(stmt, index++));
+        const auto fileSize = static_cast<std::uintmax_t>(
+                sqlite3_column_int64(stmt, index++));
+        const auto format = static_cast<NfPhoto::PhotoFormat>(
+                sqlite3_column_int(stmt, index++));
+        const auto dateTaken = sqliteColumnTimePoint(stmt, index++);
+        const auto* folderPath = reinterpret_cast<const char*>(
+                sqlite3_column_text(stmt, index++));
+        const bool favorite = sqlite3_column_int(stmt, index++) != 0;
+        const int rating = sqlite3_column_type(stmt, index) == SQLITE_NULL
+                ? 0
+                : sqlite3_column_int(stmt, index);
+        ++index;
+        const int pickStatus = sqlite3_column_int(stmt, index);
+
+        if (!fileName || !folderPath) {
+                NF_LOG_ERROR("project cover is missing its file or folder path");
+                sqlite3_finalize(stmt);
+                return {};
+        }
+
+        const auto imagePath = NfFileUtils::pathFromUtf8(folderPath)
+                / NfFileUtils::pathFromUtf8(fileName);
+        NfPhoto photo(imagePath);
+        photo.setName(fileName);
+        photo.setSizeOnDisk(fileSize);
+        photo.setFormat(format);
+        photo.setDateTaken(dateTaken);
+        photo.setFavorite(favorite);
+        photo.setRating(rating);
+        photo.setPickStatus(pickStatus);
+
+        sqlite3_finalize(stmt);
+
+        return photo;
 }
 
 std::optional<NfProjectData>
@@ -1777,14 +1873,24 @@ std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInf
         }
 
         const auto path = NfFileUtils::pathToUtf8(info.path);
-        const auto bindResult =
-                sqlite3_bind_text(stmt, 1, info.name.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK
-                && sqlite3_bind_text(stmt, 2, info.description.c_str(), -1,
-                                     SQLITE_TRANSIENT) == SQLITE_OK
-                && sqlite3_bind_text(stmt, 3, path.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK
-                && sqlite3_bind_int64(stmt, 4, static_cast<sqlite3_int64>(id)) == SQLITE_OK;
+        const auto bindResult = (sqlite3_bind_text(stmt,
+                                                  1,
+                                                  info.name.c_str(),
+                                                  -1,
+                                                   SQLITE_TRANSIENT) == SQLITE_OK)
+                && (sqlite3_bind_text(stmt, 2, info.description.c_str(), -1,
+                                      SQLITE_TRANSIENT) == SQLITE_OK)
+                && (sqlite3_bind_text(stmt,
+                                      3,
+                                      path.c_str(),
+                                      -1,
+                                      SQLITE_TRANSIENT) == SQLITE_OK)
+                && (sqlite3_bind_int64(stmt,
+                                       4,
+                                       static_cast<sqlite3_int64>(id)) == SQLITE_OK);
         if (!bindResult || sqlite3_step(stmt) != SQLITE_DONE) {
-                NF_LOG_ERROR("can't update project: " << sqlite3_errmsg(m_db));
+                NF_LOG_ERROR("can't update project: "
+                             << sqlite3_errmsg(m_db));
                 sqlite3_finalize(stmt);
                 return std::nullopt;
         }
@@ -2103,7 +2209,8 @@ NfImageRecords NfDatabase::getProjectImages(int64_t projectId) const
 
                 images.push_back({
                         .path = folderPath && fileName
-                                ? std::filesystem::path(folderPath) / fileName
+                                ? NfFileUtils::pathFromUtf8(folderPath)
+                                        / NfFileUtils::pathFromUtf8(fileName)
                                 : std::filesystem::path{},
                         .name = fileName ? fileName : "",
                         .sizeOnDisk = fileSize,

@@ -43,7 +43,7 @@ class NfPhoto {
                 Png
         };
 
-        explicit NfPhoto(const std::filesystem::path &filePath = {});
+        NfPhoto(const std::filesystem::path &filePath = {});
         virtual ~NfPhoto() = default;
         const std::filesystem::path& path() const;
         const NfPhotoId& id() const;
