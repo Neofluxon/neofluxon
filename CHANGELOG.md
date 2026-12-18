@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0] Not released yet
+
+### Features
+
+- Create and manage projects.
+- Import photos into projects.
+- Cull project photos using favorites, ratings, pick, and reject.
+- Archive projects: indexing photos into the library,
+  using copy or in-place modes,
+  option to cleanup rejected photos files.
+
 ## [0.2.0]
 
 ### Features

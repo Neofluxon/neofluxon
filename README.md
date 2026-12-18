@@ -1,18 +1,14 @@
 # Neofluxon
 
-Neofluxon is a [Free Software](https://www.gnu.org/philosophy/free-sw.html) desktop
-application for browsing photos in folders and organizing photo libraries.
+Neofluxon is a [Free Software](https://www.gnu.org/philosophy/free-sw.html)
+desktop application for photography workflow and digital asset management.
 
 ![Neofluxon desktop application](packaging/screenshot.png)
-
-Neofluxon currently supports RAW, JPEG, and PNG image files.
-It does not modify original photos or change the existing
-folder structure on the filesystem.
 
 The project is in early development, and features
 and functionality are still developed.
 
-**Current release:** 0.2.0
+**Current release:** 0.3.0 (Not released yet)
 
 **License:** GNU General Public License, Version 3
 
@@ -25,25 +21,45 @@ and functionality are still developed.
 
 ## Current features
 
+### Photo Browsing and Viewing
+
 - Browse photos from the file system and libraries.
 - Supported image formats:
   - RAW: Canon CR2 and CR3, Nikon NEF, Fujifilm RAF, and Adobe DNG.
   - Raster: JPEG (JPG/JPEG) and PNG.
 - View thumbnails in a grid or filmstrip, with a large preview in filmstrip mode.
-- Sort by name, date taken, or file size, favorite, rating
-- Filter by RAW, JPEG, or PNG format, favorite, rating
 - View photo metadata in a left-side panel with collapsible sections.
-- Browse file system sources in a right-side panel, folder tree, locations list, and storage list.
-- Manage libraries and switch between them within the same application instance.
-- Create, rename, and delete libraries.
+- Browse file system sources in a right-side panel, including folder tree, locations list, and storage list.
+
+### Library Management
+
+- Create, rename, delete, and switch between libraries within the same application instance.
 - Import folders into a library.
 - Browse library contents using folder, date, and equipment (camera/lens) tree views.
-- Directory scanning: single folder or recursive.
+- Scan directories individually or recursively.
+
+### Photo Organization and Search
+
+- Sort photos by name, date taken, file size, favorite, and rating.
+- Filter photos by RAW, JPEG, PNG, favorite, and rating.
 - Search library photos by text and criteria.
-- Photo favorite and 0-5 stars rating.
-- Keyboard shortcuts for browsing, search, filters, ratings, favorites, metadata, and sorting.
+- Mark photos as favorites.
+- Rate photos using a 0–5 star rating system.
+
+### Project Management and Workflow
+
+- Create and manage projects.
+- Import photos into projects.
+- Cull project photos using favorites, ratings, pick, and reject.
+- Archive projects by indexing their photos into the library, using copy or in-place modes.
+- Optionally clean up rejected photo files when archiving projects.
+
+### Performance and Usability
+
 - Three-level image caching: display cache, memory cache, and disk cache.
 - Multi-threaded background image decoding.
+- Keyboard shortcuts for browsing, search,
+  filters, ratings, favorites, metadata, and sorting.
 
 
 ## Build from source
@@ -91,12 +107,21 @@ application is installed. Documentation generation is disabled by default.
 
 ## Planned features
 
-The project is currently focused on building its
-Digital Asset Management (DAM) foundation.
+The project is currently focused on building its digital
+asset management (DAM) foundation.
 
-Planned features include: projects and photo culling,
-hierarchical keywords and tagging. After version 1.0, basic
-non-destructive editing will begin to be introduced.
+Planned main features before version 1.0 include:
+
+- Metadata management.
+- Improved photo ingestion.
+- Hierarchical keywords and tagging.
+- XMP sidecar file support.
+- Performance improvements.
+- Reliability and data integrity.
+- Photo safety and protection of original files.
+
+After version 1.0, development will begin
+on basic non-destructive photo editing.
 
 ## Technical overview
 
