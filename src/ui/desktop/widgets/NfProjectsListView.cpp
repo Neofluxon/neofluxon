@@ -28,9 +28,13 @@
 #include "NfUiProjectsModeState.h"
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
+#include "NfRemoveProjectDialog.h"
 
+#include <QContextMenuEvent>
+#include <QIcon>
 #include <QMouseEvent>
 #include <QKeyEvent>
+#include <QMenu>
 
 namespace NfDesktop {
 
@@ -71,6 +75,38 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
                                                            NfProjectsModel::ProjectIdRole);
                                  m_state->setCurrentProject(data.toLongLong());
                          });
+}
+
+void NfProjectsListView::contextMenuEvent(QContextMenuEvent* event)
+{
+        const auto index = indexAt(event->pos());
+        if (index.isValid())
+                setCurrentIndex(index);
+
+        QMenu menu(this);
+        menu.setObjectName("ProjectMenu");
+        QAction* removeAction = nullptr;
+        if (index.isValid()) {
+                menu.addSeparator();
+                menu.addAction(QIcon(":/icons/rename.svg"), tr("Rename Project"));
+                menu.addAction(QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
+                menu.addAction(QIcon(":/icons/archive.svg"), tr("Archive Project"));
+                menu.addSeparator();
+                removeAction = menu.addAction(
+                        QIcon(":/icons/remove.svg"), tr("Remove Project"));
+        } else {
+                menu.addAction(QIcon(":/icons/new-project.svg"), tr("New Project"));
+        }
+
+        const auto* selectedAction = menu.exec(event->globalPos());
+        if (selectedAction == removeAction) {
+                const auto project =
+                        model()->data(index, NfProjectsModel::ProjectDataRole)
+                                .value<NfCore::NfProjectData>();
+                NfRemoveProjectDialog dialog(project, this);
+                dialog.exec();
+        }
+        event->accept();
 }
 
 void NfProjectsListView::mouseDoubleClickEvent(QMouseEvent* event)

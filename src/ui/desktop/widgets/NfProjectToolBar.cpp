@@ -25,6 +25,7 @@
 #include "NfArchiveProjectDialog.h"
 #include "NfDesktopContext.h"
 #include "NfLibraryAdapter.h"
+#include "NfRemoveProjectDialog.h"
 #include "NfProjectsAdapter.h"
 #include "NfQtPathUtils.h"
 #include "NfUiLibraryModeState.h"
@@ -68,6 +69,7 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
         m_projectButton->setAccessibleName(tr("Current project"));
 
         auto* projectMenu = new QMenu(m_projectButton);
+        projectMenu->setObjectName("ProjectMenu");
         projectMenu->addAction(QIcon(":/icons/rename.svg"), tr("Rename Project"));
         auto* openFolderAction = projectMenu->addAction(
                 QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
@@ -103,6 +105,28 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                                          m_context.projects()->archiveProject(
                                                  projectId, dialog.archiveOptions());
                                  }
+                         });
+
+        projectMenu->addSeparator();
+        auto* removeAction = projectMenu->addAction(
+                QIcon(":/icons/remove.svg"), tr("Remove Project"));
+        QObject::connect(removeAction,
+                         &QAction::triggered,
+                         this,
+                         [this]() {
+                                 const auto projectId = m_context.uiState()
+                                                                ->projectsModeState()
+                                                                ->currentProject();
+                                 const auto project = m_context.projects()->getProject(projectId);
+                                 if (!project) {
+                                         QMessageBox::warning(this,
+                                                              tr("Remove Project"),
+                                                              tr("The current project could not be found."));
+                                         return;
+                                 }
+
+                                 NfRemoveProjectDialog dialog(*project, this);
+                                 dialog.exec();
                          });
 
         m_projectButton->setMenu(projectMenu);

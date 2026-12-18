@@ -29,6 +29,7 @@
 #include <cstdint>
 
 class QModelIndex;
+class QContextMenuEvent;
 class QMouseEvent;
 class QKeyEvent;
 
@@ -58,6 +59,7 @@ signals:
         void projectActivated(const QModelIndex& index);
 
 protected:
+        void contextMenuEvent(QContextMenuEvent* event) override;
         void mouseDoubleClickEvent(QMouseEvent* event) override;
         void keyPressEvent(QKeyEvent *event) override;
 

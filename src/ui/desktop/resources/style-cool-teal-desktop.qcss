@@ -202,7 +202,8 @@ QPushButton#SubmitSearchCriteriaButton:pressed {
 }
 
 QMenu#LibraryContextMenu,
-QMenu#FolderTreeContextMenu {
+QMenu#FolderTreeContextMenu,
+QMenu#ProjectMenu {
     background-color: #1e1f28;
     color: #aeb5c0;
     border: 1px solid #404452;
@@ -210,19 +211,22 @@ QMenu#FolderTreeContextMenu {
 }
 
 QMenu#LibraryContextMenu::item,
-QMenu#FolderTreeContextMenu::item {
+QMenu#FolderTreeContextMenu::item,
+QMenu#ProjectMenu::item {
     background-color: transparent;
     padding: 5px 24px;
 }
 
 QMenu#LibraryContextMenu::item:selected,
-QMenu#FolderTreeContextMenu::item:selected {
+QMenu#FolderTreeContextMenu::item:selected,
+QMenu#ProjectMenu::item:selected {
     background-color: #2a2c3a;
     color: #e6eaf2;
 }
 
 QMenu#LibraryContextMenu::separator,
-QMenu#FolderTreeContextMenu::separator {
+QMenu#FolderTreeContextMenu::separator,
+QMenu#ProjectMenu::separator {
     height: 1px;
     background-color: #404452;
     margin: 4px 8px;
@@ -1566,6 +1570,111 @@ NfDesktop--NfImportToProjectDialog QDialogButtonBox QPushButton#ImportProjectCon
 NfDesktop--NfImportToProjectDialog QWidget#ImportProjectFooter {
     background-color: #242632;
     border-top: 1px solid #464c60;
+}
+
+NfDesktop--NfRemoveProjectDialog {
+    background-color: #242632;
+    color: #e6eaf2;
+}
+
+NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectBody {
+    background: transparent;
+}
+
+NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectInfoPanel,
+NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectOptionsFrame {
+    background-color: #20222e;
+    border: 1px solid #323546;
+    border-radius: 6px;
+}
+
+NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectNameRow,
+NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectPathRow,
+NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectOption {
+    background-color: #20222e;
+}
+
+NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectNameLabel,
+NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectPathLabel,
+NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectOptionsTitle {
+    background: transparent;
+    color: #b4bbc9;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectNameValue {
+    background: transparent;
+    color: #edf1f7;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectPathValue {
+    background: transparent;
+    color: #b4bbc9;
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 12px;
+}
+
+NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectInfoDivider {
+    background-color: #323546;
+    border: none;
+}
+
+NfDesktop--NfRemoveProjectDialog QRadioButton {
+    background: transparent;
+    color: #edf1f7;
+    font-size: 13px;
+    font-weight: 600;
+    spacing: 8px;
+}
+
+NfDesktop--NfRemoveProjectDialog QRadioButton::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #596176;
+    border-radius: 7px;
+    background-color: #1d1f29;
+}
+
+NfDesktop--NfRemoveProjectDialog QRadioButton::indicator:checked {
+    border-color: #38bdf8;
+    background-color: #38bdf8;
+}
+
+NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectOptionDescription {
+    background: transparent;
+    color: #b4bbc9;
+    font-size: 12px;
+}
+
+NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectFooter {
+    background-color: #242632;
+    border-top: 1px solid #464c60;
+}
+
+NfDesktop--NfRemoveProjectDialog QDialogButtonBox QPushButton {
+    background-color: #303442;
+    color: #e6eaf2;
+    border: 1px solid #4a4f61;
+    border-radius: 6px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0 14px;
+}
+
+NfDesktop--NfRemoveProjectDialog QDialogButtonBox QPushButton:hover {
+    background-color: #393d4d;
+    border-color: #38bdf8;
+}
+
+NfDesktop--NfRemoveProjectDialog QPushButton#RemoveProjectConfirmButton {
+    background-color: #303442;
+}
+
+NfDesktop--NfRemoveProjectDialog QPushButton#RemoveProjectConfirmButton:hover {
+    background-color: #393d4d;
 }
 
 NfDesktop--NfImportToLibraryDialog {

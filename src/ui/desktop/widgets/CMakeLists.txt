@@ -49,6 +49,7 @@ set(WIDGETS_HEADERS
     NfProjectView.h
     NfImportToProjectDialog.h
     NfImportToLibraryDialog.h
+    NfRemoveProjectDialog.h
 )
 
 set(WIDGETS_UTILS
@@ -107,6 +108,7 @@ set(WIDGETS_SOURCES
     NfProjectView.cpp
     NfImportToProjectDialog.cpp
     NfImportToLibraryDialog.cpp
+    NfRemoveProjectDialog.cpp
 )
 
 add_library(NfDesktopWidgets STATIC
