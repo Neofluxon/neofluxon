@@ -24,6 +24,8 @@
 #ifndef NF_PROJECT_INFO_H
 #define NF_PROJECT_INFO_H
 
+#include "NfProjectData.h"
+
 #include <string>
 #include <filesystem>
 
@@ -33,6 +35,7 @@ struct NfProjectInfo {
         std::string name;
         std::string description;
         std::filesystem::path path;
+        NfProjectStatus status{};
 };
 
 } // namespace NfCore

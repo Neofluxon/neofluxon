@@ -1861,6 +1861,7 @@ std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInf
             SET name = ?,
                 description = ?,
                 path = ?,
+                status = ?,
                 modified_date = unixepoch()
             WHERE id = ?;
         )";
@@ -1885,9 +1886,12 @@ std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInf
                                       path.c_str(),
                                       -1,
                                       SQLITE_TRANSIENT) == SQLITE_OK)
-                && (sqlite3_bind_int64(stmt,
-                                       4,
-                                       static_cast<sqlite3_int64>(id)) == SQLITE_OK);
+                && (sqlite3_bind_int(stmt,
+                                     4,
+                                     static_cast<sqlite3_int64>(info.status)) == SQLITE_OK)
+                && (sqlite3_bind_int(stmt,
+                                     5,
+                                     static_cast<sqlite3_int64>(id)) == SQLITE_OK);
         if (!bindResult || sqlite3_step(stmt) != SQLITE_DONE) {
                 NF_LOG_ERROR("can't update project: "
                              << sqlite3_errmsg(m_db));

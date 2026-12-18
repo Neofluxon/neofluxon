@@ -436,31 +436,34 @@ void NfArchiveProjectTask::removeRejectedFiles()
 
 void NfArchiveProjectTask::updateProject()
 {
-        if (m_options.mode == NfArchiveProjectOptions::Mode::Move) {
-                NfProjectInfo info{m_project.name,
-                                   m_project.description,
-                                   m_destinationPath};
-                const auto updated =
-                        m_projectsManager->updateProject(m_project.id, std::move(info));
-                if (!updated) {
-                        NF_LOG_ERROR("failed to update archived project path: "
-                                     << m_destinationPath);
-                        m_state = State::Failed;
-                        return;
-                }
-
-                m_project = *updated;
-                m_projectPathUpdated = true;
+        NfProjectInfo info{.name = m_project.name,
+                           .description = m_project.description,
+                           .path = m_destinationPath,
+                           .status = NfProjectStatus::Archived};
+        const auto updatedProject = m_projectsManager->updateProject(m_project.id,
+                                                                     std::move(info));
+        if (!updatedProject) {
+                NF_LOG_ERROR("failed to update archived project path: "
+                             << m_destinationPath);
+                m_state = State::Failed;
+                return;
         }
 
-        m_libraryManager->notifyLibraryTreeUpdated();
+        m_project = *updatedProject;
 
+        if (m_options.mode == NfArchiveProjectOptions::Mode::Move)
+                m_projectPathUpdated = true;
+
+        m_libraryManager->notifyLibraryTreeUpdated();
         m_state = State::Cleanup;
 }
 
 void NfArchiveProjectTask::cleanup()
 {
-        if (m_options.mode == NfArchiveProjectOptions::Mode::Move) {
+        if (m_destinationCreated
+            && !m_archiveReferencesMovedFiles
+            && !m_projectPathUpdated
+            m_options.mode == NfArchiveProjectOptions::Mode::Move) {
                 std::error_code ec;
                 std::filesystem::remove_all(m_sourcePath, ec);
                 if (ec) {
