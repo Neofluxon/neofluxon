@@ -29,6 +29,7 @@
 #include "NfUiState.h"
 #include "NfUiFolderModeState.h"
 #include "NfUiLibraryModeState.h"
+#include "NfUiProjectModeState.h"
 #include "NfUiBrowserState.h"
 #include "core/NfLogger.h"
 #include "core/utils/NfFileUtils.h"
@@ -57,6 +58,10 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          &NfPhotoMetadataModel::setPhoto);
 
         QObject::connect(m_context->uiState->libraryModeState()->browser(),
+                         &NfUiBrowserState::currentPhotoChanged,
+                         this,
+                         &NfPhotoMetadataModel::setPhoto);
+        QObject::connect(m_context->uiState->projectModeState()->browser(),
                          &NfUiBrowserState::currentPhotoChanged,
                          this,
                          &NfPhotoMetadataModel::setPhoto);
