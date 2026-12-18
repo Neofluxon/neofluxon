@@ -463,10 +463,9 @@ void NfArchiveProjectTask::cleanup()
         if (m_destinationCreated
             && !m_archiveReferencesMovedFiles
             && !m_projectPathUpdated
-            m_options.mode == NfArchiveProjectOptions::Mode::Move) {
+            && m_options.mode == NfArchiveProjectOptions::Mode::Move) {
                 std::error_code ec;
-                std::filesystem::remove_all(m_sourcePath, ec);
-                if (ec) {
+                if (!NfFileUtils::removeDirSafely(m_sourcePath, ec)) {
                         NF_LOG_ERROR("failed to clean up original project folder "
                                      << m_sourcePath << ": " << ec.message());
                         m_state = State::Failed;
@@ -487,34 +486,16 @@ void NfArchiveProjectTask::recover()
         m_state = State::Failed;
 }
 
-void NfArchiveProjectTask::complete() {}
+void NfArchiveProjectTask::complete()
+{
+}
 
 void NfArchiveProjectTask::fail()
 {
-        if (m_destinationCreated
-            && !m_archiveReferencesMovedFiles
-            && !m_projectPathUpdated) {
-                std::error_code ec;
-                std::filesystem::remove_all(m_destinationPath, ec);
-                if (ec) {
-                        NF_LOG_ERROR("failed to remove incomplete archive folder "
-                                     << m_destinationPath << ": " << ec.message());
-                }
-        }
 }
 
 void NfArchiveProjectTask::cancelTask()
 {
-        if (m_destinationCreated
-            && !m_archiveReferencesMovedFiles
-            && !m_projectPathUpdated) {
-                std::error_code ec;
-                std::filesystem::remove_all(m_destinationPath, ec);
-                if (ec) {
-                        NF_LOG_ERROR("failed to remove cancelled archive folder "
-                                     << m_destinationPath << ": " << ec.message());
-                }
-        }
 }
 
 void NfArchiveProjectTask::notifySubmitted()

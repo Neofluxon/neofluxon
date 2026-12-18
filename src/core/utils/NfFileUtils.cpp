@@ -25,6 +25,7 @@
 #include "NfLogger.h"
 #include "NfStringUtils.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <utility>
@@ -444,8 +445,7 @@ bool NfFileUtils::copyFolder(const std::filesystem::path& sourceFolder,
         auto fail = [&](std::error_code error) {
                 ec = error;
                 std::error_code cleanupError;
-                std::filesystem::remove_all(destination, cleanupError);
-                if (cleanupError) {
+                if (!removeDirSafely(destination, cleanupError)) {
                         NF_LOG_ERROR("failed to remove incomplete copied folder "
                                      << destination << ": "
                                      << cleanupError.message());
@@ -482,6 +482,69 @@ bool NfFileUtils::copyFolder(const std::filesystem::path& sourceFolder,
                         }
                         return fail(std::make_error_code(std::errc::file_exists));
                 }
+        }
+
+        return true;
+}
+
+bool NfFileUtils::removeDirSafely(const std::filesystem::path& directory,
+                                  std::error_code& ec)
+{
+        ec.clear();
+        const auto target = absolutePath(directory, ec);
+        if (ec)
+                return false;
+
+        if (target == target.root_path()) {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+        }
+
+        const auto rootStatus = std::filesystem::symlink_status(target, ec);
+        if (ec)
+                return false;
+
+        if (!std::filesystem::is_directory(rootStatus)) {
+                ec = std::make_error_code(std::errc::not_a_directory);
+                return false;
+        }
+
+        std::vector<std::filesystem::path> files;
+        std::vector<std::filesystem::path> directories;
+        std::filesystem::recursive_directory_iterator it{target, ec};
+        const std::filesystem::recursive_directory_iterator end;
+        while (!ec && it != end) {
+                const auto status = it->symlink_status(ec);
+                if (ec)
+                        return false;
+
+                if (std::filesystem::is_directory(status))
+                        directories.push_back(it->path());
+                else
+                        files.push_back(it->path());
+
+                it.increment(ec);
+        }
+        if (ec)
+                return false;
+
+        for (const auto& file : files) {
+                std::filesystem::remove(file, ec);
+                if (ec)
+                        return false;
+        }
+
+        std::reverse(directories.begin(), directories.end());
+        for (const auto& subdirectory : directories) {
+                std::filesystem::remove(subdirectory, ec);
+                if (ec)
+                        return false;
+        }
+
+        if (!std::filesystem::remove(target, ec)) {
+                if (!ec)
+                        ec = std::make_error_code(std::errc::directory_not_empty);
+                return false;
         }
 
         return true;

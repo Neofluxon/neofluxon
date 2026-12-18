@@ -73,6 +73,8 @@ public:
                                const std::filesystem::path& destinationFolder,
                                std::error_code& ec,
                                IsCanceledCallback cb);
+        static bool removeDirSafely(const std::filesystem::path& directory,
+                                    std::error_code& ec);
         static bool move(const std::filesystem::path& srcFile,
                          const std::filesystem::path& destFile,
                          std::error_code& ec,
