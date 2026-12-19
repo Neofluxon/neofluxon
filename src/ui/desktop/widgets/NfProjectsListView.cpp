@@ -30,6 +30,7 @@
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
 #include "NfNewLibraryDialog.h"
+#include "NfNewProjectDialog.h"
 #include "NfRemoveProjectDialog.h"
 
 #include <QContextMenuEvent>
@@ -221,6 +222,8 @@ void NfProjectsListView::removeCurrentProject()
 
 void NfProjectsListView::createProject()
 {
+        NfNewProjectDialog dialog(*m_context.uiContext, this);
+        dialog.exec();
 }
 
 void NfProjectsListView::processEnterKey(QKeyEvent* event)
