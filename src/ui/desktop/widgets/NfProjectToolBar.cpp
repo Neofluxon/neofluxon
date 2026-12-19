@@ -25,6 +25,7 @@
 #include "NfArchiveProjectDialog.h"
 #include "NfDesktopContext.h"
 #include "NfLibraryAdapter.h"
+#include "NfNewLibraryDialog.h"
 #include "NfRemoveProjectDialog.h"
 #include "NfProjectsAdapter.h"
 #include "NfQtPathUtils.h"
@@ -70,7 +71,12 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
 
         auto* projectMenu = new QMenu(m_projectButton);
         projectMenu->setObjectName("ProjectMenu");
-        projectMenu->addAction(QIcon(":/icons/rename.svg"), tr("Rename Project"));
+        auto* renameAction = projectMenu->addAction(
+                QIcon(":/icons/rename.svg"), tr("Rename Project"));
+        QObject::connect(renameAction,
+                         &QAction::triggered,
+                         this,
+                         &NfProjectToolBar::renameCurrentProject);
         auto* openFolderAction = projectMenu->addAction(
                 QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
         QObject::connect(openFolderAction,
@@ -192,6 +198,42 @@ void NfProjectToolBar::openCurrentProjectFolder()
                 QMessageBox::warning(this,
                                      tr("Open Project Folder"),
                                      tr("Could not open the project folder:\n%1").arg(folder));
+}
+
+void NfProjectToolBar::renameCurrentProject()
+{
+        const auto projectId = m_context.uiState()->projectsModeState()->currentProject();
+        const auto project = m_context.projects()->getProject(projectId);
+        if (!project) {
+                QMessageBox::warning(this,
+                                     tr("Rename Project"),
+                                     tr("The current project could not be found."));
+                return;
+        }
+
+        NfNewLibraryDialog dialog(tr("Rename Project"),
+                                  QString::fromStdString(project->name),
+                                  tr("Rename"),
+                                  this);
+        if (dialog.exec() != QDialog::Accepted)
+                return;
+
+        const auto name = dialog.name();
+        if (name.isEmpty()) {
+                QMessageBox::warning(this,
+                                     tr("Rename Project"),
+                                     tr("Project name cannot be empty."));
+                return;
+        }
+
+        if (!m_context.projects()->renameProject(projectId, name.toStdString())) {
+                QMessageBox::warning(this,
+                                     tr("Rename Project"),
+                                     tr("The project could not be renamed. The name may already be in use."));
+                return;
+        }
+
+        updateProjectName(projectId);
 }
 
 void NfProjectToolBar::updateProjectName(uint64_t projectId)

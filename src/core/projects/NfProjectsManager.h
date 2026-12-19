@@ -62,6 +62,7 @@ public:
         std::vector<NfProjectData> getProjects() const;
         std::optional<NfProjectData> addProject(NfProjectInfo info, NfErrorCode &ec);
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
+        std::optional<NfProjectData> renameProject(uint64_t id, const std::string& name);
         void removeProject(int64_t id,
                            NfRemoveProjectFolderAction folderAction,
                            std::function<void(bool)> completion);

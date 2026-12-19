@@ -137,6 +137,7 @@ public:
         std::vector<NfProjectData> getProjects() const;
         std::optional<NfProjectData> addProject(NfProjectInfo info);
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
+        std::optional<NfProjectData> renameProject(uint64_t id, const std::string& name);
         bool removeProject(uint64_t id);
         std::optional<NfProjectData> getProjectByName(const std::string& name) const;
         std::vector<NfPhotoId> validateProjectPhotoIds(

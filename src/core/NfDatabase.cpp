@@ -1909,6 +1909,52 @@ std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInf
         return getProjectById(static_cast<int64_t>(id));
 }
 
+std::optional<NfProjectData> NfDatabase::renameProject(uint64_t id,
+                                                       const std::string& name)
+{
+        if (!m_db || id == 0 || name.empty()) {
+                NF_LOG_ERROR("invalid database, project id, or project name");
+                return std::nullopt;
+        }
+
+        constexpr auto sql = R"(
+            UPDATE projects
+            SET name = ?,
+                modified_date = unixepoch()
+            WHERE id = ?;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project rename: "
+                             << sqlite3_errmsg(m_db));
+                return std::nullopt;
+        }
+
+        const auto bindResult = (sqlite3_bind_text(stmt,
+                                                  1,
+                                                  name.c_str(),
+                                                  -1,
+                                                  SQLITE_TRANSIENT) == SQLITE_OK)
+                && (sqlite3_bind_int64(stmt,
+                                       2,
+                                       static_cast<sqlite3_int64>(id)) == SQLITE_OK);
+        if (!bindResult || sqlite3_step(stmt) != SQLITE_DONE) {
+                NF_LOG_ERROR("can't rename project: " << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return std::nullopt;
+        }
+
+        const auto changed = sqlite3_changes(m_db);
+        sqlite3_finalize(stmt);
+        if (changed != 1) {
+                NF_LOG_ERROR("project does not exist: " << id);
+                return std::nullopt;
+        }
+
+        return getProjectById(static_cast<int64_t>(id));
+}
+
 bool NfDatabase::removeProject(uint64_t id)
 {
         constexpr auto removeProjectSql = "DELETE FROM projects WHERE id = ?;";

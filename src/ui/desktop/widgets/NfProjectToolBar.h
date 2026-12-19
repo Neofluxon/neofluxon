@@ -45,6 +45,7 @@ public:
 
 private:
         void openCurrentProjectFolder();
+        void renameCurrentProject();
         void updateProjectName(uint64_t projectId);
 
         const NfDesktopContext& m_context;

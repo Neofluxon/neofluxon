@@ -29,6 +29,7 @@
 #include "NfProjectsAdapter.h"
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
+#include "NfNewLibraryDialog.h"
 #include "NfRemoveProjectDialog.h"
 
 #include <QContextMenuEvent>
@@ -154,6 +155,38 @@ void NfProjectsListView::keyPressEvent(QKeyEvent *event)
 
 void NfProjectsListView::renameCurrentProject()
 {
+        const auto index = currentIndex();
+        if (!index.isValid())
+                return;
+
+        const auto project = model()->data(index, NfProjectsModel::ProjectDataRole)
+                                     .value<NfCore::NfProjectData>();
+        if (project.id <= 0) {
+                QMessageBox::warning(this,
+                                     tr("Rename Project"),
+                                     tr("The selected project could not be found."));
+                return;
+        }
+
+        NfNewLibraryDialog dialog(tr("Rename Project"),
+                                  QString::fromStdString(project.name),
+                                  tr("Rename"),
+                                  this);
+        if (dialog.exec() != QDialog::Accepted)
+                return;
+
+        const auto name = dialog.name();
+        if (name.isEmpty()) {
+                QMessageBox::warning(this,
+                                     tr("Rename Project"),
+                                     tr("Project name cannot be empty."));
+                return;
+        }
+
+        if (!m_context.projects()->renameProject(project.id, name.toStdString()))
+                QMessageBox::warning(this,
+                                     tr("Rename Project"),
+                                     tr("The project could not be renamed. The name may already be in use."));
 }
 
 void NfProjectsListView::openCurrentProjectFolder()

@@ -55,6 +55,7 @@ public:
         void requestProjects();
         int64_t addProject(NfCore::NfProjectInfo info, NfCore::NfErrorCode &ec);
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
+        bool renameProject(uint64_t id, const std::string& name);
         void removeProject(int64_t id, NfCore::NfRemoveProjectFolderAction folderAction);
         std::optional<NfCore::NfProjectData> getProject(uint64_t id) const;
         void archiveProject(uint64_t projectId,

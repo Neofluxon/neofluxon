@@ -111,6 +111,20 @@ NfProjectsManager::updateProject(uint64_t id, NfCore::NfProjectInfo info)
         return project;
 }
 
+std::optional<NfProjectData>
+NfProjectsManager::renameProject(uint64_t id, const std::string& name)
+{
+        NfDatabase::Transaction tx(m_db);
+        auto project = m_db->renameProject(id, name);
+        if (!project || project->id < 0) {
+                NF_LOG_ERROR("can't rename project [id = " << id << "]");
+                return std::nullopt;
+        }
+
+        tx.commit();
+        return project;
+}
+
 void NfProjectsManager::removeProject(int64_t id,
                                       NfRemoveProjectFolderAction folderAction,
                                       std::function<void(bool)> completion)

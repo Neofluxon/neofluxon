@@ -67,6 +67,16 @@ void NfProjectsAdapter::updateProject(uint64_t id, NfProjectInfo info)
 
 }
 
+bool NfProjectsAdapter::renameProject(uint64_t id, const std::string& name)
+{
+        auto project = m_projectsManager->renameProject(id, name);
+        if (!project || project->id < 0)
+                return false;
+
+        emit projectUpdated(std::move(*project));
+        return true;
+}
+
 void NfProjectsAdapter::removeProject(
         int64_t id,
         NfCore::NfRemoveProjectFolderAction folderAction)
