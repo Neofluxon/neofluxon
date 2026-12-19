@@ -62,6 +62,11 @@ protected:
         void contextMenuEvent(QContextMenuEvent* event) override;
         void mouseDoubleClickEvent(QMouseEvent* event) override;
         void keyPressEvent(QKeyEvent *event) override;
+        void renameCurrentProject();
+        void openCurrentProjectFolder();
+        void archiveCurrentProject();
+        void removeCurrentProject();
+        void createProject();
 
 private:
         void processEnterKey(QKeyEvent* event);

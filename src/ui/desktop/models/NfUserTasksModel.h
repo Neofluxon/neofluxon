@@ -26,6 +26,7 @@
 
 #include "core/NfImportFolderTaskData.h"
 #include "core/projects/NfArchiveProjectTaskData.h"
+#include "core/projects/NfRemoveProjectTaskData.h"
 #include "core/NfTask.h"
 #include "core/NfUserTaskData.h"
 
@@ -39,6 +40,7 @@
 Q_DECLARE_METATYPE(NfCore::NfUserTaskData)
 Q_DECLARE_METATYPE(NfCore::NfImportFolderTaskData)
 Q_DECLARE_METATYPE(NfCore::NfArchiveProjectTaskData)
+Q_DECLARE_METATYPE(NfCore::NfRemoveProjectTaskData)
 
 namespace NfUi {
 class NfUserTasksAdapter;

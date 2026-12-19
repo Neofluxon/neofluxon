@@ -26,6 +26,7 @@
 
 #include "core/NfImportFolderTaskData.h"
 #include "core/projects/NfArchiveProjectTaskData.h"
+#include "core/projects/NfRemoveProjectTaskData.h"
 
 #include <QStyledItemDelegate>
 
@@ -47,6 +48,9 @@ public:
         void paint(QPainter* painter,
                    const QStyleOptionViewItem& option,
                    NfCore::NfArchiveProjectTaskData taskData) const;
+        void paint(QPainter* painter,
+                   const QStyleOptionViewItem& option,
+                   NfCore::NfRemoveProjectTaskData taskData) const;
 };
 
 } // namespace NfDesktop

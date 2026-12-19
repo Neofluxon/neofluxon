@@ -27,6 +27,7 @@
 #include "NfProjectQuery.h"
 #include "NfImportToProjectTask.h"
 #include "NfArchiveProjectTask.h"
+#include "NfRemoveProjectTask.h"
 #include "NfLibraryManager.h"
 #include "NfScheduler.h"
 #include "NfUserTaskManager.h"
@@ -110,9 +111,59 @@ NfProjectsManager::updateProject(uint64_t id, NfCore::NfProjectInfo info)
         return project;
 }
 
-bool NfProjectsManager::removeProject(uint64_t id)
+void NfProjectsManager::removeProject(int64_t id,
+                                      NfRemoveProjectFolderAction folderAction,
+                                      std::function<void(bool)> completion)
 {
-        return m_db->removeProject(id);
+        auto project = getProject(id);
+        if (!project) {
+                NF_LOG_ERROR("project doesn't exist, id = " << id);
+                if (completion)
+                        completion(false);
+                return;
+        }
+
+        auto task = std::make_unique<NfRemoveProjectTask>(std::move(*project),
+                                                          folderAction,
+                                                          this,
+                                                          m_userTaskManager);
+        task->setResult([completion = std::move(completion)](
+                                NfTask* result, NfTask::TaskStatus status) {
+                auto* removeTask = dynamic_cast<NfRemoveProjectTask*>(result);
+                if (!removeTask) {
+                        NF_LOG_ERROR("not a remove project task");
+                        if (completion)
+                                completion(false);
+                        return;
+                }
+
+                if (status != NfTask::TaskStatus::Success) {
+                        NF_LOG_ERROR("remove project task failed");
+                } else {
+                        removeTask->notifyRemoved();
+                }
+                if (completion)
+                        completion(status == NfTask::TaskStatus::Success);
+        });
+
+        task->notifySubmitted();
+        m_backgroundScheduler->submit(std::move(task));
+        NF_LOG_DEBUG("remove project task submitted for project ID: " << id);
+}
+
+bool NfProjectsManager::removeProjectFromDatabase(int64_t id)
+{
+        if (id <= 0) {
+                NF_LOG_ERROR("invalid project ID for removal: " << id);
+                return false;
+        }
+
+        NfDatabase::Transaction tx(m_db);
+        if (!m_db->removeProject(static_cast<uint64_t>(id)))
+                return false;
+
+        tx.commit();
+        return true;
 }
 
 std::vector<NfPhoto>

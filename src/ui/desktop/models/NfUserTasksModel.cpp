@@ -26,6 +26,7 @@
 #include "NfUserTasksAdapter.h"
 #include "core/NfImportFolderTaskData.h"
 #include "core/projects/NfArchiveProjectTaskData.h"
+#include "core/projects/NfRemoveProjectTaskData.h"
 #include "core/utils/NfFileUtils.h"
 
 #include <QString>
@@ -65,6 +66,9 @@ QVariant NfUserTasksModel::data(const QModelIndex& index, int role) const
                 if (std::holds_alternative<NfArchiveProjectTaskData>(
                             m_tasks[static_cast<std::size_t>(index.row())].data))
                         return tr("Archive project");
+                if (std::holds_alternative<NfRemoveProjectTaskData>(
+                            m_tasks[static_cast<std::size_t>(index.row())].data))
+                        return tr("Remove project");
                 return tr("Import folder to library");
         case TaskDataRole: {
                 const auto& item = m_tasks[static_cast<std::size_t>(index.row())];
@@ -73,6 +77,9 @@ QVariant NfUserTasksModel::data(const QModelIndex& index, int role) const
                         return QVariant::fromValue(*data);
                 if (const auto* data =
                             std::get_if<NfArchiveProjectTaskData>(&item.data))
+                        return QVariant::fromValue(*data);
+                if (const auto* data =
+                            std::get_if<NfRemoveProjectTaskData>(&item.data))
                         return QVariant::fromValue(*data);
                 break;
         }

@@ -26,6 +26,7 @@
 #include "NfDesktopContext.h"
 #include "NfUiState.h"
 #include "NfUiProjectsModeState.h"
+#include "NfProjectsAdapter.h"
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
 #include "NfRemoveProjectDialog.h"
@@ -35,6 +36,7 @@
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QMenu>
+#include <QMessageBox>
 
 namespace NfDesktop {
 
@@ -80,32 +82,50 @@ NfProjectsListView::NfProjectsListView(const NfDesktopContext &ctx,
 void NfProjectsListView::contextMenuEvent(QContextMenuEvent* event)
 {
         const auto index = indexAt(event->pos());
+
         if (index.isValid())
                 setCurrentIndex(index);
 
         QMenu menu(this);
         menu.setObjectName("ProjectMenu");
-        QAction* removeAction = nullptr;
+
         if (index.isValid()) {
                 menu.addSeparator();
-                menu.addAction(QIcon(":/icons/rename.svg"), tr("Rename Project"));
-                menu.addAction(QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
-                menu.addAction(QIcon(":/icons/archive.svg"), tr("Archive Project"));
+                auto* renameAction = menu.addAction(QIcon(":/icons/rename.svg"),
+                                                    tr("Rename Project"));
+                auto* openAction = menu.addAction(QIcon(":/icons/folder.svg"),
+                                                  tr("Open Project Folder"));
+                auto* archiveAction = menu.addAction(QIcon(":/icons/archive.svg"),
+                                                     tr("Archive Project"));
                 menu.addSeparator();
-                removeAction = menu.addAction(
-                        QIcon(":/icons/remove.svg"), tr("Remove Project"));
+                auto* removeAction = menu.addAction(QIcon(":/icons/remove.svg"),
+                                                    tr("Remove Project"));
+                QObject::connect(renameAction,
+                                 &QAction::triggered,
+                                 this,
+                                 &NfProjectsListView::renameCurrentProject);
+                QObject::connect(openAction,
+                                 &QAction::triggered,
+                                 this,
+                                 &NfProjectsListView::openCurrentProjectFolder);
+                QObject::connect(archiveAction,
+                                 &QAction::triggered,
+                                 this,
+                                 &NfProjectsListView::archiveCurrentProject);
+                QObject::connect(removeAction,
+                                 &QAction::triggered,
+                                 this,
+                                 &NfProjectsListView::removeCurrentProject);
         } else {
-                menu.addAction(QIcon(":/icons/new-project.svg"), tr("New Project"));
+                auto* newAction = menu.addAction(QIcon(":/icons/new-project.svg"),
+                                                 tr("New Project"));
+                QObject::connect(newAction,
+                                 &QAction::triggered,
+                                 this,
+                                 &NfProjectsListView::createProject);
         }
 
-        const auto* selectedAction = menu.exec(event->globalPos());
-        if (selectedAction == removeAction) {
-                const auto project =
-                        model()->data(index, NfProjectsModel::ProjectDataRole)
-                                .value<NfCore::NfProjectData>();
-                NfRemoveProjectDialog dialog(project, this);
-                dialog.exec();
-        }
+        menu.exec(event->globalPos());
         event->accept();
 }
 
@@ -130,6 +150,44 @@ void NfProjectsListView::keyPressEvent(QKeyEvent *event)
         default:
                 break;
         }
+}
+
+void NfProjectsListView::renameCurrentProject()
+{
+}
+
+void NfProjectsListView::openCurrentProjectFolder()
+{
+}
+
+void NfProjectsListView::archiveCurrentProject()
+{
+}
+
+void NfProjectsListView::removeCurrentProject()
+{
+        const auto index = currentIndex();
+        if (!index.isValid())
+                return;
+
+        const auto project = model()->data(index, NfProjectsModel::ProjectDataRole)
+                                     .value<NfCore::NfProjectData>();
+        if (project.id <= 0) {
+                QMessageBox::warning(this,
+                                     tr("Remove Project"),
+                                     tr("The selected project could not be found."));
+                return;
+        }
+
+        NfRemoveProjectDialog dialog(project, this);
+        if (dialog.exec() != QDialog::Accepted)
+                return;
+
+        m_context.projects()->removeProject(project.id, dialog.folderAction());
+}
+
+void NfProjectsListView::createProject()
+{
 }
 
 void NfProjectsListView::processEnterKey(QKeyEvent* event)

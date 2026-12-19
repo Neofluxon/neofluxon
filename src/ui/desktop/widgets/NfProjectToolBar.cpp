@@ -126,7 +126,9 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                                  }
 
                                  NfRemoveProjectDialog dialog(*project, this);
-                                 dialog.exec();
+                                 if (dialog.exec() == QDialog::Accepted)
+                                         m_context.projects()->removeProject(
+                                                 projectId, dialog.folderAction());
                          });
 
         m_projectButton->setMenu(projectMenu);
@@ -152,6 +154,18 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                          &NfUiProjectsModeState::currentProjectChanged,
                          this,
                          &NfProjectToolBar::updateProjectName);
+        QObject::connect(m_context.projects(),
+                         &NfProjectsAdapter::projectRemoved,
+                         this,
+                         [this](int64_t projectId) {
+                                 auto* state = m_context.uiState()->projectsModeState();
+                                 if (state->currentProject() != projectId)
+                                         return;
+
+                                 state->setCurrentProject(0);
+                                 if (m_context.uiState()->mode() == NfUiMode::Project)
+                                         m_context.uiState()->setMode(NfUiMode::Projects);
+                         });
         updateProjectName(projectState->currentProject());
 }
 

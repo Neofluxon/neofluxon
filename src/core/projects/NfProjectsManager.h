@@ -30,7 +30,9 @@
 #include "NfPhotoId.h"
 #include "NfPhoto.h"
 #include "NfPhotoSource.h"
+#include "NfRemoveProjectTaskData.h"
 
+#include <functional>
 #include <vector>
 #include <optional>
 
@@ -60,7 +62,10 @@ public:
         std::vector<NfProjectData> getProjects() const;
         std::optional<NfProjectData> addProject(NfProjectInfo info, NfErrorCode &ec);
         std::optional<NfProjectData> updateProject(uint64_t id, NfProjectInfo info);
-        bool removeProject(uint64_t id);
+        void removeProject(int64_t id,
+                           NfRemoveProjectFolderAction folderAction,
+                           std::function<void(bool)> completion);
+        bool removeProjectFromDatabase(int64_t id);
         std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
         void archiveProject(uint64_t projectId, NfArchiveProjectOptions options);
         void importSource(uint64_t projectId, const NfPhotoSource& source);

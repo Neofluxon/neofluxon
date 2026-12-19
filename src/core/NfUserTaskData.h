@@ -27,6 +27,7 @@
 #include "NfImportFolderTaskData.h"
 #include "NfImportToProjectTaskData.h"
 #include "projects/NfArchiveProjectTaskData.h"
+#include "projects/NfRemoveProjectTaskData.h"
 
 #include <variant>
 
@@ -34,7 +35,8 @@ namespace NfCore {
 
 using NfUserTaskData = std::variant<NfImportFolderTaskData,
                                     NfImportToProjectTaskData,
-                                    NfArchiveProjectTaskData>;
+                                    NfArchiveProjectTaskData,
+                                    NfRemoveProjectTaskData>;
 
 } // namespace NfCore
 

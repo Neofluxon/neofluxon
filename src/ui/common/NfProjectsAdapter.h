@@ -26,6 +26,7 @@
 
 #include "core/projects/NfProjectInfo.h"
 #include "core/projects/NfProjectData.h"
+#include "core/projects/NfRemoveProjectTaskData.h"
 #include "core/projects/NfArchiveProjectTaskData.h"
 #include "core/projects/NfProjectsManager.h"
 #include "core/NfErrorCode.h"
@@ -54,7 +55,7 @@ public:
         void requestProjects();
         int64_t addProject(NfCore::NfProjectInfo info, NfCore::NfErrorCode &ec);
         void updateProject(uint64_t id, NfCore::NfProjectInfo info);
-        void removeProject(uint64_t id);
+        void removeProject(int64_t id, NfCore::NfRemoveProjectFolderAction folderAction);
         std::optional<NfCore::NfProjectData> getProject(uint64_t id) const;
         void archiveProject(uint64_t projectId,
                             NfCore::NfArchiveProjectOptions options);

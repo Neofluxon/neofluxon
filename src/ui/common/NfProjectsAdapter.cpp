@@ -67,11 +67,17 @@ void NfProjectsAdapter::updateProject(uint64_t id, NfProjectInfo info)
 
 }
 
-void NfProjectsAdapter::removeProject(uint64_t id)
+void NfProjectsAdapter::removeProject(
+        int64_t id,
+        NfCore::NfRemoveProjectFolderAction folderAction)
 {
-        if (m_projectsManager->removeProject(id))
-                emit projectRemoved(id);
-
+        m_projectsManager->removeProject(
+                id,
+                folderAction,
+                [this, id](bool removed) {
+                        if (removed)
+                                emit projectRemoved(id);
+                });
 }
 
 std::optional<NfCore::NfProjectData> NfProjectsAdapter::getProject(uint64_t id) const

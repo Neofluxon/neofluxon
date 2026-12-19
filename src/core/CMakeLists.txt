@@ -91,6 +91,8 @@ set(CORE_HEADERS
         projects/NfImportToProjectTask.h
         projects/NfArchiveProjectTaskData.h
         projects/NfArchiveProjectTask.h
+        projects/NfRemoveProjectTaskData.h
+        projects/NfRemoveProjectTask.h
  )
 
 set(CORE_SOURCES
@@ -149,6 +151,7 @@ set(CORE_SOURCES
         projects/NfProjectPhotoSource.cpp
         projects/NfProjectPhotoScanTask.cpp
         projects/NfArchiveProjectTask.cpp
+        projects/NfRemoveProjectTask.cpp
 )
 
 add_library(NfCore STATIC

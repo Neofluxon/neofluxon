@@ -141,21 +141,21 @@ NfRemoveProjectDialog::NfRemoveProjectDialog(const NfCore::NfProjectData& projec
                 return radio;
         };
 
-        auto* keepFiles = addOption(
+        m_keepFilesOption = addOption(
                 tr("Remove from the project list only"),
                 tr("The project folder and all its files will remain untouched."),
                 QStringLiteral("RemoveProjectKeepFilesOption"));
-        addOption(
+        m_keepOriginalsOption = addOption(
                 tr("Clean up the folder and keep original photos"),
                 tr("Original photos will remain. Other files and folders inside the "
                    "project folder will be removed."),
                 QStringLiteral("RemoveProjectKeepOriginalsOption"));
-        addOption(
+        m_deleteFolderOption = addOption(
                 tr("Delete the project folder"),
                 tr("The project folder and everything inside it will be permanently deleted."),
                 QStringLiteral("RemoveProjectDeleteFolderOption"));
 
-        keepFiles->setChecked(true);
+        m_keepFilesOption->setChecked(true);
         bodyLayout->addWidget(optionsFrame);
         mainLayout->addWidget(body);
 
@@ -184,6 +184,15 @@ NfRemoveProjectDialog::NfRemoveProjectDialog(const NfCore::NfProjectData& projec
                          this, &QDialog::accept);
         QObject::connect(buttonBox, &QDialogButtonBox::rejected,
                          this, &QDialog::reject);
+}
+
+NfCore::NfRemoveProjectFolderAction NfRemoveProjectDialog::folderAction() const
+{
+        if (m_keepOriginalsOption->isChecked())
+                return NfCore::NfRemoveProjectFolderAction::KeepOriginals;
+        if (m_deleteFolderOption->isChecked())
+                return NfCore::NfRemoveProjectFolderAction::Delete;
+        return NfCore::NfRemoveProjectFolderAction::Keep;
 }
 
 } // namespace NfDesktop

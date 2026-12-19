@@ -1911,7 +1911,72 @@ std::optional<NfProjectData> NfDatabase::updateProject(uint64_t id, NfProjectInf
 
 bool NfDatabase::removeProject(uint64_t id)
 {
-        return false;
+        constexpr auto removeProjectSql = "DELETE FROM projects WHERE id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db,
+                              removeProjectSql,
+                              -1,
+                              &stmt,
+                              nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare project removal: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        auto result = sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(id));
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        const bool projectRemoved =
+                result == SQLITE_DONE && sqlite3_changes(m_db) == 1;
+        sqlite3_finalize(stmt);
+        if (!projectRemoved) {
+                NF_LOG_ERROR("can't remove project: " << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        constexpr auto removeOrphanImagesSql = R"(
+            DELETE FROM images
+            WHERE NOT EXISTS (
+                SELECT 1 FROM library_images
+                WHERE library_images.image_id = images.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM project_images
+                WHERE project_images.image_id = images.id
+            );
+        )";
+        if (sqlite3_exec(m_db,
+                         removeOrphanImagesSql,
+                         nullptr,
+                         nullptr,
+                         nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't remove orphan project images: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        constexpr auto removeOrphanFoldersSql = R"(
+            DELETE FROM folders
+            WHERE NOT EXISTS (
+                SELECT 1 FROM library_folders
+                WHERE library_folders.folder_id = folders.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM images
+                WHERE images.folder_id = folders.id
+            );
+        )";
+        if (sqlite3_exec(m_db,
+                         removeOrphanFoldersSql,
+                         nullptr,
+                         nullptr,
+                         nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't remove orphan project folders: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        return true;
 }
 
 std::optional<NfProjectData>

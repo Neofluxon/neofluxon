@@ -25,8 +25,11 @@
 #define NF_REMOVE_PROJECT_DIALOG_H
 
 #include "core/projects/NfProjectData.h"
+#include "core/projects/NfRemoveProjectTaskData.h"
 
 #include <QDialog>
+
+class QRadioButton;
 
 namespace NfDesktop {
 
@@ -37,6 +40,12 @@ class NfRemoveProjectDialog : public QDialog
 public:
         explicit NfRemoveProjectDialog(const NfCore::NfProjectData& project,
                                        QWidget* parent = nullptr);
+        NfCore::NfRemoveProjectFolderAction folderAction() const;
+
+private:
+        QRadioButton* m_keepFilesOption;
+        QRadioButton* m_keepOriginalsOption;
+        QRadioButton* m_deleteFolderOption;
 };
 
 } // namespace NfDesktop
