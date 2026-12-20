@@ -59,7 +59,7 @@ protected:
                           const QRect &imageRect) const;
 
 private:
-        int m_padding{15};
+        int m_padding{10};
         int m_controlsHeight{60};
         QSize m_cardSize;
 };

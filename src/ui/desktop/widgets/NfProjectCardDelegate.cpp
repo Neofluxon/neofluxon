@@ -48,7 +48,7 @@ NfProjectCardDelegate::NfProjectCardDelegate(QObject* parent)
 QSize NfProjectCardDelegate::sizeHint([[maybe_unused]] const QStyleOptionViewItem& option,
                                       [[maybe_unused]] const QModelIndex& index) const
 {
-        return QSize(320, 250);
+        return QSize(360, 242);
 }
 
 bool NfProjectCardDelegate::editorEvent(QEvent *event,
@@ -80,41 +80,54 @@ void NfProjectCardDelegate::paint(QPainter* painter,
 
         const auto imageRect = thumbnailRect(opt.rect);
         auto pixmap = index.data(Qt::DecorationRole).value<QPixmap>();
+        auto imageClipRect = imageRect;
+        imageClipRect.setHeight(imageClipRect.height() + 20);
+        QPainterPath imgClipPath;
+        imgClipPath.addRoundedRect(imageClipRect, 10, 10);
+        painter->setClipPath(imgClipPath);
+
         if (!pixmap.isNull()) {
-                auto scaledSize = pixmap.size().scaled(imageRect.size(),
-                                                       Qt::KeepAspectRatio);
-                QRect imgRect(imageRect.left()
-                              + (imageRect.width() - scaledSize.width()) / 2,
-                              imageRect.top()
-                              + (imageRect.height() - scaledSize.height()) / 2,
-                              scaledSize.width(),
-                              scaledSize.height());
-
-                QPainterPath imgClipPath;
-                imgClipPath.addRoundedRect(imgRect, 10, 10);
-                painter->setClipPath(imgClipPath);
-
-                painter->drawPixmap(imgRect, pixmap);
+                const auto scaledPixmap = pixmap.scaled(imageRect.size(),
+                                                        Qt::KeepAspectRatioByExpanding,
+                                                        Qt::SmoothTransformation);
+                const QRect sourceRect((scaledPixmap.width() - imageRect.width()) / 2,
+                                       (scaledPixmap.height() - imageRect.height()) / 2,
+                                       imageRect.width(),
+                                       imageRect.height());
+                painter->drawPixmap(imageRect, scaledPixmap, sourceRect);
         } else {
                 // Draw placeholder background
                 auto group = (opt.state & QStyle::State_Active)
                              ? QPalette::Normal : QPalette::Inactive;
                 painter->setPen(Qt::NoPen);
                 painter->setBrush(opt.palette.color(group, QPalette::Base));
-                painter->drawRoundedRect(imageRect, 4, 4);
+                painter->drawRect(imageRect);
         }
 
         painter->restore();
 
         drawProjectStatus(painter, opt, index, imageRect);
         drawControls(painter, opt, index, imageRect);
+
+        if (opt.state & QStyle::State_Selected) {
+                painter->save();
+                painter->setRenderHint(QPainter::Antialiasing, true);
+                painter->setBrush(Qt::NoBrush);
+                painter->setPen(QPen(QColor(0x59, 0x62, 0x73), 1));
+                const auto cardRect = opt.rect.adjusted(m_padding + 1,
+                                                        m_padding + 1,
+                                                        -m_padding - 1,
+                                                        -m_padding - 1);
+                painter->drawRoundedRect(cardRect, 10, 10);
+                painter->restore();
+        }
 }
 
 QRect NfProjectCardDelegate::thumbnailRect(const QRect& rect) const
 {
-        return rect.adjusted(m_padding,
-                             m_padding,
-                             -m_padding,
+        return rect.adjusted(m_padding + 1,
+                             m_padding + 1,
+                             -m_padding - 2,
                              -m_padding - m_controlsHeight);
 }
 
@@ -129,7 +142,7 @@ void NfProjectCardDelegate::drawProjectStatus(QPainter* painter,
 
         const auto statusText = index.data(NfProjectsModel::StatusDisplayRole).toString();
         const QFontMetrics fm(painter->font());
-        const QRect textRect(imageRect.left() + 10,
+        const QRect textRect(imageRect.left() + 20,
                              imageRect.top() + 15,
                              fm.horizontalAdvance(statusText),
                              fm.height());
@@ -142,13 +155,13 @@ void NfProjectCardDelegate::drawProjectStatus(QPainter* painter,
         QColor statusColor;
         switch (index.data(NfProjectsModel::StatusRole).value<NfProjectStatus>()) {
         case NfProjectStatus::Active:
-                statusColor = QColor(0x10, 0x30, 0x26);
+                statusColor = QColor(0x16, 0x6b, 0x3a);
                 break;
         case NfProjectStatus::Archiving:
-                statusColor = QColor(0x30, 0x24, 0x10);
+                statusColor = QColor(0xb4, 0x53, 0x09);
                 break;
         case NfProjectStatus::Archived:
-                statusColor = QColor(0x30, 0x24, 0x10);
+                statusColor = QColor(0x1e, 0x40, 0xaf);
                 break;
         }
 
@@ -174,7 +187,7 @@ void NfProjectCardDelegate::drawControls(QPainter* painter,
         auto controlsHeight = opt.rect.height() - 2 * m_padding - imageRect.height();
         QRect controlsRect(QPoint(opt.rect.left() + m_padding, imageRect.bottom()),
                            QSize{opt.rect.width() - 2 * m_padding, controlsHeight});
-        controlsRect.adjust(10, 2, -10, -2);
+        controlsRect.adjust(10, 8, -10, -2);
 
         // Draw project name
         auto font = painter->font();
