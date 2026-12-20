@@ -29,10 +29,12 @@
 #include "NfRemoveProjectDialog.h"
 #include "NfProjectsAdapter.h"
 #include "NfQtPathUtils.h"
+#include "NfUiProjectModeState.h"
 #include "NfUiLibraryModeState.h"
 #include "NfUiProjectsModeState.h"
 #include "NfUiState.h"
 #include "core/library/NfLibrary.h"
+#include "core/projects/NfProjectQuery.h"
 
 #include <QAction>
 #include <QDesktopServices>
@@ -56,20 +58,35 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
 
         auto* layout = new QHBoxLayout(this);
         layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(3);
+        layout->setSpacing(0);
 
         m_projectButton = new QToolButton(this);
         m_projectButton->setObjectName("CurrentProjectButton");
         m_projectButton->setIcon(QIcon(":/icons/project.svg"));
-        m_projectButton->setIconSize(QSize(16, 16));
+        m_projectButton->setIconSize(QSize(20, 20));
+        m_projectButton->setFixedHeight(28);
         m_projectButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        m_projectButton->setPopupMode(QToolButton::InstantPopup);
         m_projectButton->setAutoRaise(true);
         m_projectButton->setCursor(Qt::PointingHandCursor);
         m_projectButton->setToolTip(tr("Current project"));
         m_projectButton->setAccessibleName(tr("Current project"));
+        QObject::connect(m_projectButton,
+                         &QToolButton::clicked,
+                         this,
+                         &NfProjectToolBar::openCurrentProject);
 
-        auto* projectMenu = new QMenu(m_projectButton);
+        m_projectMenuButton = new QToolButton(this);
+        m_projectMenuButton->setObjectName("CurrentProjectMenuButton");
+        m_projectMenuButton->setIcon(QIcon(":/icons/chevron-down.svg"));
+        m_projectMenuButton->setIconSize(QSize(12, 12));
+        m_projectMenuButton->setFixedSize(28, 28);
+        m_projectMenuButton->setPopupMode(QToolButton::InstantPopup);
+        m_projectMenuButton->setAutoRaise(true);
+        m_projectMenuButton->setCursor(Qt::PointingHandCursor);
+        m_projectMenuButton->setToolTip(tr("Project actions"));
+        m_projectMenuButton->setAccessibleName(tr("Project actions"));
+
+        auto* projectMenu = new QMenu(m_projectMenuButton);
         projectMenu->setObjectName("ProjectMenu");
         auto* renameAction = projectMenu->addAction(
                 QIcon(":/icons/rename.svg"), tr("Rename Project"));
@@ -137,8 +154,10 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                                                  projectId, dialog.folderAction());
                          });
 
-        m_projectButton->setMenu(projectMenu);
+        m_projectMenuButton->setMenu(projectMenu);
         layout->addWidget(m_projectButton);
+        layout->addWidget(m_projectMenuButton);
+        layout->addSpacing(3);
 
         m_projectFolderButton = new QToolButton(this);
         m_projectFolderButton->setObjectName("OpenProjectFolderButton");
@@ -173,6 +192,14 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                                          m_context.uiState()->setMode(NfUiMode::Projects);
                          });
         updateProjectName(projectState->currentProject());
+}
+
+void NfProjectToolBar::openCurrentProject()
+{
+        const auto projectId = m_context.uiState()->projectsModeState()->currentProject();
+        m_context.uiState()->projectModeState()->setQuery(
+                NfCore::NfProjectQuery{.projectId = projectId});
+        m_context.uiState()->setMode(NfUiMode::Project);
 }
 
 void NfProjectToolBar::openCurrentProjectFolder()
@@ -242,12 +269,14 @@ void NfProjectToolBar::updateProjectName(uint64_t projectId)
         if (!project) {
                 m_projectButton->setText({});
                 m_projectButton->hide();
+                m_projectMenuButton->hide();
                 m_projectFolderButton->hide();
                 return;
         }
 
         m_projectButton->setText(QString::fromStdString(project->name));
         m_projectButton->show();
+        m_projectMenuButton->show();
         m_projectFolderButton->show();
 }
 

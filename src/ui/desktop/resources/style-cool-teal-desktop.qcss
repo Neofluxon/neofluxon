@@ -561,6 +561,34 @@ NfDesktop--NfProjectToolBar {
     padding: 4px;
 }
 
+#NfTopBar QToolButton#CurrentProjectButton {
+    background-color: transparent;
+    color: #c5c7d3;
+    border: 1px solid #404452;
+    border-right: none;
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+    padding: 2px 8px;
+}
+
+#NfTopBar QToolButton#CurrentProjectMenuButton {
+    background-color: transparent;
+    border: 1px solid #404452;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+    padding: 0;
+}
+
+#NfTopBar QToolButton#CurrentProjectMenuButton::menu-indicator {
+    image: none;
+    width: 0;
+}
+
+#NfTopBar QToolButton#CurrentProjectButton:hover,
+#NfTopBar QToolButton#CurrentProjectMenuButton:hover {
+    background-color: #2a2c3a;
+}
+
 #NfTopBar QToolButton#SettingsButton:hover,
 #NfTopBar QToolButton#NewProjectButton:hover {
     background-color: #323546;

@@ -44,12 +44,14 @@ public:
         ~NfProjectToolBar() override = default;
 
 private:
+        void openCurrentProject();
         void openCurrentProjectFolder();
         void renameCurrentProject();
         void updateProjectName(uint64_t projectId);
 
         const NfDesktopContext& m_context;
         QToolButton* m_projectButton{nullptr};
+        QToolButton* m_projectMenuButton{nullptr};
         QToolButton* m_projectFolderButton{nullptr};
 };
 
