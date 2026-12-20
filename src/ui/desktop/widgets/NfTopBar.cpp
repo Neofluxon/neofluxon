@@ -115,6 +115,19 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
         projectSeparator->setFixedHeight(26);
         topBarLayout->addWidget(projectSeparator);
 
+        const auto updateProjectSeparators = [projectToolBar,
+                                              newProjectSeparator,
+                                              projectSeparator]() {
+                const auto visible = !projectToolBar->isHidden();
+                newProjectSeparator->setVisible(visible);
+                projectSeparator->setVisible(visible);
+        };
+        QObject::connect(m_context.uiState()->projectsModeState(),
+                         &NfUiProjectsModeState::currentProjectChanged,
+                         this,
+                         updateProjectSeparators);
+        updateProjectSeparators();
+
         topBarLayout->addStretch(1);
 
         // Settings

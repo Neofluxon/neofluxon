@@ -217,6 +217,10 @@ QMenu#ProjectMenu::item {
     padding: 5px 24px;
 }
 
+QMenu#ProjectMenu::item {
+    margin-left: 8px;
+}
+
 QMenu#LibraryContextMenu::item:selected,
 QMenu#FolderTreeContextMenu::item:selected,
 QMenu#ProjectMenu::item:selected {

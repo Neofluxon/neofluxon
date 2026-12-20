@@ -271,6 +271,7 @@ void NfProjectToolBar::updateProjectName(uint64_t projectId)
                 m_projectButton->hide();
                 m_projectMenuButton->hide();
                 m_projectFolderButton->hide();
+                hide();
                 return;
         }
 
@@ -278,6 +279,7 @@ void NfProjectToolBar::updateProjectName(uint64_t projectId)
         m_projectButton->show();
         m_projectMenuButton->show();
         m_projectFolderButton->show();
+        show();
 }
 
 } // namespace NfDesktop
