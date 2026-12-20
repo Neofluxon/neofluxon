@@ -99,9 +99,6 @@ void NfProjectsListView::contextMenuEvent(QContextMenuEvent* event)
                                                   tr("Open Project Folder"));
                 auto* archiveAction = menu.addAction(QIcon(":/icons/archive.svg"),
                                                      tr("Archive Project"));
-                menu.addSeparator();
-                auto* removeAction = menu.addAction(QIcon(":/icons/remove.svg"),
-                                                    tr("Remove Project"));
                 QObject::connect(renameAction,
                                  &QAction::triggered,
                                  this,
@@ -114,10 +111,18 @@ void NfProjectsListView::contextMenuEvent(QContextMenuEvent* event)
                                  &QAction::triggered,
                                  this,
                                  &NfProjectsListView::archiveCurrentProject);
-                QObject::connect(removeAction,
-                                 &QAction::triggered,
-                                 this,
-                                 &NfProjectsListView::removeCurrentProject);
+
+                const auto status = model()->data(index, NfProjectsModel::StatusRole)
+                                            .value<NfCore::NfProjectStatus>();
+                if (status != NfCore::NfProjectStatus::Archived) {
+                        menu.addSeparator();
+                        auto* removeAction = menu.addAction(
+                                QIcon(":/icons/remove.svg"), tr("Remove Project"));
+                        QObject::connect(removeAction,
+                                         &QAction::triggered,
+                                         this,
+                                         &NfProjectsListView::removeCurrentProject);
+                }
         } else {
                 auto* newAction = menu.addAction(QIcon(":/icons/new-project.svg"),
                                                  tr("New Project"));
@@ -210,6 +215,13 @@ void NfProjectsListView::removeCurrentProject()
                 QMessageBox::warning(this,
                                      tr("Remove Project"),
                                      tr("The selected project could not be found."));
+                return;
+        }
+
+        if (project.status == NfCore::NfProjectStatus::Archived) {
+                QMessageBox::warning(this,
+                                     tr("Remove Project"),
+                                     tr("Archived projects cannot be removed."));
                 return;
         }
 

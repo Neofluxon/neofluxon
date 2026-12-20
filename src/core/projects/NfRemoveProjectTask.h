@@ -30,13 +30,10 @@
 
 namespace NfCore {
 
-class NfProjectsManager;
-
 class NfRemoveProjectTask : public NfUserTask {
 public:
         NfRemoveProjectTask(NfProjectData project,
                             NfRemoveProjectFolderAction folderAction,
-                            NfProjectsManager* projectsManager,
                             NfUserTaskManager* taskManager);
         NfRemoveProjectTask(NfRemoveProjectTask&&) noexcept = default;
         NfRemoveProjectTask& operator=(NfRemoveProjectTask&&) noexcept = default;
@@ -55,7 +52,6 @@ private:
 
         NfProjectData m_project;
         NfRemoveProjectFolderAction m_folderAction;
-        NfProjectsManager* m_projectsManager;
         NfRemoveProjectTaskData m_data;
 };
 

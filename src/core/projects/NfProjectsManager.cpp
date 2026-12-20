@@ -137,17 +137,30 @@ void NfProjectsManager::removeProject(int64_t id,
                 return;
         }
 
+        if (project->status == NfProjectStatus::Archived) {
+                NF_LOG_ERROR("cannot remove archived project: " << id);
+                if (completion)
+                        completion(false);
+                return;
+        }
+
+        if (!removeProjectFromDatabase(id)) {
+                NF_LOG_ERROR("failed to remove project from database: " << id);
+                if (completion)
+                        completion(false);
+                return;
+        }
+
+        if (completion)
+                completion(true);
+
         auto task = std::make_unique<NfRemoveProjectTask>(std::move(*project),
                                                           folderAction,
-                                                          this,
                                                           m_userTaskManager);
-        task->setResult([completion = std::move(completion)](
-                                NfTask* result, NfTask::TaskStatus status) {
+        task->setResult([](NfTask* result, NfTask::TaskStatus status) {
                 auto* removeTask = dynamic_cast<NfRemoveProjectTask*>(result);
                 if (!removeTask) {
                         NF_LOG_ERROR("not a remove project task");
-                        if (completion)
-                                completion(false);
                         return;
                 }
 
@@ -156,8 +169,6 @@ void NfProjectsManager::removeProject(int64_t id,
                 } else {
                         removeTask->notifyRemoved();
                 }
-                if (completion)
-                        completion(status == NfTask::TaskStatus::Success);
         });
 
         task->notifySubmitted();

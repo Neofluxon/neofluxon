@@ -130,9 +130,23 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                                  }
                          });
 
-        projectMenu->addSeparator();
+        auto* removeSeparator = projectMenu->addSeparator();
         auto* removeAction = projectMenu->addAction(
                 QIcon(":/icons/remove.svg"), tr("Remove Project"));
+        QObject::connect(projectMenu,
+                         &QMenu::aboutToShow,
+                         this,
+                         [this, removeSeparator, removeAction]() {
+                                 const auto projectId = m_context.uiState()
+                                                                ->projectsModeState()
+                                                                ->currentProject();
+                                 const auto project = m_context.projects()->getProject(projectId);
+                                 const auto canRemove =
+                                         project
+                                         && project->status != NfCore::NfProjectStatus::Archived;
+                                 removeSeparator->setVisible(canRemove);
+                                 removeAction->setVisible(canRemove);
+                         });
         QObject::connect(removeAction,
                          &QAction::triggered,
                          this,
@@ -145,6 +159,14 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
                                          QMessageBox::warning(this,
                                                               tr("Remove Project"),
                                                               tr("The current project could not be found."));
+                                         return;
+                                 }
+
+                                 if (project->status == NfCore::NfProjectStatus::Archived) {
+                                         QMessageBox::warning(
+                                                 this,
+                                                 tr("Remove Project"),
+                                                 tr("Archived projects cannot be removed."));
                                          return;
                                  }
 

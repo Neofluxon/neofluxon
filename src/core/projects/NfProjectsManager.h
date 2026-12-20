@@ -66,7 +66,6 @@ public:
         void removeProject(int64_t id,
                            NfRemoveProjectFolderAction folderAction,
                            std::function<void(bool)> completion);
-        bool removeProjectFromDatabase(int64_t id);
         std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
         void archiveProject(uint64_t projectId, NfArchiveProjectOptions options);
         void importSource(uint64_t projectId, const NfPhotoSource& source);
@@ -87,6 +86,7 @@ public:
 private:
         bool createProjectPath(const NfProjectInfo& info);
         bool projectExists(const NfProjectInfo& info);
+        bool removeProjectFromDatabase(int64_t id);
 
         NfDatabase *m_db;
         NfScheduler* m_backgroundScheduler;

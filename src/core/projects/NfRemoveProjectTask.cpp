@@ -26,7 +26,6 @@
 #include "NfDirectoryIterator.h"
 #include "NfFileUtils.h"
 #include "NfLogger.h"
-#include "NfProjectsManager.h"
 #include "NfUserTaskData.h"
 
 #include <filesystem>
@@ -38,12 +37,10 @@ namespace NfCore {
 
 NfRemoveProjectTask::NfRemoveProjectTask(NfProjectData project,
                                          NfRemoveProjectFolderAction folderAction,
-                                         NfProjectsManager* projectsManager,
                                          NfUserTaskManager* taskManager)
         : NfUserTask{taskManager}
         , m_project{std::move(project)}
         , m_folderAction{folderAction}
-        , m_projectsManager{projectsManager}
 {
         m_data.projectFolder = m_project.path;
 }
@@ -57,14 +54,6 @@ NfTask::TaskStatus NfRemoveProjectTask::execute()
         }
 
         if (!removeProjectFolder()) {
-                m_data.status = NfRemoveProjectTaskData::Status::Failed;
-                notifyUpdated();
-                return TaskStatus::Failed;
-        }
-
-        if (!m_projectsManager->removeProjectFromDatabase(m_project.id)) {
-                NF_LOG_ERROR("failed to remove project from database: "
-                             << m_project.id);
                 m_data.status = NfRemoveProjectTaskData::Status::Failed;
                 notifyUpdated();
                 return TaskStatus::Failed;
