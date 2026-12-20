@@ -100,13 +100,16 @@ are still developed.
 
 \subsection{How Neofluxon Works}
 
-Neofluxon provides two ways to browse photos:
+Neofluxon provides three ways to browse and organize photos:
 \begin{itemize}
   \item \textbf{Folders} displays photos directly from their existing
         filesystem folders. It does not require a library or an import.
   \item \textbf{Library} displays photos recorded in a library. A
         library stores catalog information about folders and photos; it
         does not copy or move the original files.
+  \item \textbf{Projects} provides temporary, folder-based workspaces for
+        importing, culling, and preparing a photo selection before indexing
+        photos in a library.
 \end{itemize}
 
 \section{Working with Neofluxon}
@@ -116,7 +119,7 @@ Neofluxon provides two ways to browse photos:
 The main window is organized into three main areas:
 \begin{itemize}
   \item \textbf{Left panel:} provides navigation. Its contents depend on
-        whether Folders or Library is active.
+        whether Projects, Folders or Library is active.
   \item \textbf{Central browser:} displays photos from the current folder or
         selected library location.
   \item \textbf{Right panel:} displays metadata for the selected photo.
@@ -124,10 +127,12 @@ The main window is organized into three main areas:
 
 The left and right panels can be resized or collapsed.
 
-\subsection{Switching Between Folders and Library}
+\subsection{Switching Between Projects, Folders and Library}
 
-Select \textbf{Folders} or \textbf{Library} from the Main Menu in the left
+Select \textbf{Projects}, \textbf{Folders} or \textbf{Library} from the Main Menu in the left
 panel to switch between browsing modes.
+
+In Projets, it shows the list of projects, active or achived.
 
 In Folders, select a folder in the source panel to display its photos in the central browser.
 
@@ -137,6 +142,7 @@ The currently selected library is always displayed in the top bar.
 \subsection{Keyboard Shortcuts}
 
 \begin{description}
+  \item[\textbf{Ctrl+Shift+N}] Create a new project.
   \item[\textbf{Ctrl+1}] Switch to Folders.
   \item[\textbf{Ctrl+2}] Switch to Library.
   \item[\textbf{Ctrl+F}] Focus the photo search input (Library).
@@ -151,8 +157,11 @@ The currently selected library is always displayed in the top bar.
         previous or next photo; Up and Down move between rows in Grid mode.
   \item[\textbf{Home} or \textbf{End}] Select the first or last thumbnail.
   \item[\textbf{Page Up} or \textbf{Page Down}] Move by a page in Grid view mode.
-  \item[\textbf{F}] Mark the selected favorite (Library).
-  \item[\textbf{0--5}] Set the selected photo rating, 0 clears the rating (Library).
+  \item[\textbf{F}] Mark the selected favorite (Library or Projects).
+  \item[\textbf{0--5}] Set the selected photo rating, 0 clears the rating (Library or Projects).
+  \item[\textbf{P}] Pick or unpick the selected photo (Projects).
+  \item[\textbf{X}] Reject or unreject the selected photo (Projects).
+  \item[\textbf{U}] Clear the selected photo's Pick/Reject status (Projects).
   \item[\textbf{S}] Ascending or descending sort order.
   \item[\textbf{Shift+S}] Cycle through sort fields.
   \item[\textbf{I}] Show or hide the photo metadata panel.
@@ -226,14 +235,20 @@ its name.
 
 \subsection{Importing Photo Folders}
 
-To add a folder to a library, select the library, switch to
-\textbf{Folders} in the main menu, and locate the folder. Select the plus button displayed
-when the pointer is over its row. The folder's supported photos are added to
-the library catalog; the original files remain in their existing locations.
+To add a folder to a library, make sure a library is selected, then open
+\textbf{Folders} from the main menu and select the folder in the source
+browser's folder tree. Start the import either with the import-to-library
+button in the \textbf{Folder Tree} section header or by right-clicking the
+folder and choosing \textbf{Import ``<folder>'' into current library}. In the
+dialog, confirm the source folder and destination library, then select
+\textbf{Import}. The selected library is preselected, but you can choose
+another library. The folder's supported photos are indexed in that library;
+the original files stay in their existing locations.
 
-The status bar displays background activity, including folder imports.
-During an import, it reports the numbers of discovered, imported, and failed
-photos. Completed are removed from the active-task list.
+The status bar shows an \textbf{Activity} control while the import is active.
+Select it to open the activity popup. The import entry
+shows the source folder, its status, and counts of discovered, imported, and
+failed photos. It is removed when the task completes, fails, or is cancelled.
 
 \subsection{Library Representations}
 
@@ -263,6 +278,92 @@ central browser.
 Right-click a library to rename or delete it. Deleting a library removes its
 catalog entries and folders that are not shared with another library.
 It does not delete the source photo files or folders on the filesystem.
+
+\section{Working with Projects}
+
+Projects are folder-based workspaces for importing and culling photos as a
+single assignment or session. A project can have a name, a description, and
+its own folder on the filesystem.
+
+\subsection{Creating a Project}
+
+Select \textbf{Projects} in the main menu, right-click an empty area of the
+project list, and choose \textbf{New Project}.
+
+Enter a project name and description, then choose the project location and
+folder name. Neofluxon creates the project folder and adds a marker that
+identifies it as a project.
+
+Project names must be unique. Double-click a project in the project list or
+select it and press \textbf{Enter} or \textbf{Return} to open its contents.
+
+\subsection{Importing Photos into a Project}
+
+In Folders, select a folder containing photos and use the
+\textbf{Import to project} control. Choose the current project or create a new
+project, then enter or browse to the source folder. Importing copies the
+supported photo files into the project's \texttt{originals} folder; it does
+not move or modify the source files. Neofluxon checks each copy by comparing
+the source and destination file sizes and contents byte by byte.
+
+\subsection{Browsing and Culling a Project}
+
+Open a project to browse its photos in Grid or Preview mode.
+
+In addition to favorites and ratings, projects provide three culling states:
+\begin{itemize}
+  \item \textbf{Picked}: the photo is selected.
+  \item \textbf{Rejected}: the photo is excluded.
+  \item \textbf{Unpicked}: the photo has no Pick/Reject status.
+\end{itemize}
+
+Use the Pick and Reject controls in the lower part of a thumbnail, or use:
+\begin{description}
+  \item[\textbf{P}] Toggle Picked for the selected photo.
+  \item[\textbf{X}] Toggle Rejected for the selected photo.
+  \item[\textbf{U}] Clear the selected photo's Pick/Reject status.
+\end{description}
+
+The filter menu in a project can show Picked, Unpicked, and Rejected photos.
+The culling status, favorites, and ratings are stored in the application
+database.
+
+\subsection{Archiving a Project}
+
+Open a project's action menu and choose \textbf{Archive Project}. Select the
+library that will receive the project photos.
+
+Archiving normally keeps Picked and Unpicked photos and excludes Rejected
+photos from the library. You can choose to permanently delete Rejected photo
+files from disk; this operation cannot be undone.
+
+The project photos can remain in their existing locations, or Neofluxon can
+move the project folder and its contents to an archive directory:
+\begin{itemize}
+  \item \textbf{In-place}: the project folder remains unchanged; supported
+        photos are registered in the selected library.
+  \item \textbf{Move}: Neofluxon copies the project folder to the selected
+        archive directory, moves the project paths to the archived locations,
+        and registers the archived photos in the selected library. Each
+        regular file in the copied folder is checked against its source by
+        comparing its size and contents byte by byte.
+\end{itemize}
+
+After archiving, the project remains available in the project list with an
+Archived status and cannot be removed through the normal project removal
+workflow.
+
+\subsection{Managing Projects}
+
+Use the project action menu or right-click a project card to rename it, open
+its folder, archive it, or remove it.
+
+Removing a non-archived project offers one of three options:
+\begin{itemize}
+  \item Remove it from the project list while keeping its folder and files.
+  \item Clean up its folder while keeping original photos.
+  \item Permanently delete the project folder and everything inside it.
+\end{itemize}
 
 \section{Browsing and Viewing Photos}
 

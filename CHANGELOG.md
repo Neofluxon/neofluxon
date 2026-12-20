@@ -8,8 +8,8 @@
 - Import photos into projects.
 - Cull project photos using favorites, ratings, pick, and reject.
 - Archive projects: indexing photos into the library,
-  using copy or in-place modes,
-  option to cleanup rejected photos files.
+  using move or in-place modes,
+  with an option to clean up rejected photo files.
 
 ## [0.2.0]
 

@@ -52,11 +52,11 @@ and functionality are still developed.
 ### Project Management and Workflow
 
 - Create and manage projects.
-- Import photos into projects.
+- Create project folders with names and descriptions.
+- Import photo folders into projects.
 - Cull project photos using favorites, ratings, pick, and reject.
-- Archive projects by indexing their photos into the
-  library, using copy or in-place modes.
-- Optionally clean up rejected photo files when archiving projects.
+- Archive projects by indexing their photos into a selected
+  library, using move or in-place modes.
 
 ### Performance and Usability
 
