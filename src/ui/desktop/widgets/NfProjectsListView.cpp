@@ -22,23 +22,30 @@
  */
 
 #include "NfProjectsListView.h"
+#include "NfArchiveProjectDialog.h"
 #include "NfContext.h"
 #include "NfDesktopContext.h"
+#include "NfLibraryAdapter.h"
 #include "NfUiState.h"
+#include "NfUiLibraryModeState.h"
 #include "NfUiProjectsModeState.h"
 #include "NfProjectsAdapter.h"
 #include "NfProjectsModel.h"
 #include "NfProjectCardDelegate.h"
 #include "NfNewLibraryDialog.h"
 #include "NfNewProjectDialog.h"
+#include "NfQtPathUtils.h"
 #include "NfRemoveProjectDialog.h"
 
 #include <QContextMenuEvent>
+#include <QDesktopServices>
+#include <QFileInfo>
 #include <QIcon>
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMessageBox>
+#include <QUrl>
 
 namespace NfDesktop {
 
@@ -197,10 +204,63 @@ void NfProjectsListView::renameCurrentProject()
 
 void NfProjectsListView::openCurrentProjectFolder()
 {
+        const auto index = currentIndex();
+        if (!index.isValid())
+                return;
+
+        const auto project = model()->data(index, NfProjectsModel::ProjectDataRole)
+                                     .value<NfCore::NfProjectData>();
+        if (project.id <= 0) {
+                QMessageBox::warning(this,
+                                     tr("Open Project Folder"),
+                                     tr("The selected project could not be found."));
+                return;
+        }
+
+        const auto folder = NfUi::NfQtPathUtils::fromPath(project.path);
+        if (!QFileInfo(folder).isDir()) {
+                QMessageBox::warning(this,
+                                     tr("Open Project Folder"),
+                                     tr("The project folder is not available:\n%1").arg(folder));
+                return;
+        }
+
+        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(folder)))
+                QMessageBox::warning(this,
+                                     tr("Open Project Folder"),
+                                     tr("Could not open the project folder:\n%1").arg(folder));
 }
 
 void NfProjectsListView::archiveCurrentProject()
 {
+        const auto index = currentIndex();
+        if (!index.isValid())
+                return;
+
+        const auto project = model()->data(index, NfProjectsModel::ProjectDataRole)
+                                     .value<NfCore::NfProjectData>();
+        if (project.id <= 0) {
+                QMessageBox::warning(this,
+                                     tr("Archive Project"),
+                                     tr("The selected project could not be found."));
+                return;
+        }
+
+        QList<QPair<QString, qint64>> libraries;
+        for (const auto& library : m_context.library()->libraries()) {
+                libraries.push_back({
+                        QString::fromStdString(library->name()),
+                        library->id()
+                });
+        }
+
+        NfArchiveProjectDialog dialog(
+                QString::fromStdString(project.name),
+                libraries,
+                m_context.uiState()->libraryModeState()->currentLibrary(),
+                this);
+        if (dialog.exec() == QDialog::Accepted)
+                m_context.projects()->archiveProject(project.id, dialog.archiveOptions());
 }
 
 void NfProjectsListView::removeCurrentProject()

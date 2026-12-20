@@ -1,5 +1,7 @@
 set(WIDGETS_HEADERS
     NfStyledWidget.h
+    NfClickableFrame.h
+    NfChoiceGroup.h
     NfArchiveProjectDialog.h
     NfUserTaskDelegate.h
     NfUserTasksWidget.h
@@ -59,6 +61,8 @@ set(WIDGETS_UTILS
 
 set(WIDGETS_SOURCES
     NfStyledWidget.cpp
+    NfClickableFrame.cpp
+    NfChoiceGroup.cpp
     NfArchiveProjectDialog.cpp
     NfUserTaskDelegate.cpp
     NfUserTasksWidget.cpp

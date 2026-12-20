@@ -22,16 +22,18 @@
  */
 
 #include "NfRemoveProjectDialog.h"
+#include "NfChoiceGroup.h"
 #include "NfQtPathUtils.h"
 
-#include <QButtonGroup>
 #include <QDialogButtonBox>
 #include <QFrame>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QPushButton>
-#include <QRadioButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 namespace NfDesktop {
@@ -45,6 +47,10 @@ NfRemoveProjectDialog::NfRemoveProjectDialog(const NfCore::NfProjectData& projec
         setModal(true);
         setMinimumWidth(560);
         setMaximumWidth(560);
+        const auto* screen = parentWidget() ? parentWidget()->screen()
+                                            : QGuiApplication::primaryScreen();
+        if (screen)
+                setMaximumHeight(qMax(400, screen->availableGeometry().height() - 16));
 
         setAttribute(Qt::WA_StyledBackground);
 
@@ -115,53 +121,35 @@ NfRemoveProjectDialog::NfRemoveProjectDialog(const NfCore::NfProjectData& projec
         auto* optionsFrame = new QFrame(body);
         optionsFrame->setObjectName(QStringLiteral("RemoveProjectOptionsFrame"));
         auto* optionsLayout = new QVBoxLayout(optionsFrame);
-        optionsLayout->setContentsMargins(12, 10, 12, 10);
-        optionsLayout->setSpacing(8);
-        auto* optionGroup = new QButtonGroup(optionsFrame);
-
-        const auto addOption = [optionsLayout, optionGroup, optionsFrame](
-                                       const QString& title,
-                                       const QString& description,
-                                       const QString& objectName) {
-                auto* option = new QFrame(optionsFrame);
-                option->setObjectName(QStringLiteral("RemoveProjectOption"));
-                auto* optionLayout = new QVBoxLayout(option);
-                optionLayout->setContentsMargins(8, 6, 8, 6);
-                optionLayout->setSpacing(4);
-                auto* radio = new QRadioButton(title, option);
-                radio->setObjectName(objectName);
-                optionGroup->addButton(radio);
-                auto* detail = new QLabel(description, option);
-                detail->setObjectName(QStringLiteral("RemoveProjectOptionDescription"));
-                detail->setWordWrap(true);
-                detail->setContentsMargins(22, 0, 0, 0);
-                optionLayout->addWidget(radio);
-                optionLayout->addWidget(detail);
-                optionsLayout->addWidget(option);
-                return radio;
-        };
-
-        m_keepFilesOption = addOption(
+        optionsLayout->setContentsMargins(0, 0, 0, 0);
+        optionsLayout->setSpacing(0);
+        m_folderChoices = new NfChoiceGroup(optionsFrame);
+        optionsLayout->addWidget(m_folderChoices);
+        m_folderChoices->addChoice(
                 tr("Remove from the project list only"),
-                tr("The project folder and all its files will remain untouched."),
-                QStringLiteral("RemoveProjectKeepFilesOption"));
-        m_keepOriginalsOption = addOption(
+                tr("The project folder and all its files will remain untouched."));
+        m_folderChoices->addChoice(
                 tr("Clean up the folder and keep original photos"),
                 tr("Original photos will remain. Other files and folders inside the "
-                   "project folder will be removed."),
-                QStringLiteral("RemoveProjectKeepOriginalsOption"));
-        m_deleteFolderOption = addOption(
+                   "project folder will be removed."));
+        m_folderChoices->addChoice(
                 tr("Delete the project folder"),
-                tr("The project folder and everything inside it will be permanently deleted."),
-                QStringLiteral("RemoveProjectDeleteFolderOption"));
+                tr("The project folder and everything inside it will be permanently deleted."));
 
-        m_keepFilesOption->setChecked(true);
+        m_folderChoices->setCurrentIndex(0);
         bodyLayout->addWidget(optionsFrame);
-        mainLayout->addWidget(body);
+
+        auto* scrollArea = new QScrollArea(this);
+        scrollArea->setObjectName(QStringLiteral("RemoveProjectScrollArea"));
+        scrollArea->setFrameShape(QFrame::NoFrame);
+        scrollArea->setWidgetResizable(true);
+        scrollArea->setWidget(body);
+        mainLayout->addWidget(scrollArea, 1);
 
         auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel
                                                | QDialogButtonBox::Ok,
                                                this);
+        buttonBox->setFixedHeight(40);
         auto* removeButton = buttonBox->button(QDialogButtonBox::Ok);
         removeButton->setObjectName(QStringLiteral("RemoveProjectConfirmButton"));
         removeButton->setText(tr("Remove Project"));
@@ -174,11 +162,16 @@ NfRemoveProjectDialog::NfRemoveProjectDialog(const NfCore::NfProjectData& projec
         auto* footer = new QWidget(this);
         footer->setObjectName(QStringLiteral("RemoveProjectFooter"));
         footer->setAttribute(Qt::WA_StyledBackground);
+        footer->setFixedHeight(72);
         auto* buttonLayout = new QHBoxLayout(footer);
-        buttonLayout->setContentsMargins(22, 16, 22, 16);
+        buttonLayout->setContentsMargins(22, 8, 22, 8);
         buttonLayout->addStretch();
         buttonLayout->addWidget(buttonBox);
         mainLayout->addWidget(footer);
+
+        const auto availableContentHeight = qMax(0, maximumHeight() - footer->height());
+        scrollArea->setMinimumHeight(qMin(body->sizeHint().height(),
+                                          availableContentHeight));
 
         QObject::connect(buttonBox, &QDialogButtonBox::accepted,
                          this, &QDialog::accept);
@@ -188,9 +181,9 @@ NfRemoveProjectDialog::NfRemoveProjectDialog(const NfCore::NfProjectData& projec
 
 NfCore::NfRemoveProjectFolderAction NfRemoveProjectDialog::folderAction() const
 {
-        if (m_keepOriginalsOption->isChecked())
+        if (m_folderChoices->currentIndex() == 1)
                 return NfCore::NfRemoveProjectFolderAction::KeepOriginals;
-        if (m_deleteFolderOption->isChecked())
+        if (m_folderChoices->currentIndex() == 2)
                 return NfCore::NfRemoveProjectFolderAction::Delete;
         return NfCore::NfRemoveProjectFolderAction::Keep;
 }

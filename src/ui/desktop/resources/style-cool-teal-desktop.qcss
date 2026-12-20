@@ -1613,6 +1613,11 @@ NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectBody {
     background: transparent;
 }
 
+NfDesktop--NfRemoveProjectDialog QScrollArea#RemoveProjectScrollArea {
+    background: transparent;
+    border: none;
+}
+
 NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectInfoPanel,
 NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectOptionsFrame {
     background-color: #20222e;
@@ -1621,9 +1626,43 @@ NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectOptionsFrame {
 }
 
 NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectNameRow,
-NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectPathRow,
-NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectOption {
+NfDesktop--NfRemoveProjectDialog QWidget#RemoveProjectPathRow {
     background-color: #20222e;
+}
+
+NfDesktop--NfChoiceGroup {
+    background: transparent;
+}
+
+NfDesktop--NfChoiceGroup QFrame#NfChoiceOption {
+    background-color: #20222e;
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+
+NfDesktop--NfChoiceGroup QFrame#NfChoiceOption:hover {
+    background-color: #292e3d;
+    border-color: #454c60;
+}
+
+NfDesktop--NfChoiceGroup QFrame#NfChoiceOption[selected="true"] {
+    border-color: #3a91d8;
+}
+
+NfDesktop--NfChoiceGroup QFrame#NfChoiceOption:hover QRadioButton {
+    color: #ffffff;
+}
+
+NfDesktop--NfChoiceGroup QRadioButton:hover {
+    color: #ffffff;
+}
+
+NfDesktop--NfChoiceGroup QFrame#NfChoiceOption:hover QLabel#NfChoiceOptionDescription {
+    color: #d1d8e6;
+}
+
+NfDesktop--NfChoiceGroup QLabel#NfChoiceOptionDescription:hover {
+    color: #d1d8e6;
 }
 
 NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectNameLabel,
@@ -1654,28 +1693,25 @@ NfDesktop--NfRemoveProjectDialog QFrame#RemoveProjectInfoDivider {
     border: none;
 }
 
-NfDesktop--NfRemoveProjectDialog QRadioButton {
+NfDesktop--NfChoiceGroup QRadioButton {
     background: transparent;
     color: #edf1f7;
-    font-size: 13px;
-    font-weight: 600;
-    spacing: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    spacing: 10px;
 }
 
-NfDesktop--NfRemoveProjectDialog QRadioButton::indicator {
-    width: 14px;
-    height: 14px;
-    border: 1px solid #596176;
-    border-radius: 7px;
-    background-color: #1d1f29;
+NfDesktop--NfChoiceGroup QRadioButton::indicator {
+    width: 22px;
+    height: 22px;
+    image: url(:/icons/radio-unchecked.svg);
 }
 
-NfDesktop--NfRemoveProjectDialog QRadioButton::indicator:checked {
-    border-color: #38bdf8;
-    background-color: #38bdf8;
+NfDesktop--NfChoiceGroup QRadioButton::indicator:checked {
+    image: url(:/icons/radio-checked.svg);
 }
 
-NfDesktop--NfRemoveProjectDialog QLabel#RemoveProjectOptionDescription {
+NfDesktop--NfChoiceGroup QLabel#NfChoiceOptionDescription {
     background: transparent;
     color: #b4bbc9;
     font-size: 12px;
@@ -1691,8 +1727,8 @@ NfDesktop--NfRemoveProjectDialog QDialogButtonBox QPushButton {
     color: #e6eaf2;
     border: 1px solid #4a4f61;
     border-radius: 6px;
-    min-height: 32px;
-    max-height: 32px;
+    min-height: 34px;
+    max-height: 34px;
     padding: 0 14px;
 }
 
@@ -1702,11 +1738,19 @@ NfDesktop--NfRemoveProjectDialog QDialogButtonBox QPushButton:hover {
 }
 
 NfDesktop--NfRemoveProjectDialog QPushButton#RemoveProjectConfirmButton {
-    background-color: #303442;
+    background-color: #b94b57;
+    border-color: #d45a67;
+    color: #ffffff;
 }
 
 NfDesktop--NfRemoveProjectDialog QPushButton#RemoveProjectConfirmButton:hover {
-    background-color: #393d4d;
+    background-color: #cf5663;
+    border-color: #e06d79;
+}
+
+NfDesktop--NfRemoveProjectDialog QPushButton#RemoveProjectConfirmButton:pressed {
+    background-color: #963b46;
+    border-color: #b94b57;
 }
 
 NfDesktop--NfImportToLibraryDialog {

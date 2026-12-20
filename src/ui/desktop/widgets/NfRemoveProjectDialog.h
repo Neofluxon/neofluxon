@@ -29,9 +29,9 @@
 
 #include <QDialog>
 
-class QRadioButton;
-
 namespace NfDesktop {
+
+class NfChoiceGroup;
 
 class NfRemoveProjectDialog : public QDialog
 {
@@ -43,9 +43,7 @@ public:
         NfCore::NfRemoveProjectFolderAction folderAction() const;
 
 private:
-        QRadioButton* m_keepFilesOption;
-        QRadioButton* m_keepOriginalsOption;
-        QRadioButton* m_deleteFolderOption;
+        NfChoiceGroup* m_folderChoices;
 };
 
 } // namespace NfDesktop
