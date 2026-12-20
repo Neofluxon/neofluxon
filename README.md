@@ -8,7 +8,7 @@ desktop application for photography workflow and digital asset management.
 The project is in early development, and features
 and functionality are still developed.
 
-**Current release:** 0.3.0 (Not released yet)
+**Current release:** 0.3.0
 
 **License:** GNU General Public License, Version 3
 
@@ -24,19 +24,22 @@ and functionality are still developed.
 ### Photo Browsing and Viewing
 
 - Browse photos from the file system and libraries.
+- Scan directories individually or recursively.
 - Supported image formats:
   - RAW: Canon CR2 and CR3, Nikon NEF, Fujifilm RAF, and Adobe DNG.
   - Raster: JPEG (JPG/JPEG) and PNG.
 - View thumbnails in a grid or filmstrip, with a large preview in filmstrip mode.
 - View photo metadata in a left-side panel with collapsible sections.
-- Browse file system sources in a right-side panel, including folder tree, locations list, and storage list.
+- Browse file system sources in a right-side panel,
+  including folder tree, locations list, and storage list.
 
 ### Library Management
 
-- Create, rename, delete, and switch between libraries within the same application instance.
+- Create, rename, delete, and switch between libraries
+  within the same application instance.
 - Import folders into a library.
-- Browse library contents using folder, date, and equipment (camera/lens) tree views.
-- Scan directories individually or recursively.
+- Browse library contents using folder,
+  date, and equipment (camera/lens) tree views.
 
 ### Photo Organization and Search
 
@@ -51,12 +54,14 @@ and functionality are still developed.
 - Create and manage projects.
 - Import photos into projects.
 - Cull project photos using favorites, ratings, pick, and reject.
-- Archive projects by indexing their photos into the library, using copy or in-place modes.
+- Archive projects by indexing their photos into the
+  library, using copy or in-place modes.
 - Optionally clean up rejected photo files when archiving projects.
 
 ### Performance and Usability
 
-- Three-level image caching: display cache, memory cache, and disk cache.
+- Three-level image caching: display cache,
+  memory cache, and disk cache.
 - Multi-threaded background image decoding.
 - Keyboard shortcuts for browsing, search,
   filters, ratings, favorites, metadata, and sorting.
@@ -112,10 +117,9 @@ asset management (DAM) foundation.
 
 Planned main features before version 1.0 include:
 
-- Metadata management.
+- Metadata management and XMP sidecar support.
 - Improved photo ingestion.
 - Hierarchical keywords and tagging.
-- XMP sidecar file support.
 - Performance improvements.
 - Reliability and data integrity.
 - Photo safety and protection of original files.
