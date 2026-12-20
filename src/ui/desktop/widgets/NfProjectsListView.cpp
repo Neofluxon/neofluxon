@@ -36,6 +36,7 @@
 #include "NfNewProjectDialog.h"
 #include "NfQtPathUtils.h"
 #include "NfRemoveProjectDialog.h"
+#include "core/library/NfLibrary.h"
 
 #include <QContextMenuEvent>
 #include <QDesktopServices>
