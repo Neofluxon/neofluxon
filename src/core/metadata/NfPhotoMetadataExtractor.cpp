@@ -123,6 +123,8 @@ std::optional<NfPhotoSummary> NfPhotoMetadataExtractor::summaryInfo() const
         info.shutterSpeed = photoMetadata->shutterSpeed.value_or(0.0);
         info.focalLength = photoMetadata->focalLength.value_or(0.0);
         info.rating = photoMetadata->rating.value_or(0);
+        info.favorite = photoMetadata->favorite.value_or(false);
+        info.pickStatus = photoMetadata->pickStatus.value_or(0);
         info.hasExif = photoMetadata->hasExif;
 
         return info;

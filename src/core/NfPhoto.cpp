@@ -161,7 +161,9 @@ bool NfPhoto::loadSummary(bool fileSystemOnly)
                         m_cameraMaker = summary->cameraMaker;
                         m_cameraModel = summary->cameraModel;
                         m_lens = summary->lens;
-                        m_rating = std::clamp(summary->rating, 0, 5);
+                        setRating(summary->rating);
+                        setFavorite(summary->favorite);
+                        setPickStatus(summary->pickStatus);
                 }
         }
 

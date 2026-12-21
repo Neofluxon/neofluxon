@@ -25,6 +25,7 @@
 #define NF_PHOTO_SUMMARY_H
 
 #include <chrono>
+#include <string>
 
 namespace NfCore {
 
@@ -39,6 +40,8 @@ struct NfPhotoSummary
         double shutterSpeed = 0.0;
         double focalLength = 0.0;
         int rating = 0;
+        bool favorite = false;
+        int pickStatus = 0;
         bool hasExif = false;
 };
 
