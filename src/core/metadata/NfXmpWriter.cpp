@@ -85,15 +85,13 @@ void setIfNotEmpty(Exiv2::XmpData& data,
 
 void setIfPositive(Exiv2::XmpData& data,
                    const char* key,
-                   double value)
+                   const std::optional<double>& value)
 {
-        if (std::isfinite(value) && value > 0.0)
-                data[key] = value;
+        if (value && std::isfinite(*value) && *value > 0.0)
+                data[key] = *value;
 }
 
-void applyMetadata(Exiv2::XmpData& xmp,
-                   const NfPhotoMetadata& metadata,
-                   bool update)
+void applyMetadata(Exiv2::XmpData& xmp, const NfPhotoMetadata& metadata)
 {
         setIfNotEmpty(xmp, "Xmp.dc.format", metadata.format);
         setIfNotEmpty(xmp, "Xmp.tiff.Make", metadata.cameraMaker);
@@ -110,40 +108,44 @@ void applyMetadata(Exiv2::XmpData& xmp,
             && *metadata.pickStatus >= -1
             && *metadata.pickStatus <= 1)
                 xmp["Xmp.nfx.PickStatus"] = *metadata.pickStatus;
-        if (metadata.rating >= (update ? 1 : 0) && metadata.rating <= 5)
-                xmp["Xmp.xmp.Rating"] = metadata.rating;
-        if (metadata.dateTaken != std::chrono::system_clock::time_point{})
-                xmp["Xmp.exif.DateTimeOriginal"] = xmpDate(metadata.dateTaken);
-        if (metadata.width > 0)
-                xmp["Xmp.exif.PixelXDimension"] = metadata.width;
-        if (metadata.height > 0)
-                xmp["Xmp.exif.PixelYDimension"] = metadata.height;
-        if (metadata.orientation > (update ? 1 : 0))
-                xmp["Xmp.tiff.Orientation"] = metadata.orientation;
-        if (metadata.iso > 0)
-                xmp["Xmp.exif.ISOSpeedRatings"] = metadata.iso;
+        if (metadata.rating && *metadata.rating >= 0 && *metadata.rating <= 5)
+                xmp["Xmp.xmp.Rating"] = *metadata.rating;
+        if (metadata.dateTaken)
+                xmp["Xmp.exif.DateTimeOriginal"] = xmpDate(*metadata.dateTaken);
+        if (metadata.width && *metadata.width > 0)
+                xmp["Xmp.exif.PixelXDimension"] = *metadata.width;
+        if (metadata.height && *metadata.height > 0)
+                xmp["Xmp.exif.PixelYDimension"] = *metadata.height;
+        if (metadata.orientation && *metadata.orientation >= 1 && *metadata.orientation <= 8)
+                xmp["Xmp.tiff.Orientation"] = *metadata.orientation;
+        if (metadata.iso && *metadata.iso > 0)
+                xmp["Xmp.exif.ISOSpeedRatings"] = *metadata.iso;
         setIfPositive(xmp, "Xmp.exif.FNumber", metadata.aperture);
         setIfPositive(xmp, "Xmp.exif.ExposureTime", metadata.shutterSpeed);
         setIfPositive(xmp, "Xmp.exif.FocalLength", metadata.focalLength);
-        if (metadata.bitDepth > 0)
-                xmp["Xmp.exif.BitsPerSample"] = metadata.bitDepth;
+        if (metadata.bitDepth && *metadata.bitDepth > 0)
+                xmp["Xmp.exif.BitsPerSample"] = *metadata.bitDepth;
         if (metadata.colorSpace == "sRGB")
                 xmp["Xmp.exif.ColorSpace"] = 1;
         else if (metadata.colorSpace == "Adobe RGB")
                 xmp["Xmp.exif.ColorSpace"] = 2;
 
         if (metadata.hasGps
-            && std::isfinite(metadata.latitude)
-            && std::isfinite(metadata.longitude)
-            && std::isfinite(metadata.altitude)
-            && std::abs(metadata.latitude) <= 90.0
-            && std::abs(metadata.longitude) <= 180.0) {
+            && metadata.latitude
+            && metadata.longitude
+            && std::isfinite(*metadata.latitude)
+            && std::isfinite(*metadata.longitude)
+            && std::abs(*metadata.latitude) <= 90.0
+            && std::abs(*metadata.longitude) <= 180.0) {
                 xmp["Xmp.exif.GPSLatitude"] =
-                        xmpCoordinate(metadata.latitude, 'N', 'S');
+                        xmpCoordinate(*metadata.latitude, 'N', 'S');
                 xmp["Xmp.exif.GPSLongitude"] =
-                        xmpCoordinate(metadata.longitude, 'E', 'W');
-                xmp["Xmp.exif.GPSAltitude"] = std::abs(metadata.altitude);
-                xmp["Xmp.exif.GPSAltitudeRef"] = metadata.altitude < 0.0 ? 1 : 0;
+                        xmpCoordinate(*metadata.longitude, 'E', 'W');
+                if (metadata.altitude && std::isfinite(*metadata.altitude)) {
+                        xmp["Xmp.exif.GPSAltitude"] = std::abs(*metadata.altitude);
+                        xmp["Xmp.exif.GPSAltitudeRef"] =
+                                *metadata.altitude < 0.0 ? 1 : 0;
+                }
         }
 }
 
@@ -184,7 +186,7 @@ bool NfXmpWriter::write(const NfPhotoMetadata& metadata,
         try {
                 registerNfXmpNamespace();
                 Exiv2::XmpData xmp;
-                applyMetadata(xmp, metadata, false);
+                applyMetadata(xmp, metadata);
                 return writePacket(xmp, outputFile);
         }
         catch (const Exiv2::Error& error) {
@@ -230,7 +232,7 @@ bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
                         return false;
                 }
 
-                applyMetadata(xmp, metadata, true);
+                applyMetadata(xmp, metadata);
 
                 return writePacket(xmp, outputFile);
         }

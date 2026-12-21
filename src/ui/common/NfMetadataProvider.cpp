@@ -28,7 +28,7 @@
 #include "core/NfThumbnail.h"
 #include "core/NfLogger.h"
 #include "core/NeofluxonCore.h"
-#include "core/NfPhotoMetadataLoader.h"
+#include "core/metadata/NfPhotoMetadataLoader.h"
 #include "core/NfImage.h"
 #include "NfQPixmap.h"
 

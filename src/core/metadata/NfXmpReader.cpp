@@ -178,7 +178,7 @@ void setStringIfPresent(const Exiv2::XmpData& xmp,
 
 void setPositiveIntegerIfPresent(const Exiv2::XmpData& xmp,
                                  const char* key,
-                                 int& destination)
+                                 std::optional<int>& destination)
 {
         if (const auto value = parseInteger(xmpString(xmp, key));
             value && *value > 0)
@@ -187,7 +187,7 @@ void setPositiveIntegerIfPresent(const Exiv2::XmpData& xmp,
 
 void setPositiveNumberIfPresent(const Exiv2::XmpData& xmp,
                                 const char* key,
-                                double& destination)
+                                std::optional<double>& destination)
 {
         if (const auto value = xmpNumber(xmp, key); value && *value > 0.0)
                 destination = *value;
@@ -231,7 +231,7 @@ bool NfXmpReader::read(const std::filesystem::path& inputFile,
                 setStringIfPresent(xmp, "Xmp.dc.rights", result.license);
                 setStringIfPresent(xmp, "Xmp.dc.subject", result.tags);
                 if (const auto value = parseBoolean(xmpString(xmp, "Xmp.nfx.Favorite")))
-                        result.favorite = *value;
+                        result.favorite = *value ? 1 : 0;
                 if (const auto value = parseInteger(xmpString(xmp, "Xmp.nfx.PickStatus"));
                     value && *value >= -1 && *value <= 1)
                         result.pickStatus = *value;
@@ -279,7 +279,7 @@ bool NfXmpReader::read(const std::filesystem::path& inputFile,
                                 if (const auto reference = parseInteger(
                                             xmpString(xmp, "Xmp.exif.GPSAltitudeRef"));
                                     reference && *reference == 1)
-                                        result.altitude = -result.altitude;
+                                        result.altitude = -*result.altitude;
                         }
                         result.hasGps = true;
                 }

@@ -26,7 +26,7 @@
 
 #include "core/NfPhotoId.h"
 #include "core/NfPhoto.h"
-#include "core/NfPhotoMetadata.h"
+#include "core/metadata/NfPhotoMetadata.h"
 
 #include <QObject>
 

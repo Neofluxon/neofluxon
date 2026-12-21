@@ -34,44 +34,44 @@ namespace NfCore {
 struct NfPhotoMetadata
 {
         // Image
-        int width = 0;
-        int height = 0;
-        std::string format;
-        std::int64_t fileSize = 0;
+        std::optional<int> width;
+        std::optional<int> height;
+        std::string format{};
+        std::optional<std::int64_t> fileSize;
 
         // Capture
-        std::chrono::system_clock::time_point dateTaken;
-        std::string cameraMaker;
-        std::string cameraModel;
-        std::string lens;
-        double cameraAspectRatio = 0.0;
-        int iso = -1;
-        double aperture = 0.0;
-        double shutterSpeed = 0.0;
-        double focalLength = 0.0;
+        std::optional<std::chrono::system_clock::time_point> dateTaken;
+        std::string cameraMaker{};
+        std::string cameraModel{};
+        std::string lens{};
+        std::optional<double> cameraAspectRatio;
+        std::optional<int> iso;
+        std::optional<double> aperture;
+        std::optional<double> shutterSpeed;
+        std::optional<double> focalLength;
 
         // Location
-        double latitude = 0.0;
-        double longitude = 0.0;
-        double altitude = 0.0;
+        std::optional<double> latitude;
+        std::optional<double> longitude;
+        std::optional<double> altitude;
         bool hasGps = false;
 
         // Organization
-        int rating = 0;
-        std::string tags;
+        std::optional<int> rating;
+        std::string tags{};
         std::optional<bool> favorite;
         std::optional<int> pickStatus;
 
         // Description
-        std::string title;
-        std::string description;
-        std::string author;
-        std::string license;
+        std::string title{};
+        std::string description{};
+        std::string author{};
+        std::string license{};
 
         // Technical
-        int bitDepth = 0;
-        std::string colorSpace;
-        int orientation = 1;
+        std::optional<int> bitDepth;
+        std::string colorSpace{};
+        std::optional<int> orientation;
 
         // Availability
         bool hasExif = false;

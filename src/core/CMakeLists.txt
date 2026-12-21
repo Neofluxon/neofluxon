@@ -37,10 +37,11 @@ set(CORE_HEADERS
         NfImageDecoder.h
         NfImage.h
         NfImageTask.h
-        NfExifMetadataExtractor.h
-        NfXmpReader.h
-        NfXmpWriter.h
-        NfXmpNamespace.h
+        metadata/NfExifMetadataExtractor.h
+        metadata/NfXmpReader.h
+        metadata/NfXmpWriter.h
+        metadata/NfXmpNamespace.h
+        metadata/NfSidecar.h
         NfJpegImageDecoder.h
         NfLogger.h
         NfPhotoSource.h
@@ -51,13 +52,13 @@ set(CORE_HEADERS
         NfPhoto.h
         NfSupportedFormats.h
         NfPhotoSummary.h
-        NfPhotoMetadata.h
-        NfPhotoMetadataExtractor.h
+        metadata/NfPhotoMetadata.h
+        metadata/NfPhotoMetadataExtractor.h
         NfDirectoryIterator.h
         NfPhotoDirectoryIterator.h
         NfPhotoLoader.h
-        NfPhotoMetadataLoader.h
-        NfPhotoMetadataTask.h
+        metadata/NfPhotoMetadataLoader.h
+        metadata/NfPhotoMetadataTask.h
         NfPngImageDecoder.h
         NfPreview.h
         NfPreviewTask.h
@@ -114,9 +115,10 @@ set(CORE_SOURCES
         NfImageDecoder.cpp
         NfImageDecoderFactory.cpp
         NfImageTask.cpp
-        NfExifMetadataExtractor.cpp
-        NfXmpReader.cpp
-        NfXmpWriter.cpp
+        metadata/NfExifMetadataExtractor.cpp
+        metadata/NfXmpReader.cpp
+        metadata/NfXmpWriter.cpp
+        metadata/NfSidecar.cpp
         NfJpegImageDecoder.cpp
         NfLogger.cpp
         NfFilesystemPhotoSource.cpp
@@ -124,12 +126,12 @@ set(CORE_SOURCES
         NfPhotoScanner.cpp
         NfPhotoId.cpp
         NfPhoto.cpp
-        NfPhotoMetadataExtractor.cpp
+        metadata/NfPhotoMetadataExtractor.cpp
         NfDirectoryIterator.cpp
         NfPhotoDirectoryIterator.cpp
         NfPhotoLoader.cpp
-        NfPhotoMetadataLoader.cpp
-        NfPhotoMetadataTask.cpp
+        metadata/NfPhotoMetadataLoader.cpp
+        metadata/NfPhotoMetadataTask.cpp
         NfPngImageDecoder.cpp
         NfPreview.cpp
         NfPreviewTask.cpp
@@ -169,6 +171,7 @@ add_library(${PROJECT_NAME}::CoreLibrary ALIAS NfCore)
 target_include_directories(NfCore PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/utils
+    ${CMAKE_CURRENT_SOURCE_DIR}/metadata
     ${CMAKE_CURRENT_SOURCE_DIR}/library
     ${CMAKE_CURRENT_SOURCE_DIR}/projects
     ${CMAKE_CURRENT_SOURCE_DIR}/..

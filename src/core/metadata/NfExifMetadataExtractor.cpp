@@ -304,46 +304,52 @@ std::string iptcString(const Exiv2::IptcData& data, const char* key)
         return value;
 }
 
-double exifNumber(const Exiv2::ExifData& data, const char* key)
+std::optional<double> exifNumber(const Exiv2::ExifData& data, const char* key)
 {
         const auto iterator = data.findKey(Exiv2::ExifKey(key));
-        return iterator == data.end() ? 0.0 : iterator->toFloat();
+        return iterator == data.end()
+                ? std::nullopt
+                : std::optional<double>{iterator->toFloat()};
 }
 
-int exifInteger(const Exiv2::ExifData& data, const char* key, int fallback = 0)
+std::optional<int> exifInteger(const Exiv2::ExifData& data, const char* key)
 {
         const auto iterator = data.findKey(Exiv2::ExifKey(key));
-        return iterator == data.end() ? fallback : static_cast<int>(iterator->toInt64());
+        return iterator == data.end()
+                ? std::nullopt
+                : std::optional<int>{static_cast<int>(iterator->toInt64())};
 }
 
-int parseInteger(const std::string& value, int fallback = 0)
+std::optional<int> parseInteger(const std::string& value)
 {
-        int result = fallback;
+        int result{};
         const auto* first = value.data();
         const auto* last = first + value.size();
         const auto conversion = std::from_chars(first, last, result);
-        return conversion.ec == std::errc{} && conversion.ptr == last ? result : fallback;
+        if (conversion.ec != std::errc{} || conversion.ptr != last)
+                return std::nullopt;
+        return result;
 }
 
-std::chrono::system_clock::time_point parseExifDate(const std::string& value)
+std::optional<std::chrono::system_clock::time_point> parseExifDate(
+        const std::string& value)
 {
         std::tm date{};
         std::istringstream stream(value);
         stream >> std::get_time(&date, "%Y:%m:%d %H:%M:%S");
         if (stream.fail())
-                return {};
+                return std::nullopt;
 
-        return NfTimeUtils::fromUtcTm(date).value_or(
-                std::chrono::system_clock::time_point{});
+        return NfTimeUtils::fromUtcTm(date);
 }
 
-double gpsCoordinate(const Exiv2::ExifData& data,
-                     const char* key,
-                     const char* referenceKey)
+std::optional<double> gpsCoordinate(const Exiv2::ExifData& data,
+                                    const char* key,
+                                    const char* referenceKey)
 {
         const auto iterator = data.findKey(Exiv2::ExifKey(key));
         if (iterator == data.end() || iterator->count() < 3)
-                return 0.0;
+                return std::nullopt;
 
         auto coordinate = static_cast<double>(iterator->toFloat(0))
                 + static_cast<double>(iterator->toFloat(1)) / 60.0
@@ -424,8 +430,10 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
                 const auto& iptc = openedImage.image->iptcData();
 
                 NfPhotoMetadata metadata;
-                metadata.width = static_cast<int>(openedImage.image->pixelWidth());
-                metadata.height = static_cast<int>(openedImage.image->pixelHeight());
+                if (const auto width = openedImage.image->pixelWidth(); width > 0)
+                        metadata.width = static_cast<int>(width);
+                if (const auto height = openedImage.image->pixelHeight(); height > 0)
+                        metadata.height = static_cast<int>(height);
                 metadata.format = formatText;
 
                 if (const auto fileSize = m_photo.sizeOnDisk())
@@ -441,7 +449,7 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
                           })
                         : lensName->toString();
 
-                metadata.iso = exifInteger(exif, "Exif.Photo.ISOSpeedRatings", -1);
+                metadata.iso = exifInteger(exif, "Exif.Photo.ISOSpeedRatings");
                 metadata.aperture = exifNumber(exif, "Exif.Photo.FNumber");
                 metadata.shutterSpeed = exifNumber(exif, "Exif.Photo.ExposureTime");
                 metadata.focalLength = exifNumber(exif, "Exif.Photo.FocalLength");
@@ -470,7 +478,7 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
                         xmpString(xmp, "Xmp.dc.rights")
                 });
                 metadata.rating = exifInteger(exif, "Exif.Image.Rating");
-                if (metadata.rating == 0)
+                if (!metadata.rating || *metadata.rating == 0)
                         metadata.rating = parseInteger(xmpString(xmp, "Xmp.xmp.Rating"));
                 metadata.tags = firstNonEmpty({
                         xmpString(xmp, "Xmp.dc.subject"),
@@ -479,26 +487,34 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
 
                 metadata.bitDepth = exifInteger(exif, "Exif.Image.BitsPerSample");
                 const auto colorSpace = exifInteger(exif, "Exif.Photo.ColorSpace");
-                metadata.colorSpace = colorSpace == 1
+                metadata.colorSpace = colorSpace && *colorSpace == 1
                         ? "sRGB"
-                        : colorSpace == 2
+                        : colorSpace && *colorSpace == 2
                         ? "Adobe RGB"
                         : "";
-                metadata.orientation = exifInteger(exif, "Exif.Image.Orientation", 1);
+                metadata.orientation = exifInteger(exif, "Exif.Image.Orientation");
 
                 const auto latitudeRef = exifString(exif, "Exif.GPSInfo.GPSLatitudeRef");
                 const auto longitudeRef = exifString(exif, "Exif.GPSInfo.GPSLongitudeRef");
                 if (!latitudeRef.empty() && !longitudeRef.empty()
                     && exif.findKey(Exiv2::ExifKey("Exif.GPSInfo.GPSLatitude")) != exif.end()
                     && exif.findKey(Exiv2::ExifKey("Exif.GPSInfo.GPSLongitude")) != exif.end()) {
-                        metadata.latitude = gpsCoordinate(
+                        const auto latitude = gpsCoordinate(
                                 exif, "Exif.GPSInfo.GPSLatitude", "Exif.GPSInfo.GPSLatitudeRef");
-                        metadata.longitude = gpsCoordinate(
+                        const auto longitude = gpsCoordinate(
                                 exif, "Exif.GPSInfo.GPSLongitude", "Exif.GPSInfo.GPSLongitudeRef");
-                        metadata.altitude = exifNumber(exif, "Exif.GPSInfo.GPSAltitude");
-                        if (exifInteger(exif, "Exif.GPSInfo.GPSAltitudeRef") == 1)
-                                metadata.altitude = -metadata.altitude;
-                        metadata.hasGps = true;
+                        if (latitude && longitude) {
+                                metadata.latitude = *latitude;
+                                metadata.longitude = *longitude;
+                                metadata.altitude =
+                                        exifNumber(exif, "Exif.GPSInfo.GPSAltitude");
+                                if (const auto altitudeRef =
+                                            exifInteger(exif, "Exif.GPSInfo.GPSAltitudeRef");
+                                    altitudeRef && *altitudeRef == 1
+                                    && metadata.altitude)
+                                        metadata.altitude = -*metadata.altitude;
+                                metadata.hasGps = true;
+                        }
                 }
 
                 metadata.hasExif = !exif.empty();
@@ -528,7 +544,7 @@ std::optional<int> NfExifMetadataExtractor::orientation() const
 
                 openedImage.image->readMetadata();
                 return exifInteger(openedImage.image->exifData(),
-                                   "Exif.Image.Orientation", 1);
+                                   "Exif.Image.Orientation");
         }
         catch (const Exiv2::Error& error) {
                 NF_LOG_ERROR("can't read image orientation from " << path

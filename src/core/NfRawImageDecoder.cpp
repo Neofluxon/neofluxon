@@ -56,8 +56,10 @@ std::optional<NfPhotoMetadata> NfRawImageDecoder::metadata() const
         const auto& lens = rawProcessor.imgdata.lens;
 
         NfPhotoMetadata metadata;
-        metadata.width = sizes.width;
-        metadata.height = sizes.height;
+        if (sizes.width > 0)
+                metadata.width = sizes.width;
+        if (sizes.height > 0)
+                metadata.height = sizes.height;
         if (sizes.raw_aspect >= LIBRAW_IMAGE_ASPECT_MINIMAL_REAL_ASPECT_VALUE
             && sizes.raw_aspect <= LIBRAW_IMAGE_ASPECT_MAXIMAL_REAL_ASPECT_VALUE)
                 metadata.cameraAspectRatio = sizes.raw_aspect / 1000.0;
@@ -68,17 +70,22 @@ std::optional<NfPhotoMetadata> NfRawImageDecoder::metadata() const
         metadata.cameraModel = idata.model;
         metadata.lens = lens.makernotes.Lens;
 
-        metadata.iso = other.iso_speed;
-        metadata.aperture = other.aperture;
-        metadata.shutterSpeed = other.shutter;
-        metadata.focalLength = other.focal_len;
+        if (other.iso_speed > 0)
+                metadata.iso = other.iso_speed;
+        if (other.aperture > 0)
+                metadata.aperture = other.aperture;
+        if (other.shutter > 0)
+                metadata.shutterSpeed = other.shutter;
+        if (other.focal_len > 0)
+                metadata.focalLength = other.focal_len;
         if (other.timestamp > 0)
                 metadata.dateTaken =
                         std::chrono::system_clock::from_time_t(other.timestamp);
 
         metadata.description = other.desc;
         metadata.author = other.artist;
-        metadata.bitDepth = static_cast<int>(color.raw_bps);
+        if (color.raw_bps > 0)
+                metadata.bitDepth = static_cast<int>(color.raw_bps);
         metadata.colorSpace = color.ExifColorSpace == 1
                 ? "sRGB"
                 : color.ExifColorSpace == 2
@@ -97,9 +104,9 @@ std::optional<NfPhotoMetadata> NfRawImageDecoder::metadata() const
                         + gps.longitude[1] / 60.0
                         + gps.longitude[2] / 3600.0;
                 if (gps.latref == 'S')
-                        metadata.latitude = -metadata.latitude;
+                        metadata.latitude = -*metadata.latitude;
                 if (gps.longref == 'W')
-                        metadata.longitude = -metadata.longitude;
+                        metadata.longitude = -*metadata.longitude;
                 metadata.altitude = gps.altitude;
                 metadata.hasGps = true;
         }

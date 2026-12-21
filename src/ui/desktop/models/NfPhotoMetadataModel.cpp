@@ -157,17 +157,23 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
                             QString::fromStdString(
                                     NfFileUtils::pathToUtf8(m_photo.path())));
         m_items.emplaceBack(tr("Size"),
-                            formatFileSize(metadata.fileSize));
-        m_items.emplaceBack(tr("Format"),
-                            QString::fromStdString(metadata.format));
-        m_items.emplaceBack(tr("Dimensions"),
-                            QStringLiteral("%1 × %2")
-                            .arg(metadata.width)
-                            .arg(metadata.height));
+                            metadata.fileSize && *metadata.fileSize >= 0
+                            ? formatFileSize(
+                                      static_cast<std::uint64_t>(*metadata.fileSize))
+                            : QString{});
+        m_items.emplaceBack(tr("Format"), QString::fromStdString(metadata.format));
+        QString dimensions;
+        if (metadata.width && metadata.height)
+                dimensions = QStringLiteral("%1 × %2")
+                        .arg(*metadata.width)
+                        .arg(*metadata.height);
+        m_items.emplaceBack(tr("Dimensions"), dimensions);
 
         // Capture
         m_items.emplaceBack(tr("Date taken"),
-                            formatDate(metadata.dateTaken));
+                            metadata.dateTaken
+                            ? formatDate(*metadata.dateTaken)
+                            : QString{});
         m_items.emplaceBack(tr("Camera maker"),
                             QString::fromStdString(metadata.cameraMaker));
         m_items.emplaceBack(tr("Camera model"),
@@ -175,8 +181,8 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
         m_items.emplaceBack(tr("Lens"),
                             QString::fromStdString(metadata.lens));
         QString cameraAspectRatio;
-        if (metadata.cameraAspectRatio > 0.0) {
-                const auto ratio = metadata.cameraAspectRatio;
+        if (metadata.cameraAspectRatio && *metadata.cameraAspectRatio > 0.0) {
+                const auto ratio = *metadata.cameraAspectRatio;
                 if (std::abs(ratio - 1.5) < 0.005)
                         cameraAspectRatio = QStringLiteral("3:2");
                 else if (std::abs(ratio - 1.0) < 0.005)
@@ -199,36 +205,41 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
         }
         m_items.emplaceBack(tr("Aspect ratio"), cameraAspectRatio);
         m_items.emplaceBack(tr("ISO"),
-                            metadata.iso >= 0
-                            ? QString::number(metadata.iso)
+                            metadata.iso && *metadata.iso >= 0
+                            ? QString::number(*metadata.iso)
                             : QString{});
         m_items.emplaceBack(tr("Aperture"),
-                            metadata.aperture > 0.0
+                            metadata.aperture && *metadata.aperture > 0.0
                             ? QStringLiteral("f/%1")
-                            .arg(metadata.aperture, 0, 'f', 1)
+                            .arg(*metadata.aperture, 0, 'f', 1)
                             : QString{});
         m_items.emplaceBack(tr("Shutter speed"),
-                            formatShutterSpeed(metadata.shutterSpeed));
+                            metadata.shutterSpeed
+                            ? formatShutterSpeed(*metadata.shutterSpeed)
+                            : QString{});
         m_items.emplaceBack(tr("Focal length"),
-                            metadata.focalLength > 0.0
+                            metadata.focalLength && *metadata.focalLength > 0.0
                             ? QStringLiteral("%1 mm")
-                            .arg(metadata.focalLength, 0, 'f', 0)
+                            .arg(*metadata.focalLength, 0, 'f', 0)
                             : QString{});
 
         // Location
-        if (metadata.hasGps) {
+        if (metadata.hasGps && metadata.latitude && metadata.longitude) {
                 m_items.emplaceBack(tr("Latitude"),
-                                    QString::number(metadata.latitude, 'f', 6));
+                                    QString::number(*metadata.latitude, 'f', 6));
                 m_items.emplaceBack(tr("Longitude"),
-                                    QString::number(metadata.longitude, 'f', 6));
-                m_items.emplaceBack(tr("Altitude"),
-                                    QStringLiteral("%1 m")
-                                    .arg(metadata.altitude, 0, 'f', 1));
+                                    QString::number(*metadata.longitude, 'f', 6));
+                if (metadata.altitude)
+                        m_items.emplaceBack(tr("Altitude"),
+                                            QStringLiteral("%1 m")
+                                            .arg(*metadata.altitude, 0, 'f', 1));
         }
 
         // Organization
         m_items.emplaceBack(tr("Rating"),
-                            QString::number(metadata.rating));
+                            metadata.rating
+                            ? QString::number(*metadata.rating)
+                            : QString{});
         m_items.emplaceBack(tr("Tags"),
                             QString::fromStdString(metadata.tags));
 
@@ -244,13 +255,15 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
 
         // Technical
         m_items.emplaceBack(tr("Bit depth"),
-                            metadata.bitDepth > 0
-                            ? QString::number(metadata.bitDepth)
+                            metadata.bitDepth && *metadata.bitDepth > 0
+                            ? QString::number(*metadata.bitDepth)
                             : QString{});
         m_items.emplaceBack(tr("Color space"),
                             QString::fromStdString(metadata.colorSpace));
         m_items.emplaceBack(tr("Orientation"),
-                            QString::number(metadata.orientation));
+                            metadata.orientation
+                            ? QString::number(*metadata.orientation)
+                            : QString{});
         m_items.emplaceBack(tr("EXIF"),
                             metadata.hasExif ? tr("Yes") : tr("No"));
 }
@@ -274,9 +287,6 @@ QString NfPhotoMetadataModel::formatFileSize(std::uint64_t size)
 
 QString NfPhotoMetadataModel::formatDate(const std::chrono::system_clock::time_point& date)
 {
-        if (date == std::chrono::system_clock::time_point{})
-                return {};
-
         const auto time = std::chrono::system_clock::to_time_t(date);
         const auto localTime = QDateTime::fromSecsSinceEpoch(time);
 
