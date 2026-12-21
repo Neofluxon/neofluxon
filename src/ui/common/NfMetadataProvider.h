@@ -35,7 +35,7 @@
 
 namespace NfCore {
 class NeofluxonCore;
-class NfPhotoMetadataLoader;
+class NfPhotoMetadataManager;
 }
 
 namespace NfUi {
@@ -49,10 +49,15 @@ public:
                                     QObject* parent = nullptr);
         ~NfMetadataProvider();
         void getMetadata(const NfCore::NfPhoto &photo) const;
+        void updateMetadata(const NfCore::NfPhoto& photo,
+                            const NfCore::NfPhotoMetadata& metadata) const;
 
 signals:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,
                              const NfCore::NfPhotoMetadata &metadata);
+        void metadataUpdateFinished(const NfCore::NfPhotoId& photoId,
+                                    const NfCore::NfPhotoMetadata& metadata,
+                                    bool succeeded);
 
 private slots:
         void onTimeout();
@@ -60,7 +65,7 @@ private slots:
 private:
         void processMetadata();
 
-        NfCore::NfPhotoMetadataLoader *m_metadataLoader;
+        NfCore::NfPhotoMetadataManager *m_metadataManager;
 };
 
 } // namespace NfUi

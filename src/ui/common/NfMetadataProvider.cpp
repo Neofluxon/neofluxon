@@ -28,7 +28,7 @@
 #include "core/NfThumbnail.h"
 #include "core/NfLogger.h"
 #include "core/NeofluxonCore.h"
-#include "core/metadata/NfPhotoMetadataLoader.h"
+#include "core/metadata/NfPhotoMetadataManager.h"
 #include "core/NfImage.h"
 #include "NfQPixmap.h"
 
@@ -43,7 +43,7 @@ namespace NfUi {
 NfMetadataProvider::NfMetadataProvider(NeofluxonCore *core,
                                        QObject* parent)
         : QObject(parent)
-        , m_metadataLoader{core->metadataLoader()}
+        , m_metadataManager{core->metadataManager()}
 {
         auto timer = new QTimer(this);
         QObject::connect(timer,
@@ -60,7 +60,14 @@ NfMetadataProvider::~NfMetadataProvider()
 
 void NfMetadataProvider::getMetadata(const NfPhoto &photo) const
 {
-        m_metadataLoader->requestMetadata(photo);
+        m_metadataManager->requestMetadata(photo);
+}
+
+void NfMetadataProvider::updateMetadata(
+        const NfPhoto& photo,
+        const NfPhotoMetadata& metadata) const
+{
+        m_metadataManager->updateMetadata(photo, metadata);
 }
 
 void NfMetadataProvider::onTimeout()
@@ -70,16 +77,19 @@ void NfMetadataProvider::onTimeout()
 
 void NfMetadataProvider::processMetadata()
 {
-        auto metadataList = m_metadataLoader->takeMetadata();
-        if (metadataList.empty())
-                return;
-
+        auto metadataList = m_metadataManager->takeMetadata();
         for (const auto &metadata: metadataList) {
                 // TODO: optimize this to send updates only
                 // to a perticular requester.
                 NF_LOG_DEBUG("emit metadata");
                 emit metadataUpdated(metadata.first, metadata.second);
         }
+
+        const auto updates = m_metadataManager->takeMetadataUpdates();
+        for (const auto& update : updates)
+                emit metadataUpdateFinished(update.photoId,
+                                            update.metadata,
+                                            update.succeeded);
 }
 
 } // namespace NfUi

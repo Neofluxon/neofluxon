@@ -27,6 +27,7 @@
 #include "core/NfPhoto.h"
 #include "core/NfPhotoId.h"
 #include "core/NfPhotoSource.h"
+#include "core/metadata/NfPhotoMetadata.h"
 #include "NfUiBrowserState.h"
 
 #include <QAbstractListModel>
@@ -98,10 +99,15 @@ protected slots:
         void onPhotosLoaded(const std::vector<NfPhoto> &newPhotos);
         void onThumbnailsLoaded(const std::vector<NfPhotoId> &ids);
         void onPreviewsLoaded(const std::vector<NfPhotoId> &ids);
+        void onMetadataUpdateFinished(const NfPhotoId& photoId,
+                                      const NfPhotoMetadata& metadata,
+                                      bool succeeded);
 
 private:
         QPixmap getPreview(const QModelIndex& index) const;
         bool acceptsPhoto(const NfPhoto& photo) const;
+        bool updatePhotoSidecar(const NfPhoto& photo,
+                                const NfPhotoMetadata& metadata) const;
         void rebuildVisiblePhotos();
         void rebuildIndexMap();
         void refreshPhotoIndex(const QModelIndex& index, bool rebuild);

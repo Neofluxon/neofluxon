@@ -1,5 +1,5 @@
 /**
- * File name: NfPhotoMetadataLoader.cpp
+ * File name: NfPhotoMetadataManager.cpp
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,26 +21,41 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#include "NfPhotoMetadataLoader.h"
+#include "NfPhotoMetadataManager.h"
 #include "utils/NfFileUtils.h"
 #include "NfScheduler.h"
 #include "NfLogger.h"
 
 namespace NfCore {
 
-NfPhotoMetadataLoader::NfPhotoMetadataLoader(NfPhotoMetadataLoaderContext ctx)
+namespace {
+
+void mergeSidecarUpdate(NfPhotoMetadata& queued,
+                        const NfPhotoMetadata& update)
+{
+        if (update.rating)
+                queued.rating = update.rating;
+        if (update.favorite)
+                queued.favorite = update.favorite;
+        if (update.pickStatus)
+                queued.pickStatus = update.pickStatus;
+}
+
+} // namespace
+
+NfPhotoMetadataManager::NfPhotoMetadataManager(NfPhotoMetadataManagerContext ctx)
         : m_context {std::move(ctx)}
         , m_scheduler{m_context.scheduler}
 {
 }
 
-NfPhotoMetadataLoader::~NfPhotoMetadataLoader()
+NfPhotoMetadataManager::~NfPhotoMetadataManager()
 {
         NF_LOG_DEBUG("called");
 }
 
-void NfPhotoMetadataLoader::requestMetadata(const NfPhoto &photo,
-                                            NfRequestType request)
+void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
+                                             NfRequestType request)
 {
         std::scoped_lock lock(m_mutex);
 
@@ -85,14 +100,74 @@ void NfPhotoMetadataLoader::requestMetadata(const NfPhoto &photo,
                      << NfFileUtils::pathToUtf8(photo.path()));
 }
 
+void NfPhotoMetadataManager::updateMetadata(const NfPhoto& photo,
+                                            const NfPhotoMetadata& metadata)
+{
+        std::scoped_lock lock(m_mutex);
+        const auto [it, inserted] = m_pendingSidecarUpdates.try_emplace(
+                photo.id(),
+                PendingSidecarUpdate{photo, std::nullopt});
+        if (!inserted) {
+                if (!it->second.queuedMetadata)
+                        it->second.queuedMetadata = metadata;
+                else
+                        mergeSidecarUpdate(*it->second.queuedMetadata, metadata);
+                return;
+        }
+
+        submitSidecarUpdateTask(photo, metadata);
+}
+
+void NfPhotoMetadataManager::submitSidecarUpdateTask(
+        const NfPhoto& photo,
+        const NfPhotoMetadata& metadata)
+{
+        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(photo, metadata);
+        task->setPriority(NfTask::Priority::Immediate);
+        const auto photoId = photo.id();
+        task->setResult([this, photoId, metadata](
+                                NfTask* result,
+                                NfTask::TaskStatus status) {
+                if (!dynamic_cast<NfPhotoMetadataUpdateTask*>(result))
+                        return;
+
+                std::scoped_lock lock(m_mutex);
+                m_metadataUpdateQueue.push_back(
+                        {photoId, metadata, status == NfTask::TaskStatus::Success});
+                const auto it = m_pendingSidecarUpdates.find(photoId);
+                if (it == m_pendingSidecarUpdates.end())
+                        return;
+
+                if (!it->second.queuedMetadata) {
+                        m_pendingSidecarUpdates.erase(it);
+                        return;
+                }
+
+                auto queuedMetadata = std::move(*it->second.queuedMetadata);
+                it->second.queuedMetadata.reset();
+                submitSidecarUpdateTask(it->second.photo, queuedMetadata);
+        });
+
+        m_scheduler->submit(std::move(task));
+}
+
 std::vector<std::pair<NfPhotoId, NfPhotoMetadata>>
-NfPhotoMetadataLoader::takeMetadata()
+NfPhotoMetadataManager::takeMetadata()
 {
         std::scoped_lock lock(m_mutex);
         auto metadata = std::move(m_metadataQueue);
         for (const auto& item : metadata)
                 m_pendingRequests.erase(item.first);
         return metadata;
+}
+
+std::vector<NfPhotoMetadataUpdateResult>
+NfPhotoMetadataManager::takeMetadataUpdates()
+{
+        std::scoped_lock lock(m_mutex);
+        auto updates = std::move(m_metadataUpdateQueue);
+        m_metadataUpdateQueue.clear();
+        return updates;
 }
 
 } // namespace NfCore

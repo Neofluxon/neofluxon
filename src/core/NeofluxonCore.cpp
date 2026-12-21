@@ -25,7 +25,7 @@
 #include "NfThreadAllocationManager.h"
 #include "NfPhotoLoaderContext.h"
 #include "NfPhotoLoader.h"
-#include "NfPhotoMetadataLoader.h"
+#include "NfPhotoMetadataManager.h"
 #include "NfApplicationPaths.h"
 #include "NfDatabase.h"
 #include "NfProjectsManager.h"
@@ -148,7 +148,7 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                         .projectsManager = projectsManager.get(),
                         .libraryManager = libraryManager.get()});
 
-                auto metadataLoader = std::make_unique<NfPhotoMetadataLoader>(NfPhotoMetadataLoaderContext{
+                auto metadataManager = std::make_unique<NfPhotoMetadataManager>(NfPhotoMetadataManagerContext{
                         .thumbnailCache = thumbnailCache.get(),
                         .previewCache = previewCache.get(),
                         .scheduler = foregroundScheduler.get(),
@@ -166,7 +166,7 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                 m_projectsManager = std::move(projectsManager);
                 m_libraryManager = std::move(libraryManager);
                 m_photoLoader = std::move(photoLoader);
-                m_metadataLoader = std::move(metadataLoader);
+                m_metadataManager = std::move(metadataManager);
                 m_userTaskManager = std::move(userTaskManager);
         } catch (const std::exception& exception) {
                 errorMessage = "Unable to initialize application core: ";
@@ -187,9 +187,9 @@ NfPhotoLoader* NeofluxonCore::photoLoader() const
         return m_photoLoader.get();
 }
 
-NfPhotoMetadataLoader* NeofluxonCore::metadataLoader() const
+NfPhotoMetadataManager* NeofluxonCore::metadataManager() const
 {
-        return m_metadataLoader.get();
+        return m_metadataManager.get();
 }
 
 NfProjectsManager* NeofluxonCore::projectsManager() const

@@ -1,5 +1,5 @@
 /**
- * File name: NfPhotoMetadataLoader.h
+ * File name: NfPhotoMetadataManager.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,13 +21,14 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_PHOTO_METADATA_LOADER_H
-#define NF_PHOTO_METADATA_LOADER_H
+#ifndef NF_PHOTO_METADATA_MANAGER_H
+#define NF_PHOTO_METADATA_MANAGER_H
 
 #include "NfPhoto.h"
 #include "NfPhotoId.h"
 #include "NfPhotoMetadata.h"
 #include "NfPhotoMetadataTask.h"
+#include "NfPhotoMetadataUpdateTask.h"
 #include "NfTask.h"
 #include "NfPhotoSource.h"
 #include "NfPhotoLoaderContext.h"
@@ -38,6 +39,7 @@
 #include <mutex>
 #include <utility>
 #include <unordered_map>
+#include <optional>
 
 namespace NfCore {
 
@@ -45,26 +47,45 @@ class NfScheduler;
 class NfImage;
 class NfCache;
 
-using NfPhotoMetadataLoaderContext = NfPhotoLoaderContext;
+using NfPhotoMetadataManagerContext = NfPhotoLoaderContext;
 
-class NfPhotoMetadataLoader {
+struct NfPhotoMetadataUpdateResult {
+        NfPhotoId photoId;
+        NfPhotoMetadata metadata;
+        bool succeeded{false};
+};
+
+class NfPhotoMetadataManager {
 public:
-        NfPhotoMetadataLoader(NfPhotoMetadataLoaderContext ctx);
-        ~NfPhotoMetadataLoader();
+        NfPhotoMetadataManager(NfPhotoMetadataManagerContext ctx);
+        ~NfPhotoMetadataManager();
         void requestMetadata(const NfPhoto &photo,
                              NfRequestType request = NfRequestType::SelectedMetadata);
+        void updateMetadata(const NfPhoto& photo,
+                            const NfPhotoMetadata& metadata);
         std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> takeMetadata();
+        std::vector<NfPhotoMetadataUpdateResult> takeMetadataUpdates();
 
  protected:
 
  private:
-         NfPhotoMetadataLoaderContext m_context;
+         struct PendingSidecarUpdate {
+                 NfPhoto photo;
+                 std::optional<NfPhotoMetadata> queuedMetadata;
+         };
+
+         void submitSidecarUpdateTask(const NfPhoto& photo,
+                                      const NfPhotoMetadata& metadata);
+
+         NfPhotoMetadataManagerContext m_context;
          NfScheduler* m_scheduler;
          std::mutex m_mutex;
          std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> m_metadataQueue;
+         std::vector<NfPhotoMetadataUpdateResult> m_metadataUpdateQueue;
          std::unordered_map<NfPhotoId, NfTask::TaskId> m_pendingRequests;
+         std::unordered_map<NfPhotoId, PendingSidecarUpdate> m_pendingSidecarUpdates;
  };
 
 } // namespace NfCore
 
-#endif // NF_PHOTO_METADATA_LOADER_H
+#endif // NF_PHOTO_METADATA_MANAGER_H

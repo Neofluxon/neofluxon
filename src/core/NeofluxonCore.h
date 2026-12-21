@@ -33,7 +33,7 @@
 namespace NfCore {
 
 class NfPhotoLoader;
-class NfPhotoMetadataLoader;
+class NfPhotoMetadataManager;
 class NfCache;
 class NfDiskCache;
 class NfScheduler;
@@ -54,7 +54,7 @@ public:
         NeofluxonCore& operator=(NeofluxonCore&&) noexcept = default;
         [[nodiscard]] bool initialize(std::string& errorMessage);
         NfPhotoLoader* photoLoader() const;
-        NfPhotoMetadataLoader* metadataLoader() const;
+        NfPhotoMetadataManager* metadataManager() const;
         NfProjectsManager* projectsManager() const;
         NfLibraryManager* libraryManager() const;
         NfCache* thumbnailCache() const;
@@ -76,7 +76,7 @@ private:
         std::unique_ptr<NfProjectsManager> m_projectsManager;
         std::unique_ptr<NfLibraryManager> m_libraryManager;
         std::unique_ptr<NfPhotoLoader> m_photoLoader;
-        std::unique_ptr<NfPhotoMetadataLoader> m_metadataLoader;
+        std::unique_ptr<NfPhotoMetadataManager> m_metadataManager;
         std::unique_ptr<NfUserTaskManager> m_userTaskManager;
 };
 

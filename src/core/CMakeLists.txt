@@ -57,8 +57,9 @@ set(CORE_HEADERS
         NfDirectoryIterator.h
         NfPhotoDirectoryIterator.h
         NfPhotoLoader.h
-        metadata/NfPhotoMetadataLoader.h
+        metadata/NfPhotoMetadataManager.h
         metadata/NfPhotoMetadataTask.h
+        metadata/NfPhotoMetadataUpdateTask.h
         NfPngImageDecoder.h
         NfPreview.h
         NfPreviewTask.h
@@ -130,8 +131,9 @@ set(CORE_SOURCES
         NfDirectoryIterator.cpp
         NfPhotoDirectoryIterator.cpp
         NfPhotoLoader.cpp
-        metadata/NfPhotoMetadataLoader.cpp
+        metadata/NfPhotoMetadataManager.cpp
         metadata/NfPhotoMetadataTask.cpp
+        metadata/NfPhotoMetadataUpdateTask.cpp
         NfPngImageDecoder.cpp
         NfPreview.cpp
         NfPreviewTask.cpp
