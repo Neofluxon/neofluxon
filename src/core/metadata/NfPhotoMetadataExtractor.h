@@ -38,6 +38,7 @@ class NfPhotoMetadataExtractor {
 public:
         explicit NfPhotoMetadataExtractor(const NfPhoto& photo);
         std::optional<NfPhotoSummary> summaryInfo() const;
+        std::optional<NfPhotoSummary> sidecarSummaryInfo() const;
         std::optional<NfPhotoMetadata> metadata() const;
 
 private:

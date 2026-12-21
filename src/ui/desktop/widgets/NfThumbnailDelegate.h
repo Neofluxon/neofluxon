@@ -70,9 +70,7 @@ public:
                                 const QModelIndex& rejectIndex);
         void setPickRejectPressed(const QModelIndex& pickIndex,
                                   const QModelIndex& rejectIndex);
-        void setHasControls(bool b = true);
         void setThumbnailSize(const QSize& size);
-        bool hasControls() const;
         int controlsHeight() const;
 
 signals:
@@ -122,7 +120,6 @@ private:
         int m_bottomPadding;
         QSize m_thumbnailSize;
         int m_controlsHeight{32};
-        bool m_hasControls{false};
 };
 
 } // namespace NfDesktop

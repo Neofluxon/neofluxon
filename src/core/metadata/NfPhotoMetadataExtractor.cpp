@@ -82,7 +82,7 @@ void mergeSidecarMetadata(NfPhotoMetadata& metadata,
         metadata.hasGps = metadata.hasGps || sidecarMetadata.hasGps;
 }
 
-void loadSidecarMetadata(const NfPhoto& photo, NfPhotoMetadata& metadata)
+std::optional<NfPhotoMetadata> readSidecarMetadata(const NfPhoto& photo)
 {
         const NfSidecar sidecar(photo);
         std::error_code error;
@@ -91,12 +91,20 @@ void loadSidecarMetadata(const NfPhoto& photo, NfPhotoMetadata& metadata)
                 if (error)
                         NF_LOG_ERROR("can't check for XMP sidecar " << sidecar.path()
                                      << ": " << error.message());
-                return;
+                return std::nullopt;
         }
 
         NfPhotoMetadata sidecarMetadata;
         if (sidecar.read(sidecarMetadata))
-                mergeSidecarMetadata(metadata, sidecarMetadata);
+                return sidecarMetadata;
+
+        return std::nullopt;
+}
+
+void loadSidecarMetadata(const NfPhoto& photo, NfPhotoMetadata& metadata)
+{
+        if (auto sidecarMetadata = readSidecarMetadata(photo))
+                mergeSidecarMetadata(metadata, *sidecarMetadata);
 }
 
 } // namespace
@@ -126,6 +134,20 @@ std::optional<NfPhotoSummary> NfPhotoMetadataExtractor::summaryInfo() const
         info.favorite = photoMetadata->favorite.value_or(false);
         info.pickStatus = photoMetadata->pickStatus.value_or(0);
         info.hasExif = photoMetadata->hasExif;
+
+        return info;
+}
+
+std::optional<NfPhotoSummary> NfPhotoMetadataExtractor::sidecarSummaryInfo() const
+{
+        auto photoMetadata = readSidecarMetadata(m_photo);
+        if (!photoMetadata)
+                return std::nullopt;
+
+        NfPhotoSummary info;
+        info.rating = photoMetadata->rating.value_or(0);
+        info.favorite = photoMetadata->favorite.value_or(false);
+        info.pickStatus = photoMetadata->pickStatus.value_or(0);
 
         return info;
 }

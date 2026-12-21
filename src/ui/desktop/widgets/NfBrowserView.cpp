@@ -53,7 +53,7 @@ NfBrowserView::NfBrowserView(const NfDesktopContext& context,
         m_mainLayout->setContentsMargins(0, 0, 0, 0);
         m_mainLayout->setSpacing(0);
 
-        m_thumbnailsView = new NfThumbnailsView(context, this);
+        m_thumbnailsView = new NfThumbnailsView(this);
         m_thumbnailsView->setModel(m_model);
         m_mainLayout->addWidget(m_thumbnailsView);
 

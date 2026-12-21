@@ -24,7 +24,6 @@
 #include "NfThumbnailsView.h"
 #include "NfBrowserModel.h"
 #include "NfThumbnailDelegate.h"
-#include "NfDesktopContext.h"
 #include "NfUiState.h"
 #include "core/NfLogger.h"
 
@@ -36,18 +35,15 @@
 
 namespace NfDesktop {
 
-NfThumbnailsView::NfThumbnailsView(const NfDesktopContext& context, QWidget* parent)
+NfThumbnailsView::NfThumbnailsView(QWidget* parent)
         : QListView(parent)
         , m_layoutMode{LayoutMode::GridView}
         , m_thumbnailSize{180, 120}
-        , m_hasControls{context.uiState()->mode() == NfUi::NfUiMode::Library
-                        || context.uiState()->mode() == NfUi::NfUiMode::Project}
 
 {
         setAttribute(Qt::WA_StyledBackground, true);
 
         m_thumbnailDelegate = new NfThumbnailDelegate(this);
-        m_thumbnailDelegate->setHasControls(m_hasControls);
         setItemDelegate(m_thumbnailDelegate);
         QObject::connect(m_thumbnailDelegate,
                          &NfThumbnailDelegate::favoriteToggleRequested,
@@ -139,8 +135,7 @@ void NfThumbnailsView::setThumbnailSize(const QSize &thumSize)
         m_thumbnailDelegate->setThumbnailSize(m_thumbnailSize);
 
         auto itemSize = m_thumbnailSize;
-        if (m_hasControls)
-                itemSize.rheight() += m_thumbnailDelegate->controlsHeight();
+        itemSize.rheight() += m_thumbnailDelegate->controlsHeight();
         setGridSize(itemSize);
 
         updateFilmstripHeight();
@@ -346,7 +341,7 @@ void NfThumbnailsView::updateFilmstripHeight()
         const int viewportOverhead = 2 * frameWidth()
                 + margins.top() + margins.bottom();
         const int filmstripContentHeight = m_thumbnailSize.height()
-                + (m_hasControls ? m_thumbnailDelegate->controlsHeight() : 0);
+                + m_thumbnailDelegate->controlsHeight();
         const int filmstripHeight = filmstripContentHeight
                 + viewportOverhead + scrollBarHeight;
         if (minimumHeight() != filmstripHeight
@@ -632,7 +627,7 @@ void NfThumbnailsView::processEnterKey(QKeyEvent* event)
 
 void NfThumbnailsView::processFavoriteKey(QKeyEvent* event)
 {
-        if (!m_hasControls || event->modifiers() != Qt::NoModifier)
+        if (event->modifiers() != Qt::NoModifier)
                 return;
 
         auto* browserModel = qobject_cast<NfBrowserModel*>(model());
@@ -655,7 +650,7 @@ void NfThumbnailsView::processFavoriteKey(QKeyEvent* event)
 
 void NfThumbnailsView::processRatingKey(QKeyEvent* event)
 {
-        if (!m_hasControls || event->modifiers() != Qt::NoModifier)
+        if (event->modifiers() != Qt::NoModifier)
                 return;
 
         auto* browserModel = qobject_cast<NfBrowserModel*>(model());
@@ -682,7 +677,7 @@ void NfThumbnailsView::processRatingKey(QKeyEvent* event)
 
 void NfThumbnailsView::processPickStatusKey(QKeyEvent* event, int pickStatus)
 {
-        if (!m_hasControls || event->modifiers() != Qt::NoModifier)
+        if (event->modifiers() != Qt::NoModifier)
                 return;
 
         auto* browserModel = qobject_cast<NfBrowserModel*>(model());

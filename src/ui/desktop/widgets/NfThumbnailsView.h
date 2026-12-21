@@ -35,7 +35,6 @@ class QShowEvent;
 
 namespace NfDesktop {
 
-struct NfDesktopContext;
 class NfThumbnailDelegate;
 
 class NfThumbnailsView : public QListView
@@ -48,8 +47,7 @@ public:
                 FilmstripView
         };
 
-        explicit NfThumbnailsView(const NfDesktopContext& context,
-                                  QWidget* parent = nullptr);
+        explicit NfThumbnailsView(QWidget* parent = nullptr);
 
         void setLayoutMode(LayoutMode mode);
         LayoutMode layoutMode() const;
@@ -93,7 +91,6 @@ private:
         QSize m_thumbnailSize;
         int m_gridScrollPosition{0};
         bool m_restoreGridScrollPosition{false};
-        bool m_hasControls{false};
         NfThumbnailDelegate* m_thumbnailDelegate{nullptr};
         bool m_favoritePressActive{false};
         QModelIndex m_favoritePressIndex;

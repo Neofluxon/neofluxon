@@ -153,6 +153,12 @@ bool NfPhoto::loadSummary(bool fileSystemOnly)
                 m_dateTaken = NfFileUtils::modificationTime(m_filePath).value_or(
                                          std::chrono::system_clock::time_point{}
                               );
+                NfPhotoMetadataExtractor extractor(*this);
+                if (auto summary = extractor.sidecarSummaryInfo()) {
+                        setRating(summary->rating);
+                        setFavorite(summary->favorite);
+                        setPickStatus(summary->pickStatus);
+                }
          } else {
                 NfPhotoMetadataExtractor extractor(*this);
                 auto summary = extractor.summaryInfo();

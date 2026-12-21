@@ -58,14 +58,13 @@ QSize NfThumbnailDelegate::sizeHint(const QStyleOptionViewItem& option,
                                     [[maybe_unused]] const QModelIndex& index) const
 {
         auto size = option.decorationSize;
-        if (hasControls())
-                size.rheight() += m_controlsHeight;
+        size.rheight() += m_controlsHeight;
         return size;
 }
 
 QRect NfThumbnailDelegate::thumbnailRect(const QRect& itemRect) const
 {
-        const int bottomPadding = hasControls() ? m_bottomPadding : m_padding;
+        const int bottomPadding = m_bottomPadding;
         if (!m_thumbnailSize.isEmpty()) {
                 return QRect(itemRect.left() + m_padding,
                              itemRect.top() + m_padding,
@@ -77,7 +76,7 @@ QRect NfThumbnailDelegate::thumbnailRect(const QRect& itemRect) const
         return itemRect.adjusted(m_padding,
                                  m_padding,
                                  -m_padding,
-                                 -((hasControls() ? m_controlsHeight : 0) + bottomPadding));
+                                 -(m_controlsHeight + bottomPadding));
 }
 
 QRect NfThumbnailDelegate::controlsRect(const QRect& itemRect) const
@@ -150,19 +149,9 @@ QRect NfThumbnailDelegate::ratingHitRect(const QRect& itemRect, int rating) cons
                      controls.height());
 }
 
-void NfThumbnailDelegate::setHasControls(bool b)
-{
-        m_hasControls = b;
-}
-
 void NfThumbnailDelegate::setThumbnailSize(const QSize& size)
 {
         m_thumbnailSize = size;
-}
-
-bool NfThumbnailDelegate::hasControls() const
-{
-        return m_hasControls;
 }
 
 int NfThumbnailDelegate::controlsHeight() const
@@ -200,7 +189,7 @@ bool NfThumbnailDelegate::editorEvent(QEvent *event,
                                       const QStyleOptionViewItem &option,
                                       const QModelIndex &index)
 {
-        if (!hasControls() || !model || !index.isValid()
+        if (!model || !index.isValid()
             || event->type() != QEvent::MouseButtonRelease)
                 return QStyledItemDelegate::editorEvent(event, model, option, index);
 
@@ -292,8 +281,7 @@ void NfThumbnailDelegate::paint(QPainter* painter,
 
         painter->restore();
 
-        if (hasControls())
-                drawControls(painter, opt, index);
+        drawControls(painter, opt, index);
 }
 
 void NfThumbnailDelegate::drawControls(QPainter *painter,
