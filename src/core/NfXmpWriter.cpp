@@ -1,0 +1,251 @@
+/**
+ * File name: NfXmpWriter.cpp
+ * Project: Neofluxon (a photography workflow software)
+ *
+ * Copyright (C) 2026 Iurie Nistor
+ *
+ * This file is part of Neofluxon.
+ *
+ * Neofluxon is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ */
+
+#include "NfXmpWriter.h"
+
+#include "NfLogger.h"
+#include "NfXmpNamespace.h"
+
+#include <exiv2/exiv2.hpp>
+
+#include <chrono>
+#include <cmath>
+#include <exception>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <string>
+
+namespace NfCore {
+
+namespace {
+
+std::string xmpDate(std::chrono::system_clock::time_point value)
+{
+        const auto dayPoint = std::chrono::floor<std::chrono::days>(value);
+        const std::chrono::year_month_day date{dayPoint};
+        const std::chrono::hh_mm_ss time{value - dayPoint};
+
+        std::ostringstream result;
+        result << std::setfill('0')
+               << std::setw(4) << static_cast<int>(date.year()) << '-'
+               << std::setw(2) << static_cast<unsigned>(date.month()) << '-'
+               << std::setw(2) << static_cast<unsigned>(date.day()) << 'T'
+               << std::setw(2) << time.hours().count() << ':'
+               << std::setw(2) << time.minutes().count() << ':'
+               << std::setw(2) << time.seconds().count() << 'Z';
+
+        return result.str();
+}
+
+std::string xmpCoordinate(double coordinate,
+                          char positiveDirection,
+                          char negativeDirection)
+{
+        const auto absolute = std::abs(coordinate);
+        const auto degrees = static_cast<int>(absolute);
+        const auto minutes = (absolute - degrees) * 60.0;
+
+        std::ostringstream result;
+        result << degrees << ", " << std::fixed
+               << std::setprecision(5) << minutes
+               << (std::signbit(coordinate)
+                   ? negativeDirection : positiveDirection);
+
+        return result.str();
+}
+
+void setIfNotEmpty(Exiv2::XmpData& data,
+                   const char* key,
+                   const std::string& value)
+{
+        if (!value.empty())
+                data[key] = value;
+}
+
+void setIfPositive(Exiv2::XmpData& data,
+                   const char* key,
+                   double value)
+{
+        if (std::isfinite(value) && value > 0.0)
+                data[key] = value;
+}
+
+void applyMetadata(Exiv2::XmpData& xmp,
+                   const NfPhotoMetadata& metadata,
+                   bool update)
+{
+        setIfNotEmpty(xmp, "Xmp.dc.format", metadata.format);
+        setIfNotEmpty(xmp, "Xmp.tiff.Make", metadata.cameraMaker);
+        setIfNotEmpty(xmp, "Xmp.tiff.Model", metadata.cameraModel);
+        setIfNotEmpty(xmp, "Xmp.exif.LensModel", metadata.lens);
+        setIfNotEmpty(xmp, "Xmp.dc.title", metadata.title);
+        setIfNotEmpty(xmp, "Xmp.dc.description", metadata.description);
+        setIfNotEmpty(xmp, "Xmp.dc.creator", metadata.author);
+        setIfNotEmpty(xmp, "Xmp.dc.rights", metadata.license);
+        setIfNotEmpty(xmp, "Xmp.dc.subject", metadata.tags);
+        if (metadata.favorite)
+                xmp["Xmp.nfx.Favorite"] = *metadata.favorite ? "True" : "False";
+        if (metadata.pickStatus
+            && *metadata.pickStatus >= -1
+            && *metadata.pickStatus <= 1)
+                xmp["Xmp.nfx.PickStatus"] = *metadata.pickStatus;
+        if (metadata.rating >= (update ? 1 : 0) && metadata.rating <= 5)
+                xmp["Xmp.xmp.Rating"] = metadata.rating;
+        if (metadata.dateTaken != std::chrono::system_clock::time_point{})
+                xmp["Xmp.exif.DateTimeOriginal"] = xmpDate(metadata.dateTaken);
+        if (metadata.width > 0)
+                xmp["Xmp.exif.PixelXDimension"] = metadata.width;
+        if (metadata.height > 0)
+                xmp["Xmp.exif.PixelYDimension"] = metadata.height;
+        if (metadata.orientation > (update ? 1 : 0))
+                xmp["Xmp.tiff.Orientation"] = metadata.orientation;
+        if (metadata.iso > 0)
+                xmp["Xmp.exif.ISOSpeedRatings"] = metadata.iso;
+        setIfPositive(xmp, "Xmp.exif.FNumber", metadata.aperture);
+        setIfPositive(xmp, "Xmp.exif.ExposureTime", metadata.shutterSpeed);
+        setIfPositive(xmp, "Xmp.exif.FocalLength", metadata.focalLength);
+        if (metadata.bitDepth > 0)
+                xmp["Xmp.exif.BitsPerSample"] = metadata.bitDepth;
+        if (metadata.colorSpace == "sRGB")
+                xmp["Xmp.exif.ColorSpace"] = 1;
+        else if (metadata.colorSpace == "Adobe RGB")
+                xmp["Xmp.exif.ColorSpace"] = 2;
+
+        if (metadata.hasGps
+            && std::isfinite(metadata.latitude)
+            && std::isfinite(metadata.longitude)
+            && std::isfinite(metadata.altitude)
+            && std::abs(metadata.latitude) <= 90.0
+            && std::abs(metadata.longitude) <= 180.0) {
+                xmp["Xmp.exif.GPSLatitude"] =
+                        xmpCoordinate(metadata.latitude, 'N', 'S');
+                xmp["Xmp.exif.GPSLongitude"] =
+                        xmpCoordinate(metadata.longitude, 'E', 'W');
+                xmp["Xmp.exif.GPSAltitude"] = std::abs(metadata.altitude);
+                xmp["Xmp.exif.GPSAltitudeRef"] = metadata.altitude < 0.0 ? 1 : 0;
+        }
+}
+
+bool writePacket(const Exiv2::XmpData& xmp,
+                 const std::filesystem::path& outputFile)
+{
+        std::string packet;
+        if (Exiv2::XmpParser::encode(packet, xmp) != 0) {
+                NF_LOG_ERROR("can't encode XMP metadata for "
+                             << outputFile);
+                return false;
+        }
+
+        std::ofstream output(outputFile,
+                             std::ios::binary
+                             | std::ios::trunc);
+        if (!output) {
+                NF_LOG_ERROR("can't open XMP output file "
+                             << outputFile);
+                return false;
+        }
+
+        output.write(packet.data(),
+                     static_cast<std::streamsize>(packet.size()));
+        if (!output) {
+                NF_LOG_ERROR("can't write XMP output file " << outputFile);
+                return false;
+        }
+
+        return true;
+}
+
+} // namespace
+
+bool NfXmpWriter::write(const NfPhotoMetadata& metadata,
+                        const std::filesystem::path& outputFile)
+{
+        try {
+                registerNfXmpNamespace();
+                Exiv2::XmpData xmp;
+                applyMetadata(xmp, metadata, false);
+                return writePacket(xmp, outputFile);
+        }
+        catch (const Exiv2::Error& error) {
+                NF_LOG_ERROR("can't generate XMP metadata for "
+                             << outputFile
+                             << ": " << error.what());
+        }
+        catch (const std::exception& error) {
+                NF_LOG_ERROR("can't write XMP metadata to "
+                             << outputFile
+                             << ": " << error.what());
+        }
+
+        return false;
+}
+
+bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
+                         const std::filesystem::path& outputFile)
+{
+        try {
+                registerNfXmpNamespace();
+                std::ifstream input(outputFile, std::ios::binary);
+                if (!input) {
+                        NF_LOG_ERROR("can't open XMP input file "
+                                     << outputFile);
+                        return false;
+                }
+
+                const std::string packet{
+                        std::istreambuf_iterator<char>{input},
+                        std::istreambuf_iterator<char>{}};
+                if (input.bad()) {
+                        NF_LOG_ERROR("can't read XMP input file "
+                                     << outputFile);
+                        return false;
+                }
+                input.close();
+
+                Exiv2::XmpData xmp;
+                if (Exiv2::XmpParser::decode(xmp, packet) != 0) {
+                        NF_LOG_ERROR("can't decode XMP metadata from "
+                                     << outputFile);
+                        return false;
+                }
+
+                applyMetadata(xmp, metadata, true);
+
+                return writePacket(xmp, outputFile);
+        }
+        catch (const Exiv2::Error& error) {
+                NF_LOG_ERROR("can't update XMP metadata in "
+                             << outputFile
+                             << ": " << error.what());
+        }
+        catch (const std::exception& error) {
+                NF_LOG_ERROR("can't update XMP metadata in "
+                             << outputFile
+                             << ": " << error.what());
+        }
+
+        return false;
+}
+
+} // namespace NfCore

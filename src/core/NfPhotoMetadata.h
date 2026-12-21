@@ -26,6 +26,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace NfCore {
@@ -58,6 +59,8 @@ struct NfPhotoMetadata
         // Organization
         int rating = 0;
         std::string tags;
+        std::optional<bool> favorite;
+        std::optional<int> pickStatus;
 
         // Description
         std::string title;

@@ -38,6 +38,9 @@ set(CORE_HEADERS
         NfImage.h
         NfImageTask.h
         NfExifMetadataExtractor.h
+        NfXmpReader.h
+        NfXmpWriter.h
+        NfXmpNamespace.h
         NfJpegImageDecoder.h
         NfLogger.h
         NfPhotoSource.h
@@ -112,6 +115,8 @@ set(CORE_SOURCES
         NfImageDecoderFactory.cpp
         NfImageTask.cpp
         NfExifMetadataExtractor.cpp
+        NfXmpReader.cpp
+        NfXmpWriter.cpp
         NfJpegImageDecoder.cpp
         NfLogger.cpp
         NfFilesystemPhotoSource.cpp
