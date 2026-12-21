@@ -24,16 +24,16 @@
 #include "NfApplicationPaths.h"
 
 #include <cstdlib>
-#if defined(NF_PLATFORM_WINDOWS)
+#if defined(_WIN32)
 #include <Windows.h>
 #include <ShlObj.h>
-#endif // defined(NF_PLATFORM_WINDOWS)
+#endif // defined(_WIN32)
 
 namespace NfCore {
 
 namespace {
 
-#if defined(NF_PLATFORM_WINDOWS)
+#if defined(_WIN32)
 std::filesystem::path picturesDirectory()
 {
         PWSTR path = nullptr;
@@ -50,7 +50,7 @@ std::filesystem::path picturesDirectory()
 
         return directory;
 }
-#endif // defined(NF_PLATFORM_WINDOWS)
+#endif // defined(_WIN32)
 
 std::filesystem::path environmentPath(const char* variable)
 {
@@ -69,7 +69,7 @@ std::filesystem::path xdgPath(const char* variable,
 
 NfApplicationPaths::NfApplicationPaths()
 {
-#if defined(NF_PLATFORM_WINDOWS)
+#if defined(_WIN32)
         const auto roaming = environmentPath("APPDATA");
         const auto local = environmentPath("LOCALAPPDATA");
         m_dataDirectory = roaming / std::string(NEOFLUXON_APP_NAME);

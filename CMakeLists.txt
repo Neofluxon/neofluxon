@@ -28,10 +28,6 @@ add_compile_definitions(
     NEOFLUXON_VERSION_STR="${NEOFLUXON_VERSION_STR}"
 )
 
-if(WIN32)
-    add_compile_definitions(NF_PLATFORM_WINDOWS)
-endif()
-
 include(GNUInstallDirs)
 
 # 1. Standard C++ Configuration

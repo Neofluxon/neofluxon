@@ -38,11 +38,7 @@
 #define NEOFLUXON_VERSION_PATCH (NEOFLUXON_VERSION_HEX & 0xFF)
 #define NEOFLUXON_VERSION_STRING NEOFLUXON_VERSION_STR
 
-#if defined(_WIN32) || defined(_WIN64)
-    #define NF_PLATFORM_WINDOWS
-#elif defined(__linux__)
-    #define NF_PLATFORM_GNU
-#else
+#if !defined(_WIN32) && !defined(__linux__)
     #error "Neofluxon: Platform not implemented"
 #endif
 
