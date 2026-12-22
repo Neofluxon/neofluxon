@@ -70,6 +70,11 @@ class NfLibraryTreeModel : public QAbstractItemModel {
                 std::vector<EquipmentInfo> lenses;
         };
 
+        struct KeywordInfo {
+                int64_t id{-1};
+                QString path;
+        };
+
         explicit NfLibraryTreeModel(const NfDesktopContext& ctx,
                                     QObject* parent = nullptr);
         ~NfLibraryTreeModel() override;
@@ -88,6 +93,7 @@ class NfLibraryTreeModel : public QAbstractItemModel {
         bool removeLibrary(uint64_t libraryId);
         QModelIndex libraryIndexById(uint64_t libraryId) const;
         Equipment getEquipment(uint64_t libraryId) const;
+        std::vector<KeywordInfo> getKeywords(uint64_t libraryId) const;
         std::optional<NfCore::NfDateRange> getDateTimeRange(uint64_t libraryId) const;
 
 protected slots:

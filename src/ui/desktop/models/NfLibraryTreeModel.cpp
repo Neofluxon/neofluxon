@@ -279,6 +279,54 @@ NfLibraryTreeModel::getEquipment(uint64_t libraryId) const
         return equipmentList;
 }
 
+std::vector<NfLibraryTreeModel::KeywordInfo>
+NfLibraryTreeModel::getKeywords(uint64_t libraryId) const
+{
+        using NodeType = NfLibraryTreeItem::NodeType;
+        using RepresentationType = NfLibraryTreeItem::RepresentationType;
+
+        const auto row = libraryRow(libraryId);
+        if (row < 0)
+                return {};
+
+        const auto* libraryItem = m_root->child(row);
+        const NfLibraryTreeItem* keywordsItem{};
+        for (int childRow = 0; childRow < libraryItem->childCount(); ++childRow) {
+                const auto* item = libraryItem->child(childRow);
+                if (item->type() != NodeType::Representation)
+                        continue;
+
+                const auto value = item->value();
+                const auto* type = std::get_if<int>(&value);
+                if (type && static_cast<RepresentationType>(*type)
+                    == RepresentationType::Keywords) {
+                        keywordsItem = item;
+                        break;
+                }
+        }
+
+        if (!keywordsItem)
+                return {};
+
+        std::vector<KeywordInfo> result;
+        const auto appendKeywords = [&result](const auto& self,
+                                               const NfLibraryTreeItem* parent,
+                                               const QString& parentPath) -> void {
+                for (int childRow = 0; childRow < parent->childCount(); ++childRow) {
+                        const auto* item = parent->child(childRow);
+                        const auto path = parentPath.isEmpty()
+                                ? item->name()
+                                : parentPath + QStringLiteral(" / ") + item->name();
+                        const auto value = item->value();
+                        if (const auto* id = std::get_if<int64_t>(&value))
+                                result.push_back({*id, path});
+                        self(self, item, path);
+                }
+        };
+        appendKeywords(appendKeywords, keywordsItem, {});
+        return result;
+}
+
 std::optional<NfDateRange>
 NfLibraryTreeModel::getDateTimeRange(uint64_t libraryId) const
 {

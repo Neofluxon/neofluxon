@@ -37,6 +37,7 @@ enum class NfLibrarySearchField {
         Folder,
         Camera,
         Lens,
+        Keyword,
 };
 
 enum class NfLibrarySearchOperator {

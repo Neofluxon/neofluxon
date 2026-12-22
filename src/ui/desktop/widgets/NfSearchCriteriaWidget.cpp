@@ -88,6 +88,12 @@ const CriterionDefinition* definitionFor(const QString& name)
                                                  {},
                                                  true,
                                                  false});
+                result.insert(QObject::tr("Keyword"),
+                              CriterionDefinition{NfCore::NfLibrarySearchField::Keyword,
+                                                 {QObject::tr("Is")},
+                                                 {},
+                                                 false,
+                                                 false});
                 return result;
         }();
 
@@ -98,6 +104,7 @@ const CriterionDefinition* definitionFor(const QString& name)
 QWidget* createValueControl(const CriterionDefinition& definition,
                             const QString& op,
                             const NfLibraryTreeModel::Equipment& equipment,
+                            const std::vector<NfLibraryTreeModel::KeywordInfo>& keywords,
                             const std::optional<NfCore::NfDateRange>& dateTimeRange,
                             QWidget* parent)
 {
@@ -180,6 +187,12 @@ QWidget* createValueControl(const CriterionDefinition& definition,
                 addEquipmentValues(equipment.cameras);
         else if (definition.field == NfCore::NfLibrarySearchField::Lens)
                 addEquipmentValues(equipment.lenses);
+        else if (definition.field == NfCore::NfLibrarySearchField::Keyword) {
+                for (const auto& keyword : keywords)
+                        valueComboBox->addItem(
+                                keyword.path,
+                                static_cast<qlonglong>(keyword.id));
+        }
         else
                 valueComboBox->addItems(definition.values);
 
@@ -248,6 +261,7 @@ QWidget* createValueControl(const CriterionDefinition& definition,
         addCriterion(tr("Lens"));
         addCriterion(tr("File Format"));
         addCriterion(tr("Folder"));
+        addCriterion(tr("Keyword"));
 }
 
 void NfSearchCriteriaWidget::clearCriteria()
@@ -302,10 +316,12 @@ void NfSearchCriteriaWidget::addCriterion(const QString& name)
 
         auto libraryId = m_context.uiState()->libraryModeState()->currentLibrary();
         auto equipment = m_context.libraryTreeModel->getEquipment(libraryId);
+        auto keywords = m_context.libraryTreeModel->getKeywords(libraryId);
         auto dateTimeRange = m_context.libraryTreeModel->getDateTimeRange(libraryId);
         valueHostLayout->addWidget(createValueControl(*definition,
                                                       operatorBox->currentText(),
                                                       equipment,
+                                                      keywords,
                                                       dateTimeRange,
                                                       valueHost));
 
@@ -319,12 +335,14 @@ void NfSearchCriteriaWidget::addCriterion(const QString& name)
                           valueHostLayout,
                           valueHost,
                           equipment,
+                          keywords,
                           dateTimeRange](const QString& op) {
                                  auto* oldControl = valueHostLayout->takeAt(0)->widget();
                                  delete oldControl;
                                  valueHostLayout->addWidget(createValueControl(*definition,
                                                                                op,
                                                                                equipment,
+                                                                               keywords,
                                                                                dateTimeRange,
                                                                                valueHost));
                          });
@@ -362,10 +380,18 @@ NfSearchCriteriaWidget::criteria() const
                 const auto* valueBox = row.widget->findChild<QComboBox*>(
                         "SearchCriterionInput");
                 if (valueBox) {
-                        const auto value = valueBox->currentText().toStdString();
-                        if (value.empty())
-                                continue;
-                        criterion.value = value;
+                        if (row.field == NfCore::NfLibrarySearchField::Keyword) {
+                                bool ok = false;
+                                const auto value = valueBox->currentData().toLongLong(&ok);
+                                if (!ok)
+                                        continue;
+                                criterion.value = static_cast<int64_t>(value);
+                        } else {
+                                const auto value = valueBox->currentText().toStdString();
+                                if (value.empty())
+                                        continue;
+                                criterion.value = value;
+                        }
                 } else {
                         const auto dateEdits =
                                 row.widget->findChildren<QDateEdit*>();

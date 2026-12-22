@@ -1147,6 +1147,17 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
                 return images;
 
         auto sql = std::string{R"(
+            WITH RECURSIVE library_keyword_terms(image_id, keyword_id) AS (
+                SELECT ik.image_id, ik.keyword_id
+                FROM image_keywords AS ik
+                JOIN library_images AS li ON li.image_id = ik.image_id
+                WHERE li.library_id = ?
+                UNION
+                SELECT terms.image_id, keyword.parent_id
+                FROM library_keyword_terms AS terms
+                JOIN keywords AS keyword ON keyword.id = terms.keyword_id
+                WHERE keyword.parent_id IS NOT NULL
+            )
             SELECT
                 i.file_name,
                 i.file_size,
@@ -1174,9 +1185,15 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
                 OR f.path LIKE ? COLLATE NOCASE
                 OR c.maker LIKE ? COLLATE NOCASE
                 OR c.model LIKE ? COLLATE NOCASE
-                OR l.name LIKE ? COLLATE NOCASE))";
+                OR l.name LIKE ? COLLATE NOCASE
+                OR EXISTS (
+                    SELECT 1
+                    FROM library_keyword_terms AS terms
+                    JOIN keywords AS keyword ON keyword.id = terms.keyword_id
+                    WHERE terms.image_id = i.id
+                      AND keyword.name LIKE ? COLLATE NOCASE)))";
 
-                parameters = std::vector(5, '%' + *searchText + '%');
+                parameters = std::vector(6, '%' + *searchText + '%');
         }
 
         // Create the criteria SQL expressions
@@ -1255,6 +1272,30 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
                                 parameters.push_back('%' + *stringValue + '%');
                         }
                         break;
+                case SearchField::Keyword:
+                        if (criterion.op != SearchOperator::Is)
+                                continue;
+                        if (const auto* keywordId =
+                                    std::get_if<int64_t>(&criterion.value);
+                            keywordId && *keywordId > 0) {
+                                sql += R"( AND EXISTS (
+                                    WITH RECURSIVE keyword_tree(id) AS (
+                                        SELECT id FROM keywords
+                                        WHERE id = CAST(? AS INTEGER)
+                                        UNION
+                                        SELECT child.id
+                                        FROM keywords AS child
+                                        JOIN keyword_tree AS parent
+                                          ON child.parent_id = parent.id
+                                    )
+                                    SELECT 1
+                                    FROM image_keywords AS ik
+                                    JOIN keyword_tree AS kt
+                                      ON kt.id = ik.keyword_id
+                                    WHERE ik.image_id = i.id))";
+                                parameters.push_back(std::to_string(*keywordId));
+                        }
+                        break;
                 }
         }
 
@@ -1269,6 +1310,7 @@ NfImageRecords NfDatabase::getImages(const NfLibraryQuery& query) const
 
         // Bind parameters
         auto parameter = 1;
+        sqlite3_bind_int64(stmt, parameter++, query.libraryId);
         sqlite3_bind_int64(stmt, parameter++, query.libraryId);
         for (const auto& value : parameters) {
                 sqlite3_bind_text(stmt,
