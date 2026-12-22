@@ -1,5 +1,5 @@
 /**
- * File name: NfImportToProjectDialog.h
+ * File name: NfImportToCurrentProjectDialog.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,34 +21,35 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_IMPORT_TO_PROJECT_DIALOG_H
-#define NF_IMPORT_TO_PROJECT_DIALOG_H
+#ifndef NF_IMPORT_TO_CURRENT_PROJECT_DIALOG_H
+#define NF_IMPORT_TO_CURRENT_PROJECT_DIALOG_H
 
-#include "core/NfPhotoSource.h"
+#include "NfImportDialogWidgets.h"
 #include "core/projects/NfProjectData.h"
 
 #include <QDialog>
 
-class QLineEdit;
-
 namespace NfDesktop {
 
-class NfImportToProjectDialog : public QDialog
+class NfImportToCurrentProjectDialog : public QDialog
 {
         Q_OBJECT
 
 public:
-        explicit NfImportToProjectDialog(const NfCore::NfPhotoSource& source,
-                                         const NfCore::NfProjectData& project,
-                                         QWidget* parent = nullptr);
+        explicit NfImportToCurrentProjectDialog(
+                const NfCore::NfPhotoSource& source,
+                const NfCore::NfProjectData& project,
+                QWidget* parent = nullptr);
 
         NfCore::NfPhotoSource source() const;
+        NfImportMetadataOptions metadataOptions() const;
+        NfBulkMetadataOptions bulkMetadataOptions() const;
 
 private:
-        NfCore::NfPhotoSource m_source;
-        QLineEdit* m_sourcePathEdit{nullptr};
+        NfImportCurrentProjectGeneralWidget* m_generalWidget{nullptr};
+        NfImportTabsWidget* m_tabsWidget{nullptr};
 };
 
 } // namespace NfDesktop
 
-#endif // NF_IMPORT_TO_PROJECT_DIALOG_H
+#endif // NF_IMPORT_TO_CURRENT_PROJECT_DIALOG_H

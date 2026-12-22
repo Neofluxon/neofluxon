@@ -29,9 +29,9 @@
 #include "NfDesktopContext.h"
 #include "NfLibraryAdapter.h"
 #include "NfProjectsAdapter.h"
-#include "widgets/NfImportToProjectDialog.h"
+#include "widgets/NfImportToCurrentProjectDialog.h"
 #include "widgets/NfImportToLibraryDialog.h"
-#include "NfNewProjectDialog.h"
+#include "widgets/NfImportToNewProjectDialog.h"
 #include "core/NfPhotoSource.h"
 #include "core/NfLogger.h"
 #include "core/library/NfLibrary.h"
@@ -58,11 +58,14 @@ NfAssetIngest::NfAssetIngest(const NfDesktopContext &ctx,
 
 void NfAssetIngest::addNewProject(const NfPhotoSource& source)
 {
-        NfNewProjectDialog dialog(*m_context.uiContext, m_parentWidget);
-        if (dialog.exec() != QDialog::Accepted)
+        NfImportToNewProjectDialog dialog(
+                source, *m_context.uiContext, m_parentWidget);
+        if (dialog.exec() != QDialog::Accepted || !dialog.project())
                 return;
 
-        addToCurrentProject(source);
+        m_context.projects()->importSource(
+                static_cast<std::uint64_t>(dialog.project()->id),
+                dialog.source());
 }
 
 void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)
@@ -90,7 +93,7 @@ void NfAssetIngest::showImportToCurrentProjectDialog(const NfPhotoSource& source
                 return;
         }
 
-        NfImportToProjectDialog dialog(source, *project, m_parentWidget);
+        NfImportToCurrentProjectDialog dialog(source, *project, m_parentWidget);
         if (dialog.exec() == QDialog::Accepted)
                 addToCurrentProject(dialog.source());
 }

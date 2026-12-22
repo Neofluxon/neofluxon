@@ -49,8 +49,10 @@ set(WIDGETS_HEADERS
     NfProjectsView.h
     NfProjectCardDelegate.h
     NfProjectView.h
-    NfImportToProjectDialog.h
+    NfImportToCurrentProjectDialog.h
     NfImportToLibraryDialog.h
+    NfImportToNewProjectDialog.h
+    NfImportDialogWidgets.h
     NfRemoveProjectDialog.h
 )
 
@@ -110,8 +112,10 @@ set(WIDGETS_SOURCES
     NfProjectsView.cpp
     NfProjectCardDelegate.cpp
     NfProjectView.cpp
-    NfImportToProjectDialog.cpp
+    NfImportToCurrentProjectDialog.cpp
     NfImportToLibraryDialog.cpp
+    NfImportToNewProjectDialog.cpp
+    NfImportDialogWidgets.cpp
     NfRemoveProjectDialog.cpp
 )
 

@@ -24,16 +24,13 @@
 #ifndef NF_IMPORT_TO_LIBRARY_DIALOG_H
 #define NF_IMPORT_TO_LIBRARY_DIALOG_H
 
-#include "core/NfPhotoSource.h"
+#include "NfImportDialogWidgets.h"
 
 #include <QDialog>
 
 #include <cstdint>
 #include <memory>
 #include <vector>
-
-class QLineEdit;
-class QComboBox;
 
 namespace NfCore {
 class NfLibrary;
@@ -53,10 +50,12 @@ public:
 
         std::filesystem::path sourceFolder() const;
         std::int64_t selectedLibraryId() const;
+        NfImportMetadataOptions metadataOptions() const;
+        NfBulkMetadataOptions bulkMetadataOptions() const;
 
 private:
-        QComboBox* m_libraryCombo{nullptr};
-        QLineEdit* m_sourcePathEdit{nullptr};
+        NfImportLibraryGeneralWidget* m_generalWidget{nullptr};
+        NfImportTabsWidget* m_tabsWidget{nullptr};
 };
 
 } // namespace NfDesktop
