@@ -477,9 +477,6 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
                         exifString(exif, "Exif.Image.Copyright"),
                         xmpString(xmp, "Xmp.dc.rights")
                 });
-                metadata.rating = exifInteger(exif, "Exif.Image.Rating");
-                if (!metadata.rating || *metadata.rating == 0)
-                        metadata.rating = parseInteger(xmpString(xmp, "Xmp.xmp.Rating"));
                 metadata.tags = firstNonEmpty({
                         xmpString(xmp, "Xmp.dc.subject"),
                         iptcString(iptc, "Iptc.Application2.Keywords")

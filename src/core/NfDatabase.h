@@ -100,6 +100,7 @@ public:
                          int64_t timestamp,
                          int64_t cameraId,
                          int64_t lensId,
+                         bool favorite = false,
                          int rating = 0,
                          int64_t libraryId = -1);
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,

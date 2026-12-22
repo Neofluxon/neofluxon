@@ -121,6 +121,7 @@ bool NfLibrary::addPhoto(const NfPhoto& photo)
                                             photo.dateTaken().time_since_epoch().count(),
                                             cameraId,
                                             lensId,
+                                            photo.isFavorite(),
                                             photo.rating(),
                                             id());
 

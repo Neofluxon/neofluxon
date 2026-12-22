@@ -369,6 +369,7 @@ bool NfProjectsManager::addPhotoToProject(int64_t projectId,
                                             photo.dateTaken().time_since_epoch().count(),
                                             cameraId,
                                             lensId,
+                                            photo.isFavorite(),
                                             photo.rating());
         if (imageId < 0 || !m_db->addImageToProject(projectId, imageId)) {
                 NF_LOG_ERROR("failed to register photo in project: " << photo.path());

@@ -577,6 +577,7 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                              int64_t timestamp,
                              int64_t cameraId,
                              int64_t lensId,
+                             bool favorite,
                              int rating,
                              int64_t libraryId)
 {
@@ -597,8 +598,9 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                             format,
                             datetime_taken,
                             camera_id, lens_id,
+                            favorite,
                             rating)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(photo_id) DO NOTHING
         RETURNING id;)";
 
@@ -625,6 +627,7 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
                 sqlite3_bind_int64(stmt, index++, lensId);
         else
                 sqlite3_bind_null(stmt, index++);
+        sqlite3_bind_int(stmt, index++, favorite ? 1 : 0);
         sqlite3_bind_int(stmt, index++, std::clamp(rating, 0, 5));
 
         const auto insertResult = sqlite3_step(stmt);
