@@ -34,6 +34,7 @@ namespace NfCore {
 class NfSidecar {
  public:
         explicit NfSidecar(const NfPhoto& photo);
+        explicit NfSidecar(const std::filesystem::path& photoPath);
 
         const std::filesystem::path& path() const;
         bool read(NfPhotoMetadata& metadata) const;

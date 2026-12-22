@@ -29,7 +29,12 @@
 namespace NfCore {
 
 NfSidecar::NfSidecar(const NfPhoto& photo)
-        : m_path{photo.path()}
+        : NfSidecar{photo.path()}
+{
+}
+
+NfSidecar::NfSidecar(const std::filesystem::path& photoPath)
+        : m_path{photoPath}
 {
         if (!m_path.empty())
                 m_path.replace_extension(".xmp");

@@ -31,6 +31,7 @@
 #include "NfSettings.h"
 #include "NfLogger.h"
 #include "NfFileUtils.h"
+#include "metadata/NfSidecar.h"
 
 #include <chrono>
 #include <utility>
@@ -216,12 +217,65 @@ void NfImportToProjectTask::importNextPhoto()
 }
 
 NfTask::TaskStatus
+NfImportToProjectTask::copySidecar(
+        const std::filesystem::path& sourcePhotoPath,
+        const std::filesystem::path& copiedPhotoPath,
+        std::filesystem::path& copiedSidecar)
+{
+        const NfSidecar sourceSidecar{sourcePhotoPath};
+        std::error_code error;
+        if (!NfFileUtils::fileExists(sourceSidecar.path(), error)) {
+                if (error) {
+                        NF_LOG_ERROR("can't check for XMP sidecar "
+                                     << sourceSidecar.path() << ": "
+                                     << error.message());
+                        return TaskStatus::Failed;
+                }
+                return TaskStatus::Success;
+        }
+
+        const NfSidecar destinationSidecar{copiedPhotoPath};
+        copiedSidecar = NfFileUtils::safeCopy(
+                sourceSidecar.path(),
+                destinationSidecar.path(),
+                error,
+                [this]() { return isCancelled(); });
+        if (error == std::errc::operation_canceled)
+                return TaskStatus::Cancelled;
+
+        if (error || copiedSidecar.empty()) {
+                NF_LOG_ERROR("error on copy sidecar "
+                             << sourceSidecar.path() << " to "
+                             << destinationSidecar.path() << ": "
+                             << error.message());
+                return TaskStatus::Failed;
+        }
+
+        if (copiedSidecar != destinationSidecar.path()) {
+                NF_LOG_ERROR("copied XMP sidecar to unexpected path: "
+                             << copiedSidecar);
+                std::error_code cleanupError;
+                std::filesystem::remove(copiedSidecar, cleanupError);
+                if (cleanupError) {
+                        NF_LOG_ERROR("can't remove unexpected XMP sidecar "
+                                     << copiedSidecar << ": "
+                                     << cleanupError.message());
+                }
+                copiedSidecar.clear();
+                return TaskStatus::Failed;
+        }
+
+        return TaskStatus::Success;
+}
+
+NfTask::TaskStatus
 NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                                    const std::filesystem::path& destFile)
 {
         if (srcFile.empty() || destFile.empty())
                 return TaskStatus::Failed;
 
+        std::filesystem::path copiedSidecar;
         auto cleanUp = [&](const std::filesystem::path &file) {
                 std::error_code cleanupError;
                 std::filesystem::remove(file, cleanupError);
@@ -229,6 +283,15 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                         NF_LOG_ERROR("can't remove file: "
                                      << file << ": "
                                      << cleanupError.message());
+                }
+                if (!copiedSidecar.empty()) {
+                        cleanupError.clear();
+                        std::filesystem::remove(copiedSidecar, cleanupError);
+                        if (cleanupError) {
+                                NF_LOG_ERROR("can't remove file: "
+                                             << copiedSidecar << ": "
+                                             << cleanupError.message());
+                        }
                 }
         };
 
@@ -256,6 +319,24 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
         NF_LOG_DEBUG("file copied to project: "
                      << srcFile
                      << " to " << copiedFile);
+
+        const auto sidecarStatus = copySidecar(srcFile,
+                                               copiedFile,
+                                               copiedSidecar);
+        if (sidecarStatus == TaskStatus::Cancelled) {
+                cleanUp(copiedFile);
+                return sidecarStatus;
+        }
+
+        if (sidecarStatus != TaskStatus::Success) {
+                NF_LOG_DEBUG("import photo without XMP sidecar: "
+                             << srcFile);
+        }
+
+        if (isCancelled()) {
+                cleanUp(copiedFile);
+                return TaskStatus::Cancelled;
+        }
 
         NfPhoto photo{copiedFile};
         if (!photo.loadSummary()) {

@@ -73,6 +73,9 @@ private:
         void importNextPhoto();
         TaskStatus importPhoto(const std::filesystem::path& srcFile,
                                const std::filesystem::path& destFile);
+        TaskStatus copySidecar(const std::filesystem::path& sourcePhotoPath,
+                               const std::filesystem::path& copiedPhotoPath,
+                               std::filesystem::path& copiedSidecar);
 
         State m_state{State::Initial};
         NfPhotoSource m_source;
