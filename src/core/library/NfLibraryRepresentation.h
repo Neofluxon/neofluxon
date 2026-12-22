@@ -39,6 +39,7 @@ class NfRepresentationRecord;
 class NfDatabase;
 class NfLibraryQuery;
 struct NfEquipmentSourceRecord;
+struct NfKeywordsSourceRecord;
 
 class NfLibraryRepresentation {
 public:
@@ -47,7 +48,8 @@ public:
                 Canonical,
                 DateTime,
                 Equipment,
-                Collections
+                Collections,
+                Keywords
         };
 
         NfLibraryRepresentation(NfDatabase *db,
@@ -65,6 +67,7 @@ protected:
         void populateCanonicalTree(const NfRepresentationRecord* rep);
         void populateDateTimeTree(const NfRepresentationRecord* rep);
         void populateEquipmentTree(const NfRepresentationRecord* rep);
+        void populateKeywordsTree(const NfRepresentationRecord* rep);
         void loadCamerasTree(NfLibraryTreeNode* parent,
                              const NfEquipmentSourceRecord* source);
         void loadLensesTree(NfLibraryTreeNode* parent,
@@ -75,6 +78,7 @@ protected:
         std::vector<NfPhoto> queryPhotosByPathId(uint64_t id) const;
         std::vector<NfPhoto> queryPhotosByDateRange(const NfDateRange &dateRange) const;
         std::vector<NfPhoto> queryPhotosByEquipment(const NfEquipmentQuery& equipment) const;
+        std::vector<NfPhoto> queryPhotosByKeyword(std::int64_t keywordId) const;
 
 private:
         static std::vector<NfPhoto> imageRecordsToPhotos(const NfImageRecords& records);

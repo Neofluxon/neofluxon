@@ -111,6 +111,16 @@ struct NfCollectionsSourceRecord : public NfSourceRecord {
         std::vector<NfCollectionEntry> collections;
 };
 
+struct NfKeywordEntry {
+        int64_t id;
+        std::string name;
+        int64_t parentId{-1};
+};
+
+struct NfKeywordsSourceRecord : public NfSourceRecord {
+        std::vector<NfKeywordEntry> keywords;
+};
+
 } // namespace NfCore
 
 #endif // NF_SOURCE_RECORDS_H

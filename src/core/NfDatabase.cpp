@@ -1608,6 +1608,92 @@ NfDatabase::getImagesByEquipment(const NfEquipmentQuery& equipment,
         return images;
 }
 
+NfImageRecords NfDatabase::getImagesByKeyword(int64_t keywordId,
+                                               int64_t libraryId) const
+{
+        NfImageRecords images;
+        if (!m_db || keywordId <= 0 || libraryId <= 0)
+                return images;
+
+        constexpr auto sql = R"(
+            WITH RECURSIVE keyword_tree(id) AS (
+                SELECT id FROM keywords WHERE id = ?
+                UNION
+                SELECT child.id
+                FROM keywords AS child
+                JOIN keyword_tree AS parent ON child.parent_id = parent.id
+            )
+            SELECT DISTINCT
+                f.path,
+                i.file_name,
+                i.file_size,
+                i.format,
+                i.datetime_taken,
+                i.favorite,
+                i.rating
+            FROM images AS i
+            JOIN folders AS f ON f.id = i.folder_id
+            JOIN image_keywords AS ik ON ik.image_id = i.id
+            JOIN keyword_tree AS kt ON kt.id = ik.keyword_id
+            WHERE EXISTS (
+                SELECT 1
+                FROM library_images AS li
+                WHERE li.image_id = i.id
+                  AND li.library_id = ?)
+            ORDER BY i.file_name;
+        )";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword photo query: "
+                             << sqlite3_errmsg(m_db));
+                return images;
+        }
+
+        if (sqlite3_bind_int64(stmt, 1, keywordId) != SQLITE_OK
+            || sqlite3_bind_int64(stmt, 2, libraryId) != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind keyword photo query: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return images;
+        }
+
+        int result = SQLITE_OK;
+        while ((result = sqlite3_step(stmt)) == SQLITE_ROW) {
+                const auto* folderPath = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, 0));
+                const auto* fileName = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, 1));
+                const auto dateTaken = sqlite3_column_type(stmt, 4) == SQLITE_NULL
+                        ? std::chrono::system_clock::time_point{}
+                        : std::chrono::system_clock::time_point{
+                                std::chrono::seconds{sqlite3_column_int64(stmt, 4)}
+                        };
+
+                images.push_back({
+                        .path = folderPath && fileName
+                                ? NfFileUtils::pathFromUtf8(folderPath)
+                                        / NfFileUtils::pathFromUtf8(fileName)
+                                : std::filesystem::path{},
+                        .name = fileName ? fileName : "",
+                        .sizeOnDisk = static_cast<std::uintmax_t>(
+                                sqlite3_column_int64(stmt, 2)),
+                        .format = static_cast<NfPhoto::PhotoFormat>(
+                                sqlite3_column_int(stmt, 3)),
+                        .dateTaken = dateTaken,
+                        .favorite = sqlite3_column_int(stmt, 5) != 0,
+                        .rating = sqlite3_column_type(stmt, 6) == SQLITE_NULL
+                                ? 0
+                                : sqlite3_column_int(stmt, 6)
+                });
+        }
+
+        if (result != SQLITE_DONE)
+                NF_LOG_ERROR("can't query photos by keyword: "
+                             << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return images;
+}
+
 int64_t NfDatabase::getFolderIdByPath(const std::filesystem::path& folder,
                                              int64_t libraryId) const
 {
@@ -1736,6 +1822,9 @@ NfDatabase::getRepresentationRecord(int64_t libraryId,
                 break;
         case RepresentationType::Collections:
                 record->name = "Collections";
+                break;
+        case RepresentationType::Keywords:
+                record->name = "Keywords";
                 break;
         case RepresentationType::None:
         default:
@@ -2628,6 +2717,10 @@ void NfDatabase::populateSourceData(NfRepresentationRecord *record)
                 record->sourceData = std::make_unique<NfCollectionsSourceRecord>();
                 loadCollectionsSource(record->sourceData.get(), record->libraryId);
                 break;
+        case RepresentationType::Keywords:
+                record->sourceData = std::make_unique<NfKeywordsSourceRecord>();
+                loadKeywordsSource(record->sourceData.get(), record->libraryId);
+                break;
         }
 }
 
@@ -2759,6 +2852,57 @@ void NfDatabase::loadCollectionsSource(NfSourceRecord *source, int64_t libraryId
         }
 
         sqlite3_finalize(stmt);*/
+}
+
+void NfDatabase::loadKeywordsSource(NfSourceRecord* source, int64_t libraryId)
+{
+        auto* record = static_cast<NfKeywordsSourceRecord*>(source);
+        constexpr auto sql = R"(
+            WITH RECURSIVE visible_keywords(id) AS (
+                SELECT DISTINCT ik.keyword_id
+                FROM image_keywords AS ik
+                JOIN images AS i ON i.id = ik.image_id
+                JOIN library_images AS li ON li.image_id = i.id
+                WHERE li.library_id = ?
+                UNION
+                SELECT k.parent_id
+                FROM keywords AS k
+                JOIN visible_keywords AS visible ON visible.id = k.id
+                WHERE k.parent_id IS NOT NULL
+            )
+            SELECT k.id, k.name, COALESCE(k.parent_id, -1)
+            FROM keywords AS k
+            JOIN visible_keywords AS visible ON visible.id = k.id
+            ORDER BY k.parent_id IS NOT NULL, k.parent_id, k.name COLLATE NOCASE;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword representation query: "
+                             << sqlite3_errmsg(m_db));
+                return;
+        }
+        if (sqlite3_bind_int64(stmt, 1, libraryId) != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind keyword representation query: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return;
+        }
+
+        int result = SQLITE_OK;
+        while ((result = sqlite3_step(stmt)) == SQLITE_ROW) {
+                const auto* name = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, 1));
+                record->keywords.push_back({
+                        .id = sqlite3_column_int64(stmt, 0),
+                        .name = name ? name : "",
+                        .parentId = sqlite3_column_int64(stmt, 2)
+                });
+        }
+        if (result != SQLITE_DONE)
+                NF_LOG_ERROR("can't load keyword representation: "
+                             << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
 }
 
 } // namespace NfCore

@@ -140,6 +140,9 @@ QVariant NfLibraryTreeModel::data(const QModelIndex& index, int role) const
                                 case NfLibraryTreeItem::RepresentationType::Collections:
                                         return QIcon(":/icons/collections.svg");
 
+                                case NfLibraryTreeItem::RepresentationType::Keywords:
+                                        return QIcon(":/icons/keywords.svg");
+
                                 default:
                                         break;
                                 }

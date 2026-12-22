@@ -37,15 +37,28 @@ NfRepresentationListView::NfRepresentationListView(const NfDesktopContext& ctx,
         setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setUniformItemSizes(true);
         setModel(m_model);
+        QObject::connect(m_model,
+                         &QAbstractItemModel::modelReset,
+                         this,
+                         [this]() { updateGeometry(); });
+}
+
+void NfRepresentationListView::setRepresentationRootIndex(
+        const QModelIndex& index)
+{
+        setRootIndex(index);
+        updateGeometry();
 }
 
 QSize NfRepresentationListView::sizeHint() const
 {
-        constexpr int visibleRows = 3;
         constexpr int verticalPadding = 20;
         const auto fallbackRowHeight = qMax(fontMetrics().height(),
                                              iconSize().height()) + 4;
         auto height = 2 * frameWidth() + 2 * verticalPadding;
+        const auto visibleRows = model()
+                ? model()->rowCount(rootIndex())
+                : 0;
         for (int row = 0; row < visibleRows; ++row)
                 height += qMax(sizeHintForRow(row), fallbackRowHeight);
 

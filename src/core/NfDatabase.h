@@ -118,6 +118,8 @@ public:
                                        int64_t libraryId) const;
         NfImageRecords getImagesByEquipment(const NfEquipmentQuery& equipment,
                                             int64_t libraryId) const;
+        NfImageRecords getImagesByKeyword(int64_t keywordId,
+                                          int64_t libraryId) const;
         int64_t getFolderIdByPath(const std::filesystem::path& folder,
                                   int64_t libraryId) const;
         int64_t addCamera(std::string_view maker,
@@ -159,6 +161,7 @@ protected:
         void loadCanonicalSource(NfSourceRecord *source, int64_t libraryId);
         void loadEquipmentSource(NfSourceRecord *source, int64_t libraryId);
         void loadCollectionsSource(NfSourceRecord *source, int64_t libraryId);
+        void loadKeywordsSource(NfSourceRecord *source, int64_t libraryId);
 
 private:
         struct PhotoLocation {

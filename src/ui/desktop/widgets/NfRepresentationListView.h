@@ -37,6 +37,7 @@ public:
         explicit NfRepresentationListView(const NfDesktopContext& ctx,
                                           QWidget* parent = nullptr);
         ~NfRepresentationListView() override = default;
+        void setRepresentationRootIndex(const QModelIndex& index);
 
 protected:
         QSize sizeHint() const override;

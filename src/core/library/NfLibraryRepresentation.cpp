@@ -110,6 +110,11 @@ std::vector<NfPhoto> NfLibraryRepresentation::queryPhotos(const NfLibraryQuery &
                         return queryPhotosByEquipment(
                                 NfEquipmentQuery{equipment->kind, equipment->id});
                 break;
+        case RepresentationType::Keywords:
+                NF_LOG_DEBUG("Representation: Keywords");
+                if (const auto* keywordId = std::get_if<int64_t>(&query.queryValue))
+                        return queryPhotosByKeyword(*keywordId);
+                break;
         case RepresentationType::Collections:
                 NF_LOG_DEBUG("Representation: Collections");
                 break;
@@ -149,6 +154,14 @@ NfLibraryRepresentation::queryPhotosByEquipment(const NfEquipmentQuery& equipmen
         return imageRecordsToPhotos(imageRecords);
 }
 
+std::vector<NfPhoto>
+NfLibraryRepresentation::queryPhotosByKeyword(std::int64_t keywordId) const
+{
+        const auto imageRecords =
+                m_database->getImagesByKeyword(keywordId, m_libraryId);
+        return imageRecordsToPhotos(imageRecords);
+}
+
 void NfLibraryRepresentation::populateTree(const NfRepresentationRecord *rep)
 {
         NF_LOG_DEBUG("called");
@@ -165,9 +178,37 @@ void NfLibraryRepresentation::populateTree(const NfRepresentationRecord *rep)
                 break;
         case RepresentationType::Collections:
                 break;
+        case RepresentationType::Keywords:
+                populateKeywordsTree(rep);
+                break;
         case RepresentationType::None:
         default:
                 break;
+        }
+}
+
+void NfLibraryRepresentation::populateKeywordsTree(
+        const NfRepresentationRecord* rep)
+{
+        using NodeType = NfLibraryTreeNode::NodeType;
+        m_tree = std::make_unique<NfLibraryTreeNode>("Root", NodeType::Root);
+
+        const auto* source =
+                dynamic_cast<const NfKeywordsSourceRecord*>(rep->sourceData.get());
+        if (!source)
+                return;
+
+        std::unordered_map<std::int64_t, NfLibraryTreeNode*> nodes;
+        nodes.reserve(source->keywords.size());
+        for (const auto& keyword : source->keywords) {
+                auto* parent = m_tree.get();
+                if (const auto parentNode = nodes.find(keyword.parentId);
+                    parentNode != nodes.end())
+                        parent = parentNode->second;
+
+                auto* node = findOrCreateChild(parent, keyword.name, NodeType::Keyword);
+                node->setValue(keyword.id);
+                nodes.emplace(keyword.id, node);
         }
 }
 

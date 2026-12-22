@@ -82,12 +82,14 @@ void NfLibraryBrowser::setupUi()
                          this, [this](const QModelIndex &current, const QModelIndex &) {
                                  // Reset the representation view when no library is selected.
                                  if (!current.isValid()) {
-                                         m_representationListView->setRootIndex(QModelIndex());
+                                         m_representationListView
+                                                 ->setRepresentationRootIndex(QModelIndex());
                                          return;
                                  }
 
                                  // Set the library as the root so its child representations are shown.
-                                 m_representationListView->setRootIndex(current);
+                                 m_representationListView
+                                         ->setRepresentationRootIndex(current);
 
                                  auto role = NfLibraryTreeModel::LibraryIdRole;
                                  auto libraryId = m_model->data(current, role).toULongLong();
@@ -137,7 +139,7 @@ void NfLibraryBrowser::setupUi()
         m_mainLayout->addWidget(m_representationListView);
         m_mainLayout->addWidget(m_libraryTreeView);
 
-        m_mainLayout->setStretch(3, 1);
+        m_mainLayout->setStretch(4, 1);
 }
 
 void NfLibraryBrowser::addLibrary()

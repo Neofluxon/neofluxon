@@ -191,7 +191,7 @@ void restoreLibraryQuery(QSettings& settings,
 
         const auto rawRepresentation = settings.value(representationKey).toInt(&ok);
         if (!ok || rawRepresentation < static_cast<int>(RepresentationType::None)
-            || rawRepresentation > static_cast<int>(RepresentationType::Collections))
+            || rawRepresentation > static_cast<int>(RepresentationType::Keywords))
                 return;
 
         NfLibraryQuery query;
