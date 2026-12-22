@@ -65,9 +65,10 @@ void NfMetadataProvider::getMetadata(const NfPhoto &photo) const
 
 void NfMetadataProvider::updateMetadata(
         const NfPhoto& photo,
-        const NfPhotoMetadata& metadata) const
+        const NfPhotoMetadata& metadata,
+        bool updateIptc) const
 {
-        m_metadataManager->updateMetadata(photo, metadata);
+        m_metadataManager->updateMetadata(photo, metadata, updateIptc);
 }
 
 void NfMetadataProvider::onTimeout()

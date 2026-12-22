@@ -50,7 +50,8 @@ public:
         ~NfMetadataProvider();
         void getMetadata(const NfCore::NfPhoto &photo) const;
         void updateMetadata(const NfCore::NfPhoto& photo,
-                            const NfCore::NfPhotoMetadata& metadata) const;
+                            const NfCore::NfPhotoMetadata& metadata,
+                            bool updateIptc = false) const;
 
 signals:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,

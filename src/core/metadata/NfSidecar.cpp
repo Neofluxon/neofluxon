@@ -50,14 +50,16 @@ bool NfSidecar::read(NfPhotoMetadata& metadata) const
         return NfXmpReader::read(m_path, metadata);
 }
 
-bool NfSidecar::write(const NfPhotoMetadata& metadata) const
+bool NfSidecar::write(const NfPhotoMetadata& metadata,
+                      bool replaceIptc) const
 {
-        return NfXmpWriter::write(metadata, m_path);
+        return NfXmpWriter::write(metadata, m_path, replaceIptc);
 }
 
-bool NfSidecar::update(const NfPhotoMetadata& metadata) const
+bool NfSidecar::update(const NfPhotoMetadata& metadata,
+                       bool replaceIptc) const
 {
-        return NfXmpWriter::update(metadata, m_path);
+        return NfXmpWriter::update(metadata, m_path, replaceIptc);
 }
 
 } // namespace NfCore

@@ -24,6 +24,8 @@
 #include "NfMetadataItemDelegate.h"
 
 #include <QLabel>
+#include <QComboBox>
+#include <QLineEdit>
 #include <QPainter>
 #include <QPalette>
 #include <QWidget>
@@ -35,6 +37,72 @@ NfMetadataItemDelegate::NfMetadataItemDelegate(QWidget* styleSource,
         : QStyledItemDelegate(parent)
         , m_styleSource{styleSource}
 {
+}
+
+QWidget* NfMetadataItemDelegate::createEditor(
+        QWidget* parent,
+        const QStyleOptionViewItem& option,
+        const QModelIndex& index) const
+{
+        Q_UNUSED(option);
+        if (index.column() != 1)
+                return nullptr;
+
+        const auto key = index.siblingAtColumn(0).data().toString();
+        if (key == tr("Rating")) {
+                auto* editor = new QComboBox(parent);
+                for (int rating = 0; rating <= 5; ++rating) {
+                        const auto stars = QString(rating, QChar(u'★'))
+                                + QString(5 - rating, QChar(u'☆'));
+                        editor->addItem(stars, rating);
+                }
+                return editor;
+        }
+        if (key == tr("Favorite")) {
+                auto* editor = new QComboBox(parent);
+                editor->addItem(tr("♡ No"), false);
+                editor->addItem(tr("♥ Yes"), true);
+                return editor;
+        }
+        if (key == tr("Title") || key == tr("Caption") || key == tr("Creator")
+            || key == tr("Copyright") || key == tr("Keywords"))
+                return new QLineEdit(parent);
+
+        return nullptr;
+}
+
+void NfMetadataItemDelegate::setEditorData(
+        QWidget* editor,
+        const QModelIndex& index) const
+{
+        if (auto* combo = qobject_cast<QComboBox*>(editor)) {
+                const auto value = index.data(Qt::EditRole);
+                const auto itemIndex = combo->findData(value);
+                if (itemIndex >= 0)
+                        combo->setCurrentIndex(itemIndex);
+                return;
+        }
+        if (auto* lineEdit = qobject_cast<QLineEdit*>(editor)) {
+                lineEdit->setText(index.data(Qt::EditRole).toString());
+                return;
+        }
+        QStyledItemDelegate::setEditorData(editor, index);
+}
+
+void NfMetadataItemDelegate::setModelData(
+        QWidget* editor,
+        QAbstractItemModel* model,
+        const QModelIndex& index) const
+{
+        if (auto* combo = qobject_cast<QComboBox*>(editor)) {
+                model->setData(index, combo->currentData(), Qt::EditRole);
+                return;
+        }
+        if (auto* lineEdit = qobject_cast<QLineEdit*>(editor)) {
+                model->setData(index, lineEdit->text(), Qt::EditRole);
+                return;
+        }
+        QStyledItemDelegate::setModelData(editor, model, index);
 }
 
 void NfMetadataItemDelegate::paint(QPainter* painter,

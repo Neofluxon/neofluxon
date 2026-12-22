@@ -91,17 +91,24 @@ void setIfPositive(Exiv2::XmpData& data,
                 data[key] = *value;
 }
 
-void applyMetadata(Exiv2::XmpData& xmp, const NfPhotoMetadata& metadata)
+void applyMetadata(Exiv2::XmpData& xmp,
+                   const NfPhotoMetadata& metadata,
+                   bool replaceIptc = false)
 {
         setIfNotEmpty(xmp, "Xmp.dc.format", metadata.format);
         setIfNotEmpty(xmp, "Xmp.tiff.Make", metadata.cameraMaker);
         setIfNotEmpty(xmp, "Xmp.tiff.Model", metadata.cameraModel);
         setIfNotEmpty(xmp, "Xmp.exif.LensModel", metadata.lens);
-        setIfNotEmpty(xmp, "Xmp.dc.title", metadata.title);
-        setIfNotEmpty(xmp, "Xmp.dc.description", metadata.description);
-        setIfNotEmpty(xmp, "Xmp.dc.creator", metadata.author);
-        setIfNotEmpty(xmp, "Xmp.dc.rights", metadata.license);
-        setIfNotEmpty(xmp, "Xmp.dc.subject", metadata.tags);
+        if (replaceIptc || !metadata.title.empty())
+                xmp["Xmp.dc.title"] = metadata.title;
+        if (replaceIptc || !metadata.description.empty())
+                xmp["Xmp.dc.description"] = metadata.description;
+        if (replaceIptc || !metadata.author.empty())
+                xmp["Xmp.dc.creator"] = metadata.author;
+        if (replaceIptc || !metadata.license.empty())
+                xmp["Xmp.dc.rights"] = metadata.license;
+        if (replaceIptc || !metadata.tags.empty())
+                xmp["Xmp.dc.subject"] = metadata.tags;
         if (metadata.favorite)
                 xmp["Xmp.nfx.Favorite"] = *metadata.favorite ? "True" : "False";
         if (metadata.pickStatus
@@ -181,12 +188,13 @@ bool writePacket(const Exiv2::XmpData& xmp,
 } // namespace
 
 bool NfXmpWriter::write(const NfPhotoMetadata& metadata,
-                        const std::filesystem::path& outputFile)
+                        const std::filesystem::path& outputFile,
+                        bool replaceIptc)
 {
         try {
                 registerNfXmpNamespace();
                 Exiv2::XmpData xmp;
-                applyMetadata(xmp, metadata);
+                applyMetadata(xmp, metadata, replaceIptc);
                 return writePacket(xmp, outputFile);
         }
         catch (const Exiv2::Error& error) {
@@ -204,7 +212,8 @@ bool NfXmpWriter::write(const NfPhotoMetadata& metadata,
 }
 
 bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
-                         const std::filesystem::path& outputFile)
+                         const std::filesystem::path& outputFile,
+                         bool replaceIptc)
 {
         try {
                 registerNfXmpNamespace();
@@ -232,7 +241,7 @@ bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
                         return false;
                 }
 
-                applyMetadata(xmp, metadata);
+                applyMetadata(xmp, metadata, replaceIptc);
 
                 return writePacket(xmp, outputFile);
         }

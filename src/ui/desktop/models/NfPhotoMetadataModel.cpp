@@ -96,11 +96,93 @@ QVariant NfPhotoMetadataModel::data(const QModelIndex& index, int role) const
                         return item.key;
                 else if (index.column() == 1)
                         return item.value;
+        } else if (role == Qt::EditRole && index.column() == 1) {
+                if (item.key == tr("Rating"))
+                        return m_metadata.rating
+                                ? QVariant(*m_metadata.rating)
+                                : QVariant{};
+                if (item.key == tr("Favorite"))
+                        return m_metadata.favorite
+                                ? QVariant(*m_metadata.favorite)
+                                : QVariant{};
+                if (item.key == tr("Title"))
+                        return QString::fromStdString(m_metadata.title);
+                if (item.key == tr("Creator"))
+                        return QString::fromStdString(m_metadata.author);
+                if (item.key == tr("Copyright"))
+                        return QString::fromStdString(m_metadata.license);
+                if (item.key == tr("Caption"))
+                        return QString::fromStdString(m_metadata.description);
+                if (item.key == tr("Keywords"))
+                        return QString::fromStdString(m_metadata.tags);
         }  else if (role == IsHeaderRole) {
                 return item.isHeader;
         }
 
         return QVariant();
+}
+
+bool NfPhotoMetadataModel::setData(const QModelIndex& index,
+                                   const QVariant& value,
+                                   int role)
+{
+        if (!index.isValid() || index.column() != 1
+            || index.row() < 0 || index.row() >= m_items.size()
+            || role != Qt::EditRole)
+                return false;
+
+        const auto key = m_items.at(index.row()).key;
+        if (key == tr("Rating")) {
+                bool ok = false;
+                const auto rating = value.toInt(&ok);
+                if (!ok || rating < 0 || rating > 5)
+                        return false;
+                m_metadata.rating = rating;
+                const auto stars = rating;
+                m_items[index.row()].value =
+                        QString(stars, QChar(u'★'))
+                        + QString(5 - stars, QChar(u'☆'));
+        } else if (key == tr("Favorite")) {
+                m_metadata.favorite = value.toBool();
+                m_items[index.row()].value = *m_metadata.favorite
+                        ? QStringLiteral("♥") : QStringLiteral("♡");
+        } else if (key == tr("Title")) {
+                m_metadata.title = value.toString().toStdString();
+                m_items[index.row()].value = value.toString();
+        } else if (key == tr("Creator")) {
+                m_metadata.author = value.toString().toStdString();
+                m_items[index.row()].value = value.toString();
+        } else if (key == tr("Copyright")) {
+                m_metadata.license = value.toString().toStdString();
+                m_items[index.row()].value = value.toString();
+        } else if (key == tr("Caption")) {
+                m_metadata.description = value.toString().toStdString();
+                m_items[index.row()].value = value.toString();
+        } else if (key == tr("Keywords")) {
+                m_metadata.tags = value.toString().toStdString();
+                m_items[index.row()].value = value.toString();
+        } else {
+                return false;
+        }
+
+        emit dataChanged(index, index, {Qt::DisplayRole, Qt::EditRole});
+        m_context->metadataProvider->updateMetadata(m_photo, m_metadata, true);
+        return true;
+}
+
+Qt::ItemFlags NfPhotoMetadataModel::flags(const QModelIndex& index) const
+{
+        auto itemFlags = QAbstractTableModel::flags(index);
+        if (!index.isValid() || index.column() != 1
+            || index.row() < 0 || index.row() >= m_items.size())
+                return itemFlags;
+
+        const auto& key = m_items.at(index.row()).key;
+        if (key == tr("Rating") || key == tr("Favorite")
+            || key == tr("Title") || key == tr("Caption") || key == tr("Creator")
+            || key == tr("Copyright") || key == tr("Keywords"))
+                itemFlags |= Qt::ItemIsEditable;
+        return itemFlags;
 }
 
 QVariant NfPhotoMetadataModel::headerData(int section,
@@ -147,6 +229,7 @@ void NfPhotoMetadataModel::metadataUpdated(const NfPhotoId &photoId,
 
 void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata)
 {
+        m_metadata = metadata;
         m_items.clear();
 
         NF_LOG_DEBUG("photo name: " << m_photo.name());

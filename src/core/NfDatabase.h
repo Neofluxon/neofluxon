@@ -108,6 +108,8 @@ public:
                                    const NfPhotoMetadata& metadata,
                                    bool overwriteExisting,
                                    bool replaceKeywords);
+        bool updateImageIptcMetadata(std::uint64_t photoId,
+                                     const NfPhotoMetadata& metadata);
         bool getImageIptcMetadata(std::uint64_t photoId,
                                   NfPhotoMetadata& metadata) const;
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,

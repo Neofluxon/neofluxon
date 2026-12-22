@@ -98,7 +98,8 @@ void NfMetadataSectionWidget::setupUi()
         m_tableView->setTextElideMode(Qt::ElideNone);
         m_tableView->setShowGrid(false);
         m_tableView->setSelectionMode(QAbstractItemView::NoSelection);
-        m_tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        m_tableView->setEditTriggers(QAbstractItemView::DoubleClicked
+                                     | QAbstractItemView::EditKeyPressed);
         m_tableView->setItemDelegate(new NfMetadataItemDelegate(this, m_tableView));
         QObject::connect(m_tableView,
                          &QTableView::doubleClicked,

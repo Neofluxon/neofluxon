@@ -28,9 +28,17 @@
 #include "NfPhotoMetadataModel.h"
 #include "NfMetadataSectionWidget.h"
 #include "NfUiState.h"
+#include "NfUiBrowserState.h"
+#include "NfUiFolderModeState.h"
+#include "NfUiLibraryModeState.h"
+#include "NfUiProjectModeState.h"
+#include "NfPhotoProvider.h"
 
+#include <QLabel>
+#include <QResizeEvent>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <utility>
 
 using namespace NfUi;
@@ -56,6 +64,46 @@ void NfImageMetadataPanel::setupUi()
         layout->setSpacing(0);
 
         layout->addWidget(m_scrollStack);
+        m_thumbnail = new QLabel;
+        m_thumbnail->setObjectName(QStringLiteral("MetadataThumbnail"));
+        m_thumbnail->setAlignment(Qt::AlignCenter);
+        m_thumbnail->setMinimumHeight(120);
+        m_thumbnail->setMaximumHeight(220);
+        m_thumbnail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        m_scrollStack->addWidget(m_thumbnail);
+
+        auto* const uiState = m_context.uiState();
+        const auto connectBrowser = [this, uiState](NfUiBrowserState* browser) {
+                QObject::connect(browser,
+                                 &NfUiBrowserState::currentPhotoChanged,
+                                 this,
+                                 [this, uiState, browser](const NfCore::NfPhoto& photo) {
+                                         if (uiState->browserState() == browser)
+                                                 setThumbnail(photo);
+                                 });
+        };
+        connectBrowser(uiState->folderModeState()->browser());
+        connectBrowser(uiState->libraryModeState()->browser());
+        connectBrowser(uiState->projectModeState()->browser());
+        QObject::connect(uiState,
+                         &NfUiState::modeChanged,
+                         this,
+                         [this, uiState] {
+                                 if (auto* browser = uiState->browserState())
+                                         setThumbnail(browser->currentPhoto());
+                                 else
+                                         setThumbnail({});
+                         });
+        QObject::connect(m_context.uiContext->photoProvider,
+                         &NfPhotoProvider::thumbnailsLoaded,
+                         this,
+                         [this](const std::vector<NfCore::NfPhotoId>& photoIds) {
+                                 if (std::ranges::find(photoIds, m_photo.id())
+                                     != photoIds.end())
+                                         setThumbnail(m_photo);
+                         });
+        if (auto* browser = uiState->browserState())
+                setThumbnail(browser->currentPhoto());
 
         const auto addSection = [this](const QString& key,
                                        const QString& title,
@@ -93,6 +141,41 @@ void NfImageMetadataPanel::setupUi()
                     tr("Modification Date")});
 
         m_scrollStack->addStretch();
+}
+
+void NfImageMetadataPanel::setThumbnail(const NfCore::NfPhoto& photo)
+{
+        m_photo = photo;
+        if (!m_photo.isValid()) {
+                m_thumbnailPixmap = {};
+                m_thumbnail->clear();
+                return;
+        }
+
+        m_thumbnailPixmap =
+                m_context.uiContext->photoProvider->getThumbnail(m_photo);
+        renderThumbnail();
+}
+
+void NfImageMetadataPanel::renderThumbnail()
+{
+        if (m_thumbnailPixmap.isNull()) {
+                m_thumbnail->clear();
+                return;
+        }
+
+        const auto targetSize = m_thumbnail->contentsRect().size();
+        if (targetSize.isEmpty())
+                return;
+
+        m_thumbnail->setPixmap(m_thumbnailPixmap.scaled(
+                targetSize, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+}
+
+void NfImageMetadataPanel::resizeEvent(QResizeEvent* event)
+{
+        QWidget::resizeEvent(event);
+        renderThumbnail();
 }
 
 } // NfDesktop

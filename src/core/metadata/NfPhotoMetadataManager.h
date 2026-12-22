@@ -62,7 +62,8 @@ public:
         void requestMetadata(const NfPhoto &photo,
                              NfRequestType request = NfRequestType::SelectedMetadata);
         void updateMetadata(const NfPhoto& photo,
-                            const NfPhotoMetadata& metadata);
+                            const NfPhotoMetadata& metadata,
+                            bool updateIptc = false);
         std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> takeMetadata();
         std::vector<NfPhotoMetadataUpdateResult> takeMetadataUpdates();
 
@@ -72,10 +73,12 @@ public:
          struct PendingSidecarUpdate {
                  NfPhoto photo;
                  std::optional<NfPhotoMetadata> queuedMetadata;
+                 bool queuedIptcUpdate{false};
          };
 
          void submitSidecarUpdateTask(const NfPhoto& photo,
-                                      const NfPhotoMetadata& metadata);
+                                      const NfPhotoMetadata& metadata,
+                                      bool updateIptc);
 
          NfPhotoMetadataManagerContext m_context;
          NfScheduler* m_scheduler;

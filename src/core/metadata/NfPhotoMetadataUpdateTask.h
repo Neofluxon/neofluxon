@@ -29,16 +29,22 @@
 
 namespace NfCore {
 
+class NfDatabase;
+
 class NfPhotoMetadataUpdateTask : public NfTask {
 public:
         NfPhotoMetadataUpdateTask(const NfPhoto& photo,
-                                  const NfPhotoMetadata& metadata);
+                                  const NfPhotoMetadata& metadata,
+                                  NfDatabase* database,
+                                  bool updateIptc);
         TaskStatus execute() override;
         NfPhotoId photoId() const;
 
 private:
         NfPhoto m_photo;
         NfPhotoMetadata m_metadata;
+        NfDatabase* m_database;
+        bool m_updateIptc;
 };
 
 } // namespace NfCore

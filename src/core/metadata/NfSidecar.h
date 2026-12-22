@@ -38,8 +38,10 @@ class NfSidecar {
 
         const std::filesystem::path& path() const;
         bool read(NfPhotoMetadata& metadata) const;
-        bool write(const NfPhotoMetadata& metadata) const;
-        bool update(const NfPhotoMetadata& metadata) const;
+        bool write(const NfPhotoMetadata& metadata,
+                   bool replaceIptc = false) const;
+        bool update(const NfPhotoMetadata& metadata,
+                    bool replaceIptc = false) const;
 
  private:
         std::filesystem::path m_path;

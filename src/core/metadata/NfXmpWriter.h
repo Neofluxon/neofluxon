@@ -33,9 +33,11 @@ namespace NfCore {
 class NfXmpWriter {
  public:
         static bool write(const NfPhotoMetadata& metadata,
-                          const std::filesystem::path& outputFile);
+                          const std::filesystem::path& outputFile,
+                          bool replaceIptc = false);
         static bool update(const NfPhotoMetadata& metadata,
-                           const std::filesystem::path& outputFile);
+                           const std::filesystem::path& outputFile,
+                           bool replaceIptc = false);
 };
 
 } // namespace NfCore

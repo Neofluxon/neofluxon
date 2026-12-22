@@ -31,8 +31,15 @@ namespace NfCore {
 namespace {
 
 void mergeSidecarUpdate(NfPhotoMetadata& queued,
-                        const NfPhotoMetadata& update)
+                        const NfPhotoMetadata& update,
+                        bool updateIptc)
 {
+        if (updateIptc) {
+                queued.author = update.author;
+                queued.license = update.license;
+                queued.description = update.description;
+                queued.tags = update.tags;
+        }
         if (update.rating)
                 queued.rating = update.rating;
         if (update.favorite)
@@ -103,28 +110,36 @@ void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
 }
 
 void NfPhotoMetadataManager::updateMetadata(const NfPhoto& photo,
-                                            const NfPhotoMetadata& metadata)
+                                            const NfPhotoMetadata& metadata,
+                                            bool updateIptc)
 {
         std::scoped_lock lock(m_mutex);
         const auto [it, inserted] = m_pendingSidecarUpdates.try_emplace(
                 photo.id(),
-                PendingSidecarUpdate{photo, std::nullopt});
+                PendingSidecarUpdate{photo, std::nullopt, false});
         if (!inserted) {
-                if (!it->second.queuedMetadata)
+                if (!it->second.queuedMetadata) {
                         it->second.queuedMetadata = metadata;
-                else
-                        mergeSidecarUpdate(*it->second.queuedMetadata, metadata);
+                        it->second.queuedIptcUpdate = updateIptc;
+                } else {
+                        mergeSidecarUpdate(*it->second.queuedMetadata,
+                                           metadata,
+                                           updateIptc);
+                        it->second.queuedIptcUpdate |= updateIptc;
+                }
                 return;
         }
 
-        submitSidecarUpdateTask(photo, metadata);
+        submitSidecarUpdateTask(photo, metadata, updateIptc);
 }
 
 void NfPhotoMetadataManager::submitSidecarUpdateTask(
         const NfPhoto& photo,
-        const NfPhotoMetadata& metadata)
+        const NfPhotoMetadata& metadata,
+        bool updateIptc)
 {
-        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(photo, metadata);
+        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(
+                photo, metadata, m_context.database, updateIptc);
         task->setPriority(NfTask::Priority::Immediate);
         const auto photoId = photo.id();
         task->setResult([this, photoId, metadata](
@@ -146,8 +161,12 @@ void NfPhotoMetadataManager::submitSidecarUpdateTask(
                 }
 
                 auto queuedMetadata = std::move(*it->second.queuedMetadata);
+                const auto queuedIptcUpdate = it->second.queuedIptcUpdate;
                 it->second.queuedMetadata.reset();
-                submitSidecarUpdateTask(it->second.photo, queuedMetadata);
+                it->second.queuedIptcUpdate = false;
+                submitSidecarUpdateTask(it->second.photo,
+                                        queuedMetadata,
+                                        queuedIptcUpdate);
         });
 
         m_scheduler->submit(std::move(task));

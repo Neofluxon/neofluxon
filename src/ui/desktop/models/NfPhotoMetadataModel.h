@@ -25,6 +25,7 @@
 #define NF_PHOTO_METADATA_MODEL_H
 
 #include "core/NfPhoto.h"
+#include "core/metadata/NfPhotoMetadata.h"
 
 #include <QAbstractTableModel>
 #include <QString>
@@ -34,7 +35,6 @@
 
 namespace NfCore {
 class NfPhotoId;
-class NfPhotoMetadata;
 }
 
 namespace NfUi {
@@ -57,6 +57,10 @@ public:
         int rowCount(const QModelIndex& parent = QModelIndex()) const override;
         int columnCount(const QModelIndex& parent = QModelIndex()) const override;
         QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
+        bool setData(const QModelIndex& index,
+                     const QVariant& value,
+                     int role = Qt::EditRole) override;
+        Qt::ItemFlags flags(const QModelIndex& index) const override;
         QVariant headerData(int section,
                             Qt::Orientation orientation,
                             int role = Qt::DisplayRole) const override;
@@ -89,6 +93,7 @@ private:
         NfUi::NfContext* m_context;
         NfUi::NfPhotoProvider *m_photoProvider;
         NfCore::NfPhoto m_photo;
+        NfCore::NfPhotoMetadata m_metadata;
         QVector<MetadataItem> m_items;
 };
 

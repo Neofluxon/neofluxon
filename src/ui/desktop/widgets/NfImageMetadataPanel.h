@@ -24,7 +24,13 @@
 #ifndef NF_IMAGE_METADATA_PANEL_H
 #define NF_IMAGE_METADATA_PANEL_H
 
+#include "core/NfPhoto.h"
+
 #include <QWidget>
+#include <QPixmap>
+
+class QResizeEvent;
+class QLabel;
 
 namespace NfDesktop {
 
@@ -42,10 +48,16 @@ public:
 
 private:
         void setupUi();
+        void setThumbnail(const NfCore::NfPhoto& photo);
+        void renderThumbnail();
+        void resizeEvent(QResizeEvent* event) override;
 
         const NfDesktopContext& m_context;
         NfPhotoMetadataModel* m_model;
         NfScrollStack* m_scrollStack{nullptr};
+        QLabel* m_thumbnail{nullptr};
+        QPixmap m_thumbnailPixmap;
+        NfCore::NfPhoto m_photo;
         NfCollapsibleSection* m_imageSection{nullptr};
         NfCollapsibleSection* m_histogramSection{nullptr};
         NfCollapsibleSection* m_captureSection{nullptr};

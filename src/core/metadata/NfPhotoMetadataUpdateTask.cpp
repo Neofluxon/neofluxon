@@ -22,6 +22,7 @@
 
 #include "NfPhotoMetadataUpdateTask.h"
 
+#include "NfDatabase.h"
 #include "NfLogger.h"
 #include "NfSidecar.h"
 
@@ -31,9 +32,13 @@ namespace NfCore {
 
 NfPhotoMetadataUpdateTask::NfPhotoMetadataUpdateTask(
         const NfPhoto& photo,
-        const NfPhotoMetadata& metadata)
+        const NfPhotoMetadata& metadata,
+        NfDatabase* database,
+        bool updateIptc)
         : m_photo{photo}
         , m_metadata{metadata}
+        , m_database{database}
+        , m_updateIptc{updateIptc}
 {
 }
 
@@ -50,11 +55,33 @@ NfPhotoMetadataUpdateTask::execute()
         }
 
         const bool updated = exists
-                ? sidecar.update(m_metadata)
-                : sidecar.write(m_metadata);
+                ? sidecar.update(m_metadata, m_updateIptc)
+                : sidecar.write(m_metadata, m_updateIptc);
         if (!updated) {
                 NF_LOG_ERROR("can't update XMP sidecar " << sidecar.path());
                 return TaskStatus::Failed;
+        }
+
+        if (m_updateIptc) {
+                if (!m_database) {
+                        NF_LOG_ERROR("can't persist edited metadata without a database");
+                        return TaskStatus::Failed;
+                }
+
+                NfDatabase::Transaction transaction(m_database);
+                if (!m_database->updateImageIptcMetadata(
+                            m_photo.id().value(), m_metadata)
+                    || (m_metadata.rating
+                        && !m_database->setImagesRating(
+                                {m_photo.id()}, *m_metadata.rating))
+                    || (m_metadata.favorite
+                        && !m_database->setImagesFavorite(
+                                {m_photo.id()}, *m_metadata.favorite))) {
+                        NF_LOG_ERROR("can't persist edited metadata for photo id: "
+                                     << m_photo.id().value());
+                        return TaskStatus::Failed;
+                }
+                transaction.commit();
         }
 
         return TaskStatus::Success;
