@@ -137,6 +137,23 @@ bool NfLibrary::addPhoto(const NfPhoto& photo)
         return true;
 }
 
+bool NfLibrary::savePhotoIptcMetadata(
+        std::uint64_t photoId,
+        const NfPhotoMetadata& metadata,
+        bool overwriteExisting,
+        bool replaceKeywords)
+{
+        NfDatabase::Transaction tx(m_db);
+        if (!m_db->saveImageIptcMetadata(
+                    photoId, metadata, overwriteExisting, replaceKeywords)) {
+                NF_LOG_ERROR("failed to save IPTC metadata for photo id: "
+                             << photoId);
+                return false;
+        }
+        tx.commit();
+        return true;
+}
+
 std::vector<NfPhoto> NfLibrary::queryPhotos(const NfLibraryQuery &query) const
 {
         using RepresentationType = NfLibraryRepresentation::RepresentationType;

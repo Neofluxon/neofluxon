@@ -102,9 +102,10 @@ void NfProjectsAdapter::archiveProject(uint64_t projectId,
 }
 
 void NfProjectsAdapter::importSource(uint64_t projectId,
-                                     const NfCore::NfPhotoSource& source)
+                                     const NfCore::NfPhotoSource& source,
+                                     NfImportOptions options)
 {
-        m_projectsManager->importSource(projectId, source);
+        m_projectsManager->importSource(projectId, source, std::move(options));
 }
 
 bool NfProjectsAdapter::setImageFavorite(uint64_t projectId,

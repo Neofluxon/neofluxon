@@ -27,6 +27,7 @@
 #include <QObject>
 
 #include "core/NfRequest.h"
+#include "core/NfImportOptions.h"
 #include "core/library/NfLibraryTreeTask.h"
 
 #include <filesystem>
@@ -55,7 +56,9 @@ public:
         std::optional<std::unique_ptr<NfCore::NfLibrary>> addLibrary(std::string_view name);
         bool updateLibrary(uint64_t libraryId, std::string_view name);
         bool removeLibrary(uint64_t libraryId);
-        void importPath(const std::filesystem::path &path, uint64_t libraryId = 0);
+        void importPath(const std::filesystem::path &path,
+                        uint64_t libraryId = 0,
+                        NfCore::NfImportOptions options = {});
         std::unique_ptr<NfCore::NfLibrary> getLibrary(uint64_t libraryId) const;
         std::vector<std::unique_ptr<NfCore::NfLibrary>> libraries() const;
         void loadTreeAsync(NfCore::NfLibraryTreeResultHandler handler);

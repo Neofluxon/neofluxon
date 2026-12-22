@@ -63,10 +63,12 @@ bool NfLibraryAdapter::removeLibrary(uint64_t libraryId)
         return m_library->removeLibrary(static_cast<int64_t>(libraryId));
 }
 
-void NfLibraryAdapter::importPath(const std::filesystem::path &path, uint64_t libraryId)
+void NfLibraryAdapter::importPath(const std::filesystem::path &path,
+                                  uint64_t libraryId,
+                                  NfCore::NfImportOptions options)
 {
         // TODO: pass here better a callback result
-        m_library->importPath(path, libraryId);
+        m_library->importPath(path, libraryId, std::move(options));
 }
 
 std::unique_ptr<NfLibrary> NfLibraryAdapter::getLibrary(uint64_t libraryId) const

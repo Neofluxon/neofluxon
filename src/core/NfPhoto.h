@@ -62,7 +62,9 @@ class NfPhoto {
         void setLens(std::string_view lens);
         const std::string& lens() const;
         bool isValid() const;
-        bool loadSummary(bool fileSystemOnly = false);
+        bool loadSummary(bool fileSystemOnly = false,
+                         bool loadSidecars = true,
+                         bool overwriteExistingMetadata = false);
         void setFavorite(bool favorite = true);
         bool isFavorite() const;
         void setRating(int rating);

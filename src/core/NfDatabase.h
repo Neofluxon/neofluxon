@@ -49,6 +49,7 @@ class NfLibraryEntry;
 class NfLibraryQuery;
 class NfPhoto;
 class NfPhotoId;
+struct NfPhotoMetadata;
 
 class NfDatabase {
 public:
@@ -103,6 +104,10 @@ public:
                          bool favorite = false,
                          int rating = 0,
                          int64_t libraryId = -1);
+        bool saveImageIptcMetadata(std::uint64_t photoId,
+                                   const NfPhotoMetadata& metadata,
+                                   bool overwriteExisting,
+                                   bool replaceKeywords);
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,
                            const NfPhoto& destinationPhoto);
         std::optional<NfDateRange> getDateTimeRange(int64_t libraryId) const;

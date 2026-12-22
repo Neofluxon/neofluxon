@@ -125,7 +125,9 @@ bool NfPhoto::isValid() const
                 && m_format != PhotoFormat::Unknown;
 }
 
-bool NfPhoto::loadSummary(bool fileSystemOnly)
+bool NfPhoto::loadSummary(bool fileSystemOnly,
+                          bool loadSidecars,
+                          bool overwriteExistingMetadata)
 {
         NfScopedTimer timer{"NfPhoto::loadSummary: ",
                             m_filePath};
@@ -153,14 +155,16 @@ bool NfPhoto::loadSummary(bool fileSystemOnly)
                 m_dateTaken = NfFileUtils::modificationTime(m_filePath).value_or(
                                          std::chrono::system_clock::time_point{}
                               );
-                NfPhotoMetadataExtractor extractor(*this);
+                NfPhotoMetadataExtractor extractor(
+                        *this, loadSidecars, overwriteExistingMetadata);
                 if (auto summary = extractor.sidecarSummaryInfo()) {
                         setRating(summary->rating);
                         setFavorite(summary->favorite);
                         setPickStatus(summary->pickStatus);
                 }
          } else {
-                NfPhotoMetadataExtractor extractor(*this);
+                NfPhotoMetadataExtractor extractor(
+                        *this, loadSidecars, overwriteExistingMetadata);
                 auto summary = extractor.summaryInfo();
                 if (summary) {
                         m_dateTaken = summary->dateTaken;

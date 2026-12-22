@@ -36,13 +36,18 @@ class NfPhoto;
 
 class NfPhotoMetadataExtractor {
 public:
-        explicit NfPhotoMetadataExtractor(const NfPhoto& photo);
+        explicit NfPhotoMetadataExtractor(
+                const NfPhoto& photo,
+                bool loadSidecars = true,
+                bool overwriteExistingMetadata = false);
         std::optional<NfPhotoSummary> summaryInfo() const;
         std::optional<NfPhotoSummary> sidecarSummaryInfo() const;
         std::optional<NfPhotoMetadata> metadata() const;
 
 private:
         const NfPhoto& m_photo;
+        bool m_loadSidecars;
+        bool m_overwriteExistingMetadata;
 };
 
 }; // namespace NfCore

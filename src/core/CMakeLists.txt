@@ -45,6 +45,8 @@ set(CORE_HEADERS
         NfJpegImageDecoder.h
         NfLogger.h
         NfPhotoSource.h
+        NfImportOptions.h
+        NfImportMetadataUtils.h
         NfFilesystemPhotoSource.h
         NfFilesystemPhotoScanTask.h
         NfPhotoScanner.h
@@ -148,6 +150,7 @@ set(CORE_SOURCES
         NfThumbnail.cpp
         NfThumbnailTask.cpp
         NfDatabase.cpp
+        NfImportMetadataUtils.cpp
         library/NfLibrary.cpp
         library/NfLibraryPhotoSource.cpp
         library/NfLibraryPhotoScanTask.cpp

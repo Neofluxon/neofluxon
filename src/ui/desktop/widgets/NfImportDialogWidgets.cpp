@@ -132,7 +132,8 @@ NfImportMetadataOptions NfImportMetadataWidget::sidecarOptions() const
 {
         return {
                 .loadSidecars = m_loadSidecars->isChecked(),
-                .overwriteExisting = m_overwriteExisting->isChecked()
+                .overwriteExisting = m_loadSidecars->isChecked()
+                        && m_overwriteExisting->isChecked()
         };
 }
 

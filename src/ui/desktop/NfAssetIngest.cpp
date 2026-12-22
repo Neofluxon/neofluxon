@@ -42,11 +42,43 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <string>
+#include <utility>
 
 using namespace NfCore;
 using namespace NfUi;
 
 namespace NfDesktop {
+namespace {
+
+NfImportOptions toCoreImportOptions(
+        const NfImportMetadataOptions& metadataOptions,
+        const NfBulkMetadataOptions& bulkOptions)
+{
+        const auto toUtf8 = [](const QString& value) {
+                const auto utf8 = value.toUtf8();
+                return std::string(utf8.constData(),
+                                   static_cast<std::size_t>(utf8.size()));
+        };
+
+        NfImportOptions result;
+        result.loadSidecars = metadataOptions.loadSidecars;
+        result.overwriteExistingMetadata =
+                metadataOptions.overwriteExisting;
+        result.rating = bulkOptions.rating;
+        result.favorite = bulkOptions.favorite;
+        if (bulkOptions.creator)
+                result.creator = toUtf8(*bulkOptions.creator);
+        if (bulkOptions.copyright)
+                result.copyright = toUtf8(*bulkOptions.copyright);
+        if (bulkOptions.keywords)
+                result.keywords = toUtf8(*bulkOptions.keywords);
+        if (bulkOptions.caption)
+                result.caption = toUtf8(*bulkOptions.caption);
+        return result;
+}
+
+} // namespace
 
 NfAssetIngest::NfAssetIngest(const NfDesktopContext &ctx,
                              QWidget* parent)
@@ -65,10 +97,13 @@ void NfAssetIngest::addNewProject(const NfPhotoSource& source)
 
         m_context.projects()->importSource(
                 static_cast<std::uint64_t>(dialog.project()->id),
-                dialog.source());
+                dialog.source(),
+                toCoreImportOptions(dialog.metadataOptions(),
+                                    dialog.bulkMetadataOptions()));
 }
 
-void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)
+void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source,
+                                        NfImportOptions options)
 {
         const auto projectId = m_context.uiState()->projectsModeState()->currentProject();
         if (projectId <= 0 || !m_context.projects()->getProject(projectId)) {
@@ -76,7 +111,7 @@ void NfAssetIngest::addToCurrentProject(const NfPhotoSource& source)
                 return;
         }
 
-        m_context.projects()->importSource(projectId, source);
+        m_context.projects()->importSource(projectId, source, std::move(options));
 }
 
 void NfAssetIngest::showImportToCurrentProjectDialog(const NfPhotoSource& source)
@@ -95,7 +130,10 @@ void NfAssetIngest::showImportToCurrentProjectDialog(const NfPhotoSource& source
 
         NfImportToCurrentProjectDialog dialog(source, *project, m_parentWidget);
         if (dialog.exec() == QDialog::Accepted)
-                addToCurrentProject(dialog.source());
+                addToCurrentProject(
+                        dialog.source(),
+                        toCoreImportOptions(dialog.metadataOptions(),
+                                            dialog.bulkMetadataOptions()));
 }
 
 void NfAssetIngest::showImportToLibraryDialog(const NfPhotoSource& source)
@@ -133,7 +171,9 @@ void NfAssetIngest::showImportToLibraryDialog(const NfPhotoSource& source)
 
         m_context.library()->importPath(
                 dialog.sourceFolder(),
-                static_cast<std::uint64_t>(selectedLibraryId));
+                static_cast<std::uint64_t>(selectedLibraryId),
+                toCoreImportOptions(dialog.metadataOptions(),
+                                    dialog.bulkMetadataOptions()));
 }
 
 } // namespace NfDesktop

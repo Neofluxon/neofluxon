@@ -26,13 +26,16 @@
 #include "NfLibraryRepresentation.h"
 #include "NfFileUtils.h"
 #include "NfLogger.h"
+#include "metadata/NfPhotoMetadata.h"
 
 #include <algorithm>
 #include "NfLibraryQuery.h"
 
 #include <bit>
+#include <cctype>
 #include <iostream>
 #include <chrono>
+#include <string_view>
 
 namespace NfCore {
 
@@ -46,6 +49,32 @@ sqliteColumnTimePoint(sqlite3_stmt* stmt, int index)
         using time_point = std::chrono::system_clock::time_point;
         const auto timestamp = sqlite3_column_int64(stmt, index);
         return time_point{std::chrono::seconds{timestamp}};
+}
+
+std::vector<std::string> splitKeywords(std::string_view input)
+{
+        std::vector<std::string> result;
+        std::size_t start = 0;
+        while (start < input.size()) {
+                const auto separator = input.find(',', start);
+                const auto end = separator == std::string_view::npos
+                        ? input.size()
+                        : separator;
+                auto first = input.data() + start;
+                auto last = input.data() + end;
+                while (first != last
+                       && std::isspace(static_cast<unsigned char>(*first)))
+                        ++first;
+                while (last != first
+                       && std::isspace(static_cast<unsigned char>(last[-1])))
+                        --last;
+                if (first != last)
+                        result.emplace_back(first, last);
+                if (separator == std::string_view::npos)
+                        break;
+                start = separator + 1;
+        }
+        return result;
 }
 
 } // namespace
@@ -212,6 +241,52 @@ bool NfDatabase::initializeSchema()
 
            UNIQUE (folder_id, file_name)
        );
+
+       CREATE TABLE IF NOT EXISTS image_iptc (
+           image_id    INTEGER PRIMARY KEY,
+           creator     TEXT,
+           copyright   TEXT,
+           caption     TEXT,
+
+           FOREIGN KEY (image_id) REFERENCES images(id)
+               ON DELETE CASCADE
+       );
+
+       CREATE TABLE IF NOT EXISTS keywords (
+           id          INTEGER PRIMARY KEY AUTOINCREMENT,
+           name        TEXT NOT NULL,
+           parent_id   INTEGER,
+
+           FOREIGN KEY (parent_id) REFERENCES keywords(id)
+               ON DELETE RESTRICT
+       );
+
+       CREATE UNIQUE INDEX IF NOT EXISTS idx_keywords_root_name
+           ON keywords(name COLLATE NOCASE)
+           WHERE parent_id IS NULL;
+
+       CREATE UNIQUE INDEX IF NOT EXISTS idx_keywords_child_name
+           ON keywords(parent_id, name COLLATE NOCASE)
+           WHERE parent_id IS NOT NULL;
+
+       CREATE INDEX IF NOT EXISTS idx_keywords_parent_id
+           ON keywords(parent_id);
+
+       CREATE TABLE IF NOT EXISTS image_keywords (
+           image_id    INTEGER NOT NULL,
+           keyword_id  INTEGER NOT NULL,
+
+           PRIMARY KEY (image_id, keyword_id),
+
+           FOREIGN KEY (image_id) REFERENCES images(id)
+               ON DELETE CASCADE,
+
+           FOREIGN KEY (keyword_id) REFERENCES keywords(id)
+               ON DELETE CASCADE
+       );
+
+       CREATE INDEX IF NOT EXISTS idx_image_keywords_keyword_id
+           ON image_keywords(keyword_id);
 
        CREATE TABLE IF NOT EXISTS library_images (
             library_id  INTEGER NOT NULL,
@@ -695,6 +770,188 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
         }
 
         return imageId;
+}
+
+bool NfDatabase::saveImageIptcMetadata(
+        std::uint64_t photoId,
+        const NfPhotoMetadata& metadata,
+        bool overwriteExisting,
+        bool replaceKeywords)
+{
+        if (!m_db || photoId == 0) {
+                NF_LOG_ERROR("cannot save IPTC metadata for an invalid photo");
+                return false;
+        }
+
+        sqlite3_stmt* stmt = nullptr;
+        constexpr auto imageIdSql = "SELECT id FROM images WHERE photo_id = ?;";
+        if (sqlite3_prepare_v2(m_db, imageIdSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare IPTC image lookup: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        if (sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(photoId))
+            != SQLITE_OK
+            || sqlite3_step(stmt) != SQLITE_ROW) {
+                NF_LOG_ERROR("can't find image for IPTC metadata: " << photoId);
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        const auto imageId = sqlite3_column_int64(stmt, 0);
+        sqlite3_finalize(stmt);
+
+        const bool hasDescriptiveMetadata =
+                !metadata.author.empty()
+                || !metadata.license.empty()
+                || !metadata.description.empty();
+        if (hasDescriptiveMetadata) {
+                constexpr auto upsertIptcSql = R"(
+                    INSERT INTO image_iptc (image_id, creator, copyright, caption)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(image_id) DO UPDATE SET
+                        creator = CASE
+                            WHEN excluded.creator IS NULL THEN image_iptc.creator
+                            WHEN ? THEN excluded.creator
+                            ELSE COALESCE(image_iptc.creator, excluded.creator)
+                        END,
+                        copyright = CASE
+                            WHEN excluded.copyright IS NULL THEN image_iptc.copyright
+                            WHEN ? THEN excluded.copyright
+                            ELSE COALESCE(image_iptc.copyright, excluded.copyright)
+                        END,
+                        caption = CASE
+                            WHEN excluded.caption IS NULL THEN image_iptc.caption
+                            WHEN ? THEN excluded.caption
+                            ELSE COALESCE(image_iptc.caption, excluded.caption)
+                        END;
+                )";
+                if (sqlite3_prepare_v2(m_db, upsertIptcSql, -1, &stmt, nullptr)
+                    != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare IPTC metadata upsert: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                int index = 1;
+                const auto bindText = [stmt, &index](
+                                              const std::string& value) {
+                        if (value.empty())
+                                return sqlite3_bind_null(stmt, index++);
+                        return sqlite3_bind_text(
+                                stmt, index++, value.c_str(), -1, SQLITE_TRANSIENT);
+                };
+                int bindResult = sqlite3_bind_int64(stmt, index++, imageId);
+                if (bindResult == SQLITE_OK)
+                        bindResult = bindText(metadata.author);
+                if (bindResult == SQLITE_OK)
+                        bindResult = bindText(metadata.license);
+                if (bindResult == SQLITE_OK)
+                        bindResult = bindText(metadata.description);
+                if (bindResult == SQLITE_OK)
+                        bindResult = sqlite3_bind_int(
+                                stmt, index++, overwriteExisting ? 1 : 0);
+                if (bindResult == SQLITE_OK)
+                        bindResult = sqlite3_bind_int(
+                                stmt, index++, overwriteExisting ? 1 : 0);
+                if (bindResult == SQLITE_OK)
+                        bindResult = sqlite3_bind_int(
+                                stmt, index++, overwriteExisting ? 1 : 0);
+                if (bindResult == SQLITE_OK)
+                        bindResult = sqlite3_step(stmt);
+                const bool saved = bindResult == SQLITE_DONE;
+                if (!saved)
+                        NF_LOG_ERROR("can't save IPTC metadata: "
+                                     << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                if (!saved)
+                        return false;
+        }
+
+        const auto keywords = splitKeywords(metadata.tags);
+        if (replaceKeywords) {
+                constexpr auto deleteKeywordsSql =
+                        "DELETE FROM image_keywords WHERE image_id = ?;";
+                if (sqlite3_prepare_v2(m_db, deleteKeywordsSql, -1,
+                                       &stmt, nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare existing keyword removal: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                auto result = sqlite3_bind_int64(stmt, 1, imageId);
+                if (result == SQLITE_OK)
+                        result = sqlite3_step(stmt);
+                sqlite3_finalize(stmt);
+                if (result != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't remove existing image keywords: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+        }
+
+        for (const auto& keyword : keywords) {
+                constexpr auto insertKeywordSql =
+                        "INSERT OR IGNORE INTO keywords (name, parent_id) "
+                        "VALUES (?, NULL);";
+                if (sqlite3_prepare_v2(m_db, insertKeywordSql, -1,
+                                       &stmt, nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare keyword insert: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                auto result = sqlite3_bind_text(
+                        stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
+                if (result == SQLITE_OK)
+                        result = sqlite3_step(stmt);
+                sqlite3_finalize(stmt);
+                if (result != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't save keyword: " << keyword);
+                        return false;
+                }
+
+                constexpr auto findKeywordSql = R"(
+                    SELECT id FROM keywords
+                    WHERE parent_id IS NULL AND name = ? COLLATE NOCASE
+                    LIMIT 1;
+                )";
+                if (sqlite3_prepare_v2(m_db, findKeywordSql, -1,
+                                       &stmt, nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare keyword lookup: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                result = sqlite3_bind_text(
+                        stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
+                if (result == SQLITE_OK)
+                        result = sqlite3_step(stmt);
+                if (result != SQLITE_ROW) {
+                        NF_LOG_ERROR("can't find saved keyword: " << keyword);
+                        sqlite3_finalize(stmt);
+                        return false;
+                }
+                const auto keywordId = sqlite3_column_int64(stmt, 0);
+                sqlite3_finalize(stmt);
+
+                constexpr auto associateKeywordSql =
+                        "INSERT OR IGNORE INTO image_keywords "
+                        "(image_id, keyword_id) VALUES (?, ?);";
+                if (sqlite3_prepare_v2(m_db, associateKeywordSql, -1,
+                                       &stmt, nullptr) != SQLITE_OK) {
+                        NF_LOG_ERROR("can't prepare keyword association: "
+                                     << sqlite3_errmsg(m_db));
+                        return false;
+                }
+                result = sqlite3_bind_int64(stmt, 1, imageId);
+                if (result == SQLITE_OK)
+                        result = sqlite3_bind_int64(stmt, 2, keywordId);
+                if (result == SQLITE_OK)
+                        result = sqlite3_step(stmt);
+                sqlite3_finalize(stmt);
+                if (result != SQLITE_DONE) {
+                        NF_LOG_ERROR("can't associate keyword with image: "
+                                     << keyword);
+                        return false;
+                }
+        }
+        return true;
 }
 
 bool NfDatabase::relocatePhoto(const NfPhotoId& sourcePhotoId,

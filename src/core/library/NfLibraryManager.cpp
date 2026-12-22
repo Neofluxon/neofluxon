@@ -126,7 +126,9 @@ std::unique_ptr<NfLibrary> NfLibraryManager::getLibrary(uint64_t id) const
         return std::make_unique<NfLibrary>(m_db, id);
 }
 
-void NfLibraryManager::importPath(const std::filesystem::path& path, uint64_t id)
+void NfLibraryManager::importPath(const std::filesystem::path& path,
+                                  uint64_t id,
+                                  NfImportOptions options)
 {
         auto library = getLibrary(id);
         if (!library) {
@@ -136,6 +138,7 @@ void NfLibraryManager::importPath(const std::filesystem::path& path, uint64_t id
 
         auto task = std::make_unique<NfImportFolderTask>(path,
                                                          std::move(library),
+                                                         std::move(options),
                                                          m_userTaskManager);
         task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
                 auto* importTask = dynamic_cast<NfImportFolderTask*>(result);

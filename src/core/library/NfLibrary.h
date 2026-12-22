@@ -25,6 +25,7 @@
 #define NF_LIBRARY_H
 
 #include "NfPhoto.h"
+#include "metadata/NfPhotoMetadata.h"
 #include "NfTimeUtils.h"
 
 #include <string>
@@ -54,6 +55,10 @@ public:
         std::optional<NfDateRange> dateTimeRange() const;
         bool addFolder(const std::filesystem::path& folder);
         bool addPhoto(const NfPhoto& photo);
+        bool savePhotoIptcMetadata(std::uint64_t photoId,
+                                   const NfPhotoMetadata& metadata,
+                                   bool overwriteExisting,
+                                   bool replaceKeywords);
         std::vector<NfPhoto> queryPhotos(const NfLibraryQuery &query) const;
         bool folderExists(std::filesystem::path &folder) const;
         bool setImageFavorite(const NfPhotoId& photoId, bool favorite = true);

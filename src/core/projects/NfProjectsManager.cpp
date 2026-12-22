@@ -22,6 +22,7 @@
  */
 
 #include "NfProjectsManager.h"
+#include "metadata/NfPhotoMetadata.h"
 #include "NfDatabase.h"
 #include "NfPhoto.h"
 #include "NfProjectQuery.h"
@@ -288,7 +289,9 @@ void NfProjectsManager::archiveProject(uint64_t projectId,
         NF_LOG_DEBUG("archive project task submitted for project ID: " << projectId);
 }
 
-void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& source)
+void NfProjectsManager::importSource(uint64_t projectId,
+                                     const NfPhotoSource& source,
+                                     NfImportOptions options)
 {
         auto project = getProject(projectId);
         if (!project) {
@@ -298,6 +301,7 @@ void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& so
 
         auto task = std::make_unique<NfImportToProjectTask>(source,
                                                             std::move(*project),
+                                                            std::move(options),
                                                             this,
                                                             m_userTaskManager);
         task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
@@ -323,6 +327,23 @@ void NfProjectsManager::importSource(uint64_t projectId, const NfPhotoSource& so
 
         NF_LOG_DEBUG("import to project task submitted for project ID : "
                      << projectId);
+}
+
+bool NfProjectsManager::savePhotoIptcMetadata(
+        std::uint64_t photoId,
+        const NfPhotoMetadata& metadata,
+        bool overwriteExisting,
+        bool replaceKeywords)
+{
+        NfDatabase::Transaction tx(m_db);
+        if (!m_db->saveImageIptcMetadata(
+                    photoId, metadata, overwriteExisting, replaceKeywords)) {
+                NF_LOG_ERROR("failed to save IPTC metadata for photo id: "
+                             << photoId);
+                return false;
+        }
+        tx.commit();
+        return true;
 }
 
 bool NfProjectsManager::addPhotoToProject(int64_t projectId,

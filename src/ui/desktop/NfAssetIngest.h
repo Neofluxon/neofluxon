@@ -25,6 +25,7 @@
 #define NF_ASSET_INGEST_H
 
 #include "core/NfPhotoSource.h"
+#include "core/NfImportOptions.h"
 
 #include <QObject>
 
@@ -48,7 +49,9 @@ public:
 
 public slots:
         void addNewProject(const NfCore::NfPhotoSource& source);
-        void addToCurrentProject(const NfCore::NfPhotoSource& source);
+        void addToCurrentProject(
+                const NfCore::NfPhotoSource& source,
+                NfCore::NfImportOptions options = {});
         void showImportToCurrentProjectDialog(const NfCore::NfPhotoSource& source);
         void showImportToLibraryDialog(const NfCore::NfPhotoSource& source);
 

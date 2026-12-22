@@ -22,6 +22,7 @@
  */
 
 #include "NfImportFolderTask.h"
+#include "NfImportMetadataUtils.h"
 #include "NfDirectoryIterator.h"
 #include "NfPhotoDirectoryIterator.h"
 #include "NfUserTaskManager.h"
@@ -38,10 +39,12 @@ namespace NfCore {
 
 NfImportFolderTask::NfImportFolderTask(const std::filesystem::path& folderPath,
                                        std::unique_ptr<NfLibrary> library,
+                                       NfImportOptions options,
                                        NfUserTaskManager* taskManager)
         : NfUserTask{taskManager}
         , m_path{folderPath}
         , m_library{std::move(library)}
+        , m_options{std::move(options)}
         , m_progressTimer{std::chrono::milliseconds{500},
                           [this]() { notifyUpdated(); }}
 {
@@ -191,7 +194,9 @@ NfImportFolderTask::importPhotosFromDirectory(const std::filesystem::path& path)
                 m_data.discoveredPhotos++;
 
                 auto& photo = *nextPhoto.value();
-                if (!photo.loadSummary()) {
+                if (!photo.loadSummary(false,
+                                       m_options.loadSidecars,
+                                       m_options.overwriteExistingMetadata)) {
                         NF_LOG_ERROR("failed to load photo summary: "
                                      << photo.path());
                         m_data.failedPhotos++;
@@ -199,11 +204,20 @@ NfImportFolderTask::importPhotosFromDirectory(const std::filesystem::path& path)
                         continue;
                 }
 
-                if (!m_library->addPhoto(photo)) {
+                auto metadata = metadataForImport(photo, m_options);
+                applyImportOptions(photo, metadata, m_options);
+                if (!writeImportSidecar(photo, m_options)
+                    || !m_library->addPhoto(photo)
+                    || !m_library->savePhotoIptcMetadata(
+                            photo.id().value(),
+                            metadata,
+                            m_options.overwriteExistingMetadata,
+                            replacesImportKeywords(m_options))) {
                         m_data.failedPhotos++;
                         m_progressTimer.tick();
                         continue;
                 }
+
                 m_data.importedPhotos++;
 
                 m_progressTimer.tick();

@@ -25,6 +25,7 @@
 #define NF_IMPORT_TO_PROJECT_TASK_H
 
 #include "NfImportToProjectTaskData.h"
+#include "NfImportOptions.h"
 #include "NfPhotoSource.h"
 #include "NfProjectData.h"
 #include "NfFolderFiles.h"
@@ -44,6 +45,7 @@ class NfImportToProjectTask : public NfUserTask {
 public:
         NfImportToProjectTask(NfPhotoSource source,
                               NfProjectData project,
+                              NfImportOptions options,
                               NfProjectsManager* projectsManager,
                               NfUserTaskManager* taskManager);
         NfImportToProjectTask(NfImportToProjectTask&&) noexcept = default;
@@ -80,6 +82,7 @@ private:
         State m_state{State::Initial};
         NfPhotoSource m_source;
         NfProjectData m_project;
+        NfImportOptions m_options;
         NfProjectsManager* m_projectsManager;
         NfImportToProjectTaskData m_data;
         std::vector<NfFolderFiles> m_folders;

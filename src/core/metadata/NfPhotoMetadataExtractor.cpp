@@ -50,35 +50,46 @@ void fillIfMissing(std::string& destination, const std::string& source)
 }
 
 void mergeSidecarMetadata(NfPhotoMetadata& metadata,
-                          const NfPhotoMetadata& sidecarMetadata)
+                          const NfPhotoMetadata& sidecarMetadata,
+                          bool overwriteExisting)
 {
-        fillIfMissing(metadata.width, sidecarMetadata.width);
-        fillIfMissing(metadata.height, sidecarMetadata.height);
-        fillIfMissing(metadata.format, sidecarMetadata.format);
-        fillIfMissing(metadata.fileSize, sidecarMetadata.fileSize);
-        fillIfMissing(metadata.dateTaken, sidecarMetadata.dateTaken);
-        fillIfMissing(metadata.cameraMaker, sidecarMetadata.cameraMaker);
-        fillIfMissing(metadata.cameraModel, sidecarMetadata.cameraModel);
-        fillIfMissing(metadata.lens, sidecarMetadata.lens);
-        fillIfMissing(metadata.cameraAspectRatio, sidecarMetadata.cameraAspectRatio);
-        fillIfMissing(metadata.iso, sidecarMetadata.iso);
-        fillIfMissing(metadata.aperture, sidecarMetadata.aperture);
-        fillIfMissing(metadata.shutterSpeed, sidecarMetadata.shutterSpeed);
-        fillIfMissing(metadata.focalLength, sidecarMetadata.focalLength);
-        fillIfMissing(metadata.latitude, sidecarMetadata.latitude);
-        fillIfMissing(metadata.longitude, sidecarMetadata.longitude);
-        fillIfMissing(metadata.altitude, sidecarMetadata.altitude);
-        fillIfMissing(metadata.rating, sidecarMetadata.rating);
-        fillIfMissing(metadata.tags, sidecarMetadata.tags);
-        fillIfMissing(metadata.favorite, sidecarMetadata.favorite);
-        fillIfMissing(metadata.pickStatus, sidecarMetadata.pickStatus);
-        fillIfMissing(metadata.title, sidecarMetadata.title);
-        fillIfMissing(metadata.description, sidecarMetadata.description);
-        fillIfMissing(metadata.author, sidecarMetadata.author);
-        fillIfMissing(metadata.license, sidecarMetadata.license);
-        fillIfMissing(metadata.bitDepth, sidecarMetadata.bitDepth);
-        fillIfMissing(metadata.colorSpace, sidecarMetadata.colorSpace);
-        fillIfMissing(metadata.orientation, sidecarMetadata.orientation);
+        const auto merge = [overwriteExisting](auto& destination,
+                                               const auto& source) {
+                if (source && (overwriteExisting || !destination))
+                        destination = source;
+        };
+        const auto mergeString = [overwriteExisting](std::string& destination,
+                                                     const std::string& source) {
+                if (!source.empty() && (overwriteExisting || destination.empty()))
+                        destination = source;
+        };
+        merge(metadata.width, sidecarMetadata.width);
+        merge(metadata.height, sidecarMetadata.height);
+        mergeString(metadata.format, sidecarMetadata.format);
+        merge(metadata.fileSize, sidecarMetadata.fileSize);
+        merge(metadata.dateTaken, sidecarMetadata.dateTaken);
+        mergeString(metadata.cameraMaker, sidecarMetadata.cameraMaker);
+        mergeString(metadata.cameraModel, sidecarMetadata.cameraModel);
+        mergeString(metadata.lens, sidecarMetadata.lens);
+        merge(metadata.cameraAspectRatio, sidecarMetadata.cameraAspectRatio);
+        merge(metadata.iso, sidecarMetadata.iso);
+        merge(metadata.aperture, sidecarMetadata.aperture);
+        merge(metadata.shutterSpeed, sidecarMetadata.shutterSpeed);
+        merge(metadata.focalLength, sidecarMetadata.focalLength);
+        merge(metadata.latitude, sidecarMetadata.latitude);
+        merge(metadata.longitude, sidecarMetadata.longitude);
+        merge(metadata.altitude, sidecarMetadata.altitude);
+        merge(metadata.rating, sidecarMetadata.rating);
+        mergeString(metadata.tags, sidecarMetadata.tags);
+        merge(metadata.favorite, sidecarMetadata.favorite);
+        merge(metadata.pickStatus, sidecarMetadata.pickStatus);
+        mergeString(metadata.title, sidecarMetadata.title);
+        mergeString(metadata.description, sidecarMetadata.description);
+        mergeString(metadata.author, sidecarMetadata.author);
+        mergeString(metadata.license, sidecarMetadata.license);
+        merge(metadata.bitDepth, sidecarMetadata.bitDepth);
+        mergeString(metadata.colorSpace, sidecarMetadata.colorSpace);
+        merge(metadata.orientation, sidecarMetadata.orientation);
         metadata.hasGps = metadata.hasGps || sidecarMetadata.hasGps;
 }
 
@@ -101,16 +112,23 @@ std::optional<NfPhotoMetadata> readSidecarMetadata(const NfPhoto& photo)
         return std::nullopt;
 }
 
-void loadSidecarMetadata(const NfPhoto& photo, NfPhotoMetadata& metadata)
+void loadSidecarMetadata(const NfPhoto& photo,
+                         NfPhotoMetadata& metadata,
+                         bool overwriteExisting)
 {
         if (auto sidecarMetadata = readSidecarMetadata(photo))
-                mergeSidecarMetadata(metadata, *sidecarMetadata);
+                mergeSidecarMetadata(metadata, *sidecarMetadata, overwriteExisting);
 }
 
 } // namespace
 
-NfPhotoMetadataExtractor::NfPhotoMetadataExtractor(const NfPhoto& photo)
+NfPhotoMetadataExtractor::NfPhotoMetadataExtractor(
+        const NfPhoto& photo,
+        bool loadSidecars,
+        bool overwriteExistingMetadata)
         : m_photo{photo}
+        , m_loadSidecars{loadSidecars}
+        , m_overwriteExistingMetadata{overwriteExistingMetadata}
 {
 }
 
@@ -140,6 +158,8 @@ std::optional<NfPhotoSummary> NfPhotoMetadataExtractor::summaryInfo() const
 
 std::optional<NfPhotoSummary> NfPhotoMetadataExtractor::sidecarSummaryInfo() const
 {
+        if (!m_loadSidecars)
+                return std::nullopt;
         auto photoMetadata = readSidecarMetadata(m_photo);
         if (!photoMetadata)
                 return std::nullopt;
@@ -167,7 +187,8 @@ std::optional<NfPhotoMetadata> NfPhotoMetadataExtractor::metadata() const
                 metadata->cameraModel = "";
         }
 
-        loadSidecarMetadata(m_photo, *metadata);
+        if (m_loadSidecars)
+                loadSidecarMetadata(m_photo, *metadata, m_overwriteExistingMetadata);
         metadata->cameraMaker = NfStringUtils::trim(metadata->cameraMaker);
         metadata->cameraModel = NfStringUtils::trim(metadata->cameraModel);
         metadata->cameraModel = NfStringUtils::removePrefix(metadata->cameraModel,

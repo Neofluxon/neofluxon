@@ -25,6 +25,7 @@
 #define NF_IMPORT_FOLDER_TASK_H
 
 #include "NfImportFolderTaskData.h"
+#include "NfImportOptions.h"
 #include "NfTimer.h"
 #include "NfUserTask.h"
 
@@ -40,6 +41,7 @@ class NfImportFolderTask : public NfUserTask {
 public:
         NfImportFolderTask(const std::filesystem::path& folderPath,
                            std::unique_ptr<NfLibrary> library,
+                           NfImportOptions options,
                            NfUserTaskManager* taskManager);
         NfImportFolderTask(NfImportFolderTask&&) noexcept = default;
         NfImportFolderTask& operator=(NfImportFolderTask&&) noexcept = default;
@@ -59,6 +61,7 @@ private:
 
         std::filesystem::path m_path;
         std::unique_ptr<NfLibrary> m_library;
+        NfImportOptions m_options;
         NfImportFolderTaskData m_data;
         NfTimer m_progressTimer;
 };

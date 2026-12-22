@@ -25,6 +25,7 @@
 #define NF_LIBRARY_MANAGER_H
 
 #include "NfPhoto.h"
+#include "NfImportOptions.h"
 #include "NfRequest.h"
 #include "NfLibraryTreeTask.h"
 #include "NfLibraryTreeSnapshot.h"
@@ -58,7 +59,9 @@ public:
         ~NfLibraryManager();
         [[nodiscard]] bool initialize(std::string& errorMessage);
         std::vector<std::unique_ptr<NfLibrary>> libraries() const;
-        void importPath(const std::filesystem::path& path, uint64_t libraryId);
+        void importPath(const std::filesystem::path& path,
+                        uint64_t libraryId,
+                        NfImportOptions options = {});
         std::optional<std::unique_ptr<NfLibrary>> addLibrary(std::string_view name);
         bool updateLibrary(uint64_t libraryId, std::string_view name);
         bool removeLibrary(uint64_t libraryId);

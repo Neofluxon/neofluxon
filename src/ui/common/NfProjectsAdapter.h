@@ -30,6 +30,7 @@
 #include "core/projects/NfArchiveProjectTaskData.h"
 #include "core/projects/NfProjectsManager.h"
 #include "core/NfErrorCode.h"
+#include "core/NfImportOptions.h"
 
 #include <QObject>
 
@@ -61,7 +62,8 @@ public:
         void archiveProject(uint64_t projectId,
                             NfCore::NfArchiveProjectOptions options);
         void importSource(uint64_t projectId,
-                          const NfCore::NfPhotoSource& source);
+                          const NfCore::NfPhotoSource& source,
+                          NfCore::NfImportOptions options = {});
         bool setImageFavorite(uint64_t projectId,
                               const NfCore::NfPhotoId& photoId,
                               bool favorite = true);

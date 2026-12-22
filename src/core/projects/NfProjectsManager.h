@@ -30,6 +30,7 @@
 #include "NfPhotoId.h"
 #include "NfPhoto.h"
 #include "NfPhotoSource.h"
+#include "NfImportOptions.h"
 #include "NfRemoveProjectTaskData.h"
 
 #include <functional>
@@ -44,6 +45,7 @@ class NfProjectQuery;
 class NfScheduler;
 class NfUserTaskManager;
 struct NfArchiveProjectOptions;
+struct NfPhotoMetadata;
 
 /**
 * TODO: For now the projects manger makes synchronous requests to DB.
@@ -68,8 +70,14 @@ public:
                            std::function<void(bool)> completion);
         std::vector<NfPhoto> queryPhotos(const NfProjectQuery &query) const;
         void archiveProject(uint64_t projectId, NfArchiveProjectOptions options);
-        void importSource(uint64_t projectId, const NfPhotoSource& source);
+        void importSource(uint64_t projectId,
+                          const NfPhotoSource& source,
+                          NfImportOptions options = {});
         bool addPhotoToProject(int64_t projectId, const NfPhoto& photo);
+        bool savePhotoIptcMetadata(std::uint64_t photoId,
+                                   const NfPhotoMetadata& metadata,
+                                   bool overwriteExisting,
+                                   bool replaceKeywords);
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,
                            const NfPhoto& destinationPhoto);
         bool removePhotoFromProject(int64_t projectId, const NfPhotoId& photoId);

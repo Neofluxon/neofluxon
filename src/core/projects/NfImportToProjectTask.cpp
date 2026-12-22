@@ -22,6 +22,7 @@
  */
 
 #include "NfImportToProjectTask.h"
+#include "NfImportMetadataUtils.h"
 #include "NfPathScanner.h"
 #include "NfFilesystemPhotoSource.h"
 #include "NfProjectsManager.h"
@@ -40,11 +41,13 @@ namespace NfCore {
 
 NfImportToProjectTask::NfImportToProjectTask(NfPhotoSource source,
                               NfProjectData project,
+                              NfImportOptions options,
                               NfProjectsManager* projectsManager,
                               NfUserTaskManager* taskManager)
         : NfUserTask{taskManager}
         , m_source{std::move(source)}
         , m_project{std::move(project)}
+        , m_options{std::move(options)}
         , m_projectsManager{projectsManager}
         , m_progressTimer{std::chrono::milliseconds{500},
                           [this]() { notifyUpdated(); }}
@@ -339,7 +342,9 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
         }
 
         NfPhoto photo{copiedFile};
-        if (!photo.loadSummary()) {
+        if (!photo.loadSummary(false,
+                               m_options.loadSidecars,
+                               m_options.overwriteExistingMetadata)) {
                 NF_LOG_ERROR("failed to load photo summary: "
                              << photo.path());
                 cleanUp(photo.path());
@@ -351,10 +356,25 @@ NfImportToProjectTask::importPhoto(const std::filesystem::path& srcFile,
                 return TaskStatus::Cancelled;
         }
 
+        auto metadata = metadataForImport(photo, m_options);
+        applyImportOptions(photo, metadata, m_options);
+        if (!writeImportSidecar(photo, m_options)) {
+                cleanUp(photo.path());
+                return TaskStatus::Failed;
+        }
+
         if (!m_projectsManager->addPhotoToProject(m_project.id, photo)) {
                 NF_LOG_ERROR("failed to add photo to project: "
                              << photo.path());
                 cleanUp(photo.path());
+                return TaskStatus::Failed;
+        }
+
+        if (!m_projectsManager->savePhotoIptcMetadata(
+                    photo.id().value(),
+                    metadata,
+                    m_options.overwriteExistingMetadata,
+                    replacesImportKeywords(m_options))) {
                 return TaskStatus::Failed;
         }
 
