@@ -32,11 +32,12 @@
 
 namespace NfCore {
 
-class NfPhotoMetadata;
+class NfDatabase;
 
 class NfPhotoMetadataTask : public NfTask {
 public:
-        NfPhotoMetadataTask(const NfPhoto& photo);
+        NfPhotoMetadataTask(const NfPhoto& photo,
+                            NfDatabase* database = nullptr);
         NfPhotoMetadataTask(NfPhotoMetadataTask&&) noexcept = default;
         NfPhotoMetadataTask& operator=(NfPhotoMetadataTask&&) noexcept = default;
         NfPhotoMetadataTask(const NfPhotoMetadataTask&) = delete;
@@ -48,6 +49,7 @@ public:
 
 private:
         NfPhoto m_photo;
+        NfDatabase* m_database;
         std::unique_ptr<NfPhotoMetadata> m_metadata;
 };
 

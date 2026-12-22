@@ -22,14 +22,17 @@
  */
 
 #include "NfPhotoMetadataTask.h"
+#include "NfDatabase.h"
 #include "NfPhotoMetadata.h"
 #include "NfPhotoMetadataExtractor.h"
 #include "NfLogger.h"
 
 namespace NfCore {
 
-NfPhotoMetadataTask::NfPhotoMetadataTask(const NfPhoto& photo)
+NfPhotoMetadataTask::NfPhotoMetadataTask(const NfPhoto& photo,
+                                         NfDatabase* database)
         : m_photo{photo}
+        , m_database{database}
 {
 }
 
@@ -42,6 +45,24 @@ NfPhotoMetadataTask::TaskStatus NfPhotoMetadataTask::execute()
         if (!metadata) {
                 NF_LOG_ERROR("can't extract metadata for : " << m_photo.path());
                 return TaskStatus::Failed;
+        }
+
+        if (m_database) {
+                NfDatabase::Transaction tx(
+                        m_database, NfDatabase::Transaction::Mode::LockOnly);
+                NfPhotoMetadata iptcMetadata;
+                if (m_database->getImageIptcMetadata(
+                            m_photo.id().value(), iptcMetadata)) {
+                        if (!iptcMetadata.author.empty())
+                                metadata->author = std::move(iptcMetadata.author);
+                        if (!iptcMetadata.license.empty())
+                                metadata->license = std::move(iptcMetadata.license);
+                        if (!iptcMetadata.description.empty())
+                                metadata->description =
+                                        std::move(iptcMetadata.description);
+                        if (!iptcMetadata.tags.empty())
+                                metadata->tags = std::move(iptcMetadata.tags);
+                }
         }
 
         m_metadata = std::make_unique<NfPhotoMetadata>(std::move(*metadata));

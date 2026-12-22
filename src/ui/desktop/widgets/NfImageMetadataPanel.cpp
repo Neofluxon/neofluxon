@@ -83,10 +83,10 @@ void NfImageMetadataPanel::setupUi()
                    {tr("Latitude"), tr("Longitude"), tr("Altitude"), tr("GPS Timestamp"),
                     tr("Positioning Method")});
         addSection(QStringLiteral("organization"), tr("Organization"),
-                   {tr("Rating"), tr("Tags"), tr("Collections"), tr("Project")});
-        addSection(QStringLiteral("description"), tr("Description"),
-                   {tr("Title"), tr("Description"), tr("Author"), tr("Copyright"),
-                    tr("License"), tr("Keywords")});
+                   {tr("Rating"), tr("Favorite"), tr("Collections"), tr("Project")});
+        addSection(QStringLiteral("iptc"), tr("IPTC Metadata"),
+                   {tr("Title"), tr("Caption"), tr("Creator"), tr("Copyright"),
+                    tr("Keywords")});
         addSection(QStringLiteral("technical"), tr("Technical"),
                    {tr("Bit depth"), tr("Color space"), tr("Compression"), tr("Orientation"),
                     tr("EXIF"), tr("IPTC"), tr("XMP"), tr("Software"),

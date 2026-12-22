@@ -108,6 +108,8 @@ public:
                                    const NfPhotoMetadata& metadata,
                                    bool overwriteExisting,
                                    bool replaceKeywords);
+        bool getImageIptcMetadata(std::uint64_t photoId,
+                                  NfPhotoMetadata& metadata) const;
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,
                            const NfPhoto& destinationPhoto);
         std::optional<NfDateRange> getDateTimeRange(int64_t libraryId) const;

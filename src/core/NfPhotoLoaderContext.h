@@ -31,6 +31,7 @@ class NfDiskCache;
 class NfScheduler;
 class NfProjectsManager;
 class NfLibraryManager;
+class NfDatabase;
 
 struct NfPhotoLoaderContext
 {
@@ -40,6 +41,7 @@ struct NfPhotoLoaderContext
         NfScheduler* scheduler{};
         NfProjectsManager* projectsManager{};
         NfLibraryManager* libraryManager{};
+        NfDatabase* database{};
 };
 
 } // NfCore

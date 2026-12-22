@@ -66,7 +66,8 @@ void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
                 return;
         }
 
-        auto task = std::make_unique<NfPhotoMetadataTask>(photo);
+        auto task = std::make_unique<NfPhotoMetadataTask>(
+                photo, m_context.database);
         task->setPriority(priority);
 
         task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
@@ -80,13 +81,14 @@ void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
                         return;
                 }
 
-                std::scoped_lock lock(m_mutex);
                 auto metadata = metadataTask->takeMetadata();
                 if (!metadata) {
+                        std::scoped_lock lock(m_mutex);
                         m_pendingRequests.erase(metadataTask->photoId());
                         return;
                 }
 
+                std::scoped_lock lock(m_mutex);
                 NF_LOG_DEBUG("metadata ready for photo id: "
                              << metadataTask->photoId().value());
                 m_metadataQueue.emplace_back(metadataTask->photoId(),

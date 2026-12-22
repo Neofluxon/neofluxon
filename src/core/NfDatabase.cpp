@@ -954,6 +954,70 @@ bool NfDatabase::saveImageIptcMetadata(
         return true;
 }
 
+bool NfDatabase::getImageIptcMetadata(
+        std::uint64_t photoId,
+        NfPhotoMetadata& metadata) const
+{
+        if (!m_db || photoId == 0) {
+                NF_LOG_ERROR("cannot load IPTC metadata for an invalid photo");
+                return false;
+        }
+
+        constexpr auto sql = R"(
+            SELECT
+                iptc.creator,
+                iptc.copyright,
+                iptc.caption,
+                COALESCE((
+                    SELECT GROUP_CONCAT(keyword.name, ', ')
+                    FROM image_keywords AS image_keyword
+                    JOIN keywords AS keyword
+                      ON keyword.id = image_keyword.keyword_id
+                    WHERE image_keyword.image_id = image.id
+                ), '')
+            FROM images AS image
+            LEFT JOIN image_iptc AS iptc ON iptc.image_id = image.id
+            WHERE image.photo_id = ?
+            LIMIT 1;
+        )";
+
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare IPTC metadata lookup: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        if (sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(photoId))
+            != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind IPTC metadata photo id: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+
+        const auto result = sqlite3_step(stmt);
+        if (result != SQLITE_ROW) {
+                if (result != SQLITE_DONE)
+                        NF_LOG_ERROR("can't load IPTC metadata: "
+                                     << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+
+        const auto readText = [stmt](int column) {
+                const auto* value = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, column));
+                return value ? std::string{value} : std::string{};
+        };
+        metadata.author = readText(0);
+        metadata.license = readText(1);
+        metadata.description = readText(2);
+        metadata.tags = readText(3);
+
+        sqlite3_finalize(stmt);
+        return true;
+}
+
 bool NfDatabase::relocatePhoto(const NfPhotoId& sourcePhotoId,
                                const NfPhoto& destinationPhoto)
 {

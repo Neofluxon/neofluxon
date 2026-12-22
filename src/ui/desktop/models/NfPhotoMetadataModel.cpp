@@ -36,6 +36,7 @@
 
 #include <QDateTime>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace NfCore;
@@ -236,22 +237,31 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
         }
 
         // Organization
-        m_items.emplaceBack(tr("Rating"),
-                            metadata.rating
-                            ? QString::number(*metadata.rating)
+        QString rating;
+        if (metadata.rating) {
+                const auto stars = std::clamp(*metadata.rating, 0, 5);
+                rating = QString(stars, QChar(u'★'))
+                        + QString(5 - stars, QChar(u'☆'));
+        }
+        m_items.emplaceBack(tr("Rating"), rating);
+        m_items.emplaceBack(tr("Favorite"),
+                            metadata.favorite
+                            ? (*metadata.favorite
+                               ? QStringLiteral("♥")
+                               : QStringLiteral("♡"))
                             : QString{});
-        m_items.emplaceBack(tr("Tags"),
-                            QString::fromStdString(metadata.tags));
 
         // Description
         m_items.emplaceBack(tr("Title"),
                             QString::fromStdString(metadata.title));
-        m_items.emplaceBack(tr("Description"),
+        m_items.emplaceBack(tr("Caption"),
                             QString::fromStdString(metadata.description));
-        m_items.emplaceBack(tr("Author"),
+        m_items.emplaceBack(tr("Creator"),
                             QString::fromStdString(metadata.author));
-        m_items.emplaceBack(tr("License"),
+        m_items.emplaceBack(tr("Copyright"),
                             QString::fromStdString(metadata.license));
+        m_items.emplaceBack(tr("Keywords"),
+                            QString::fromStdString(metadata.tags));
 
         // Technical
         m_items.emplaceBack(tr("Bit depth"),

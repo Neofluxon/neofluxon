@@ -146,13 +146,15 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                         .diskCache = diskCache.get(),
                         .scheduler = foregroundScheduler.get(),
                         .projectsManager = projectsManager.get(),
-                        .libraryManager = libraryManager.get()});
+                        .libraryManager = libraryManager.get(),
+                        .database = neofluxonDatabase.get()});
 
                 auto metadataManager = std::make_unique<NfPhotoMetadataManager>(NfPhotoMetadataManagerContext{
                         .thumbnailCache = thumbnailCache.get(),
                         .previewCache = previewCache.get(),
                         .scheduler = foregroundScheduler.get(),
-                        .libraryManager = libraryManager.get()});
+                        .libraryManager = libraryManager.get(),
+                        .database = neofluxonDatabase.get()});
 
                 m_threadAllocationManager = std::move(threadAllocationManager);
                 m_thumbnailCache = std::move(thumbnailCache);
