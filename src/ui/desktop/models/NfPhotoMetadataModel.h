@@ -65,6 +65,7 @@ public:
                             Qt::Orientation orientation,
                             int role = Qt::DisplayRole) const override;
         void setPhoto(const NfCore::NfPhoto &photo);
+        quint64 photoId() const;
 
 protected slots:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,
@@ -95,6 +96,7 @@ private:
         NfCore::NfPhoto m_photo;
         NfCore::NfPhotoMetadata m_metadata;
         QVector<MetadataItem> m_items;
+        quint64 m_pendingKeywordSidecarPhotoId{0};
 };
 
 } // namespace NfDesktop

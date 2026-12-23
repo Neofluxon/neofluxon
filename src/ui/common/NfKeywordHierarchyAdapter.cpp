@@ -24,6 +24,8 @@
 
 #include "core/metadata/NfKeywordHierarchyManager.h"
 
+#include <algorithm>
+
 namespace NfUi {
 
 NfKeywordHierarchyAdapter::NfKeywordHierarchyAdapter(
@@ -40,6 +42,18 @@ bool NfKeywordHierarchyAdapter::keywordEntries(
         return m_manager && m_manager->keywordEntries(entries);
 }
 
+bool NfKeywordHierarchyAdapter::assignedKeywordIds(
+        quint64 photoId,
+        std::vector<int64_t>& keywordIds) const
+{
+        return m_manager && m_manager->assignedKeywordIds(photoId, keywordIds);
+}
+
+std::vector<int64_t> NfKeywordHierarchyAdapter::recentKeywordIds() const
+{
+        return m_recentKeywordIds;
+}
+
 int64_t NfKeywordHierarchyAdapter::addKeyword(std::string_view name,
                                                int64_t parentId)
 {
@@ -48,6 +62,54 @@ int64_t NfKeywordHierarchyAdapter::addKeyword(std::string_view name,
         if (keywordId > 0)
                 emit hierarchyChanged();
         return keywordId;
+}
+
+int64_t NfKeywordHierarchyAdapter::createKeyword(
+        std::string_view name,
+        int64_t parentId,
+        quint64 photoId,
+        bool assignToPhoto)
+{
+        const auto keywordId = m_manager
+                ? m_manager->createKeyword(name, parentId, photoId, assignToPhoto)
+                : -1;
+        if (keywordId <= 0)
+                return keywordId;
+
+        emit hierarchyChanged();
+        if (assignToPhoto) {
+                m_recentKeywordIds.erase(
+                        std::remove(m_recentKeywordIds.begin(),
+                                    m_recentKeywordIds.end(),
+                                    keywordId),
+                        m_recentKeywordIds.end());
+                m_recentKeywordIds.insert(m_recentKeywordIds.begin(), keywordId);
+                if (m_recentKeywordIds.size() > 8)
+                        m_recentKeywordIds.resize(8);
+                emit photoKeywordsChanged(photoId);
+        }
+        return keywordId;
+}
+
+bool NfKeywordHierarchyAdapter::assignKeyword(quint64 photoId,
+                                               int64_t keywordId,
+                                               bool assigned)
+{
+        if (!m_manager || !m_manager->assignKeyword(photoId, keywordId, assigned))
+                return false;
+
+        if (assigned) {
+                m_recentKeywordIds.erase(
+                        std::remove(m_recentKeywordIds.begin(),
+                                    m_recentKeywordIds.end(),
+                                    keywordId),
+                        m_recentKeywordIds.end());
+                m_recentKeywordIds.insert(m_recentKeywordIds.begin(), keywordId);
+                if (m_recentKeywordIds.size() > 8)
+                        m_recentKeywordIds.resize(8);
+        }
+        emit photoKeywordsChanged(photoId);
+        return true;
 }
 
 bool NfKeywordHierarchyAdapter::renameKeyword(int64_t keywordId,

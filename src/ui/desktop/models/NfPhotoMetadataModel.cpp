@@ -24,6 +24,7 @@
 #include "NfPhotoMetadataModel.h"
 #include "NfContext.h"
 #include "NfMetadataProvider.h"
+#include "NfKeywordHierarchyAdapter.h"
 #include "NfPhotoId.h"
 #include "NfPhotoMetadata.h"
 #include "NfUiState.h"
@@ -66,6 +67,17 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          &NfUiBrowserState::currentPhotoChanged,
                          this,
                          &NfPhotoMetadataModel::setPhoto);
+
+        QObject::connect(m_context->keywordHierarchyAdapter,
+                         &NfKeywordHierarchyAdapter::photoKeywordsChanged,
+                         this,
+                         [this](quint64 photoId) {
+                                 if (m_photo.id().value() == photoId) {
+                                         m_pendingKeywordSidecarPhotoId = photoId;
+                                         m_context->metadataProvider->getMetadata(
+                                                 m_photo);
+                                 }
+                         });
 }
 
 int NfPhotoMetadataModel::rowCount(const QModelIndex& parent) const
@@ -113,8 +125,6 @@ QVariant NfPhotoMetadataModel::data(const QModelIndex& index, int role) const
                         return QString::fromStdString(m_metadata.license);
                 if (item.key == tr("Caption"))
                         return QString::fromStdString(m_metadata.description);
-                if (item.key == tr("Keywords"))
-                        return QString::fromStdString(m_metadata.tags);
         }  else if (role == IsHeaderRole) {
                 return item.isHeader;
         }
@@ -158,9 +168,6 @@ bool NfPhotoMetadataModel::setData(const QModelIndex& index,
         } else if (key == tr("Caption")) {
                 m_metadata.description = value.toString().toStdString();
                 m_items[index.row()].value = value.toString();
-        } else if (key == tr("Keywords")) {
-                m_metadata.tags = value.toString().toStdString();
-                m_items[index.row()].value = value.toString();
         } else {
                 return false;
         }
@@ -180,9 +187,14 @@ Qt::ItemFlags NfPhotoMetadataModel::flags(const QModelIndex& index) const
         const auto& key = m_items.at(index.row()).key;
         if (key == tr("Rating") || key == tr("Favorite")
             || key == tr("Title") || key == tr("Caption") || key == tr("Creator")
-            || key == tr("Copyright") || key == tr("Keywords"))
+            || key == tr("Copyright"))
                 itemFlags |= Qt::ItemIsEditable;
         return itemFlags;
+}
+
+quint64 NfPhotoMetadataModel::photoId() const
+{
+        return m_photo.id().value();
 }
 
 QVariant NfPhotoMetadataModel::headerData(int section,
@@ -225,6 +237,34 @@ void NfPhotoMetadataModel::metadataUpdated(const NfPhotoId &photoId,
         beginResetModel();
         setupMetadata(metadata);
         endResetModel();
+        if (m_pendingKeywordSidecarPhotoId == photoId.value()) {
+                m_pendingKeywordSidecarPhotoId = 0;
+                auto sidecarMetadata = metadata;
+                sidecarMetadata.keywordsChanged = true;
+                std::vector<int64_t> assignedIds;
+                std::vector<NfKeywordEntry> entries;
+                if (m_context->keywordHierarchyAdapter
+                    && m_context->keywordHierarchyAdapter->assignedKeywordIds(
+                            photoId.value(), assignedIds)
+                    && m_context->keywordHierarchyAdapter->keywordEntries(entries)) {
+                        std::vector<std::string> assignedNames;
+                        for (const auto& entry : entries) {
+                                if (std::find(assignedIds.begin(),
+                                              assignedIds.end(),
+                                              entry.id) != assignedIds.end())
+                                        assignedNames.push_back(entry.name);
+                        }
+                        std::string tags;
+                        for (std::size_t i = 0; i < assignedNames.size(); ++i) {
+                                if (i != 0)
+                                        tags += ", ";
+                                tags += assignedNames[i];
+                        }
+                        sidecarMetadata.tags = std::move(tags);
+                }
+                m_context->metadataProvider->updateMetadata(
+                        m_photo, sidecarMetadata, false);
+        }
 }
 
 void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata)

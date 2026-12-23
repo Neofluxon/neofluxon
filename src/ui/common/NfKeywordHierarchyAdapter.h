@@ -49,7 +49,17 @@ public:
                 QObject* parent = nullptr);
 
         bool keywordEntries(std::vector<NfCore::NfKeywordEntry>& entries) const;
+        bool assignedKeywordIds(quint64 photoId,
+                                std::vector<int64_t>& keywordIds) const;
+        std::vector<int64_t> recentKeywordIds() const;
         int64_t addKeyword(std::string_view name, int64_t parentId = -1);
+        int64_t createKeyword(std::string_view name,
+                              int64_t parentId,
+                              quint64 photoId,
+                              bool assignToPhoto);
+        bool assignKeyword(quint64 photoId,
+                           int64_t keywordId,
+                           bool assigned);
         bool renameKeyword(int64_t keywordId, std::string_view name);
         bool moveKeyword(int64_t keywordId, int64_t parentId);
         bool removeKeyword(int64_t keywordId);
@@ -60,9 +70,11 @@ public:
 
 signals:
         void hierarchyChanged();
+        void photoKeywordsChanged(quint64 photoId);
 
 private:
         NfCore::NfKeywordHierarchyManager* m_manager;
+        std::vector<int64_t> m_recentKeywordIds;
 };
 
 } // namespace NfUi

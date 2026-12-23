@@ -115,6 +115,7 @@ struct NfKeywordEntry {
         int64_t id;
         std::string name;
         int64_t parentId{-1};
+        int64_t photoCount{0};
 };
 
 struct NfKeywordsSourceRecord : public NfSourceRecord {

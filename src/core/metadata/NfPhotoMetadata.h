@@ -59,6 +59,7 @@ struct NfPhotoMetadata
         // Organization
         std::optional<int> rating;
         std::string tags{};
+        bool keywordsChanged{false};
         std::optional<bool> favorite;
         std::optional<int> pickStatus;
 

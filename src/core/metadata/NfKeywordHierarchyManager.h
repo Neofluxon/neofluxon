@@ -29,6 +29,7 @@
 #include "NfSourceRecords.h"
 
 #include <filesystem>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -41,7 +42,16 @@ public:
         explicit NfKeywordHierarchyManager(NfDatabase* database);
 
         bool keywordEntries(std::vector<NfKeywordEntry>& entries) const;
+        bool assignedKeywordIds(std::uint64_t photoId,
+                                std::vector<int64_t>& keywordIds) const;
         int64_t addKeyword(std::string_view name, int64_t parentId = -1);
+        int64_t createKeyword(std::string_view name,
+                              int64_t parentId,
+                              std::uint64_t photoId,
+                              bool assignToPhoto);
+        bool assignKeyword(std::uint64_t photoId,
+                           int64_t keywordId,
+                           bool assigned);
         bool renameKeyword(int64_t keywordId, std::string_view name);
         bool moveKeyword(int64_t keywordId, int64_t parentId);
         bool removeKeyword(int64_t keywordId);

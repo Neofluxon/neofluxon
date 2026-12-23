@@ -2079,3 +2079,166 @@ QPushButton#ArchiveConfirmButton:hover {
     background-color: #d45a67;
 }
 
+QFrame#NfKeywordPopup {
+    background-color: #20222e;
+    border: 1px solid #404452;
+    border-radius: 6px;
+}
+
+QWidget#KeywordSearchPage,
+QWidget#KeywordBrowsePage,
+QWidget#KeywordCreationForm {
+    background-color: transparent;
+}
+
+QLineEdit#KeywordSearchInput,
+QLineEdit#KeywordCreationName,
+QComboBox#KeywordParentSelector {
+    background-color: #1e1f28;
+    border: 1px solid #404452;
+    border-radius: 4px;
+    color: #e6eaf2;
+    padding: 6px 8px;
+}
+
+QLineEdit#KeywordSearchInput:focus,
+QLineEdit#KeywordCreationName:focus,
+QComboBox#KeywordParentSelector:focus {
+    border-color: #38bdf8;
+}
+
+QListWidget#KeywordRecentList,
+QListWidget#KeywordMatchesList,
+QTreeView#KeywordHierarchyTree {
+    background-color: #242632;
+    border: 1px solid #323546;
+    border-radius: 4px;
+    color: #c5c7d3;
+    outline: none;
+}
+
+QListWidget#KeywordRecentList::item,
+QListWidget#KeywordMatchesList::item,
+QTreeView#KeywordHierarchyTree::item {
+    min-height: 24px;
+    padding: 4px 6px;
+}
+
+QListWidget#KeywordRecentList::item:hover,
+QListWidget#KeywordMatchesList::item:hover,
+QTreeView#KeywordHierarchyTree::item:hover {
+    background-color: #323546;
+    color: #e6eaf2;
+}
+
+QTreeView#KeywordHierarchyTree::item:selected {
+    background-color: #34394b;
+    color: #ffffff;
+}
+
+QLabel#KeywordSectionHeader {
+    background-color: transparent;
+    color: #8e95a8;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+}
+
+QLabel#KeywordPopupHint,
+QLabel#KeywordCreationHeading {
+    background-color: transparent;
+    color: #8e95a8;
+}
+
+QLabel#KeywordCreationError {
+    background-color: transparent;
+    color: #e58b93;
+}
+
+QWidget#KeywordCreationForm {
+    border-top: 1px solid #404452;
+}
+
+QPushButton#KeywordBrowseAction,
+QPushButton#KeywordBackAction,
+QPushButton#KeywordCreateHereAction {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: #38bdf8;
+    padding: 5px 6px;
+    text-align: left;
+}
+
+QPushButton#KeywordBrowseAction:hover,
+QPushButton#KeywordBackAction:hover,
+QPushButton#KeywordCreateHereAction:hover {
+    background-color: #2a2c3a;
+    border-color: #404452;
+}
+
+QPushButton#KeywordCreateAction,
+QPushButton[primary="true"]#KeywordCreateAndAssignButton {
+    background-color: #287ea0;
+    border: 1px solid #38bdf8;
+    border-radius: 4px;
+    color: #ffffff;
+    padding: 6px 10px;
+    text-align: left;
+}
+
+QPushButton#KeywordCreateAction:hover,
+QPushButton[primary="true"]#KeywordCreateAndAssignButton:hover {
+    background-color: #3296ba;
+}
+
+QPushButton#KeywordCancelButton,
+QPushButton#KeywordCreateOnlyButton {
+    background-color: #2a2c3a;
+    border: 1px solid #404452;
+    border-radius: 4px;
+    color: #c5c7d3;
+    padding: 5px 9px;
+}
+
+QPushButton#KeywordCancelButton:hover,
+QPushButton#KeywordCreateOnlyButton:hover {
+    background-color: #34394b;
+}
+
+QComboBox#KeywordParentSelector::drop-down {
+    border-left: 1px solid #404452;
+    width: 22px;
+}
+
+QComboBox#KeywordParentSelector QAbstractItemView {
+    background-color: #242632;
+    border: 1px solid #404452;
+    color: #e6eaf2;
+    selection-background-color: #34394b;
+}
+
+QWidget#KeywordValueWidget {
+    background-color: transparent;
+}
+
+QLabel#KeywordValueLabel {
+    background-color: transparent;
+}
+
+QToolButton#KeywordAddButton {
+    background-color: #287ea0;
+    border: 1px solid #38bdf8;
+    border-radius: 4px;
+    color: #ffffff;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 20px;
+    max-height: 20px;
+    padding: 0;
+}
+
+QToolButton#KeywordAddButton:hover {
+    background-color: #3296ba;
+}
+

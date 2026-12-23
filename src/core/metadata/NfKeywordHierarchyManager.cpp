@@ -75,6 +75,18 @@ bool NfKeywordHierarchyManager::keywordEntries(
         return m_database->getKeywordEntries(entries);
 }
 
+bool NfKeywordHierarchyManager::assignedKeywordIds(
+        std::uint64_t photoId,
+        std::vector<int64_t>& keywordIds) const
+{
+        if (!m_database || photoId == 0)
+                return false;
+
+        NfDatabase::Transaction transaction{
+                m_database, NfDatabase::Transaction::Mode::LockOnly};
+        return m_database->getImageKeywordIds(photoId, keywordIds);
+}
+
 int64_t NfKeywordHierarchyManager::addKeyword(std::string_view name,
                                                int64_t parentId)
 {
@@ -86,6 +98,42 @@ int64_t NfKeywordHierarchyManager::addKeyword(std::string_view name,
         if (keywordId > 0)
                 transaction.commit();
         return keywordId;
+}
+
+int64_t NfKeywordHierarchyManager::createKeyword(
+        std::string_view name,
+        int64_t parentId,
+        std::uint64_t photoId,
+        bool assignToPhoto)
+{
+        if (!m_database || name.empty() || (assignToPhoto && photoId == 0))
+                return -1;
+
+        NfDatabase::Transaction transaction{m_database};
+        auto existingId = m_database->findKeyword(name, parentId);
+        const auto keywordId = existingId
+                ? *existingId
+                : m_database->addKeyword(name, parentId);
+        if (keywordId <= 0
+            || (assignToPhoto
+                && !m_database->setImageKeyword(photoId, keywordId, true)))
+                return -1;
+        transaction.commit();
+        return keywordId;
+}
+
+bool NfKeywordHierarchyManager::assignKeyword(std::uint64_t photoId,
+                                               int64_t keywordId,
+                                               bool assigned)
+{
+        if (!m_database || photoId == 0 || keywordId <= 0)
+                return false;
+
+        NfDatabase::Transaction transaction{m_database};
+        if (!m_database->setImageKeyword(photoId, keywordId, assigned))
+                return false;
+        transaction.commit();
+        return true;
 }
 
 bool NfKeywordHierarchyManager::renameKeyword(int64_t keywordId,

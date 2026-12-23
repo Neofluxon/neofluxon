@@ -26,6 +26,8 @@
 #include "NfMetadataItemDelegate.h"
 #include "NfPhotoMetadataModel.h"
 #include "NfMetadataFilterProxy.h"
+#include "NfKeywordPopup.h"
+#include "NfKeywordHierarchyAdapter.h"
 
 #include <QLabel>
 #include <QVBoxLayout>
@@ -40,8 +42,10 @@ namespace NfDesktop {
 
 NfMetadataSectionWidget::NfMetadataSectionWidget(NfPhotoMetadataModel* model,
                                                  const QSet<QString>& allowedKeys,
+                                                 NfUi::NfKeywordHierarchyAdapter* keywordAdapter,
                                                  QWidget* parent)
         : QWidget(parent)
+        , m_keywordAdapter{keywordAdapter}
         , m_allowedKeys{allowedKeys}
 {
         setupUi();
@@ -102,6 +106,20 @@ void NfMetadataSectionWidget::setupUi()
                                      | QAbstractItemView::EditKeyPressed);
         m_tableView->setItemDelegate(new NfMetadataItemDelegate(this, m_tableView));
         QObject::connect(m_tableView,
+                         &QTableView::clicked,
+                         this,
+                         [this](const QModelIndex& index) {
+                                 if (!index.isValid()
+                                     || index.column() != 1
+                                     || m_tableView->model()
+                                                        ->index(index.row(), 0)
+                                                        .data()
+                                                        .toString()
+                                                != tr("Keywords"))
+                                         return;
+                                 showKeywordPopup(index);
+                         });
+        QObject::connect(m_tableView,
                          &QTableView::doubleClicked,
                          this,
                          [this](const QModelIndex& index) {
@@ -125,6 +143,27 @@ void NfMetadataSectionWidget::setupUi()
                          });
 
         layout->addWidget(m_tableView);
+}
+
+void NfMetadataSectionWidget::showKeywordPopup(const QModelIndex& index)
+{
+        if (!m_keywordAdapter || !m_model || m_model->photoId() == 0)
+                return;
+        if (m_keywordPopup)
+                m_keywordPopup->close();
+        m_keywordPopup = new NfKeywordPopup(
+                m_keywordAdapter, m_model->photoId(), this);
+        m_keywordPopup->setAttribute(Qt::WA_DeleteOnClose);
+        auto* const popup = m_keywordPopup;
+        connect(m_keywordPopup, &QObject::destroyed,
+                this, [this, popup] {
+                        if (m_keywordPopup == popup)
+                                m_keywordPopup = nullptr;
+                });
+        auto anchorRect = m_tableView->visualRect(index);
+        anchorRect.moveTopLeft(
+                m_tableView->viewport()->mapToGlobal(anchorRect.topLeft()));
+        m_keywordPopup->showBelow(anchorRect, m_tableView->screen());
 }
 
 } // namespace NfDesktop

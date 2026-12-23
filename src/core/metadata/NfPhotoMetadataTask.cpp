@@ -62,8 +62,7 @@ NfPhotoMetadataTask::TaskStatus NfPhotoMetadataTask::execute()
                         if (!iptcMetadata.description.empty())
                                 metadata->description =
                                         std::move(iptcMetadata.description);
-                        if (!iptcMetadata.tags.empty())
-                                metadata->tags = std::move(iptcMetadata.tags);
+                        metadata->tags = std::move(iptcMetadata.tags);
                 }
         }
 

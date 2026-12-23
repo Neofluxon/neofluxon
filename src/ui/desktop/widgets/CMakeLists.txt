@@ -24,6 +24,7 @@ set(WIDGETS_HEADERS
     NfLibraryBrowser.h
     NfSettingsDialog.h
     NfKeywordHierarchyEditor.h
+    NfKeywordPopup.h
     NfBrowserView.h
     NfFolderView.h
     NfLibraryView.h
@@ -88,6 +89,7 @@ set(WIDGETS_SOURCES
     NfLibraryBrowser.cpp
     NfSettingsDialog.cpp
     NfKeywordHierarchyEditor.cpp
+    NfKeywordPopup.cpp
     NfBrowserView.cpp
     NfFolderView.cpp
     NfLibraryView.cpp

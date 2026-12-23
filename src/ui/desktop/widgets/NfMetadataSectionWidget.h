@@ -31,9 +31,14 @@
 class QTableView;
 class QLabel;
 
+namespace NfUi {
+class NfKeywordHierarchyAdapter;
+}
+
 namespace NfDesktop {
 
 class NfPhotoMetadataModel;
+class NfKeywordPopup;
 
 class NfMetadataSectionWidget : public QWidget
 {
@@ -42,17 +47,21 @@ class NfMetadataSectionWidget : public QWidget
 public:
         explicit NfMetadataSectionWidget(NfPhotoMetadataModel *model,
                                          const QSet<QString>& allowedKeys,
+                                         NfUi::NfKeywordHierarchyAdapter* keywordAdapter = nullptr,
                                          QWidget* parent = nullptr);
         void setModel(NfPhotoMetadataModel* model);
 
 private:
     void setupUi();
+    void showKeywordPopup(const QModelIndex& index);
 
     NfPhotoMetadataModel* m_model{nullptr};
+    NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
     QSet<QString> m_allowedKeys;
     QTableView* m_tableView{nullptr};
     QLabel* m_keyColorProbe{nullptr};
     QLabel* m_valueColorProbe{nullptr};
+    NfKeywordPopup* m_keywordPopup{nullptr};
 };
 
 } // namespace NfDesktop

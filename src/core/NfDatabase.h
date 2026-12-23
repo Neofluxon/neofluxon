@@ -113,6 +113,11 @@ public:
         bool getImageIptcMetadata(std::uint64_t photoId,
                                   NfPhotoMetadata& metadata) const;
         bool getKeywordEntries(std::vector<NfKeywordEntry>& entries) const;
+        bool getImageKeywordIds(std::uint64_t photoId,
+                                std::vector<int64_t>& keywordIds) const;
+        bool setImageKeyword(std::uint64_t photoId,
+                             int64_t keywordId,
+                             bool assigned);
         std::optional<int64_t> findKeyword(std::string_view name,
                                            int64_t parentId) const;
         int64_t addKeyword(std::string_view name, int64_t parentId);

@@ -107,7 +107,8 @@ void NfImageMetadataPanel::setupUi()
 
         const auto addSection = [this](const QString& key,
                                        const QString& title,
-                                       const QSet<QString>& allowedKeys) {
+                                       const QSet<QString>& allowedKeys,
+                                       bool keywordPopup = false) {
                 auto* section = new NfCollapsibleSection(title);
                 section->setObjectName(QStringLiteral("MetadataSection"));
                 section->setExpanded(m_context.uiState()->metadataSectionExpanded(key));
@@ -117,7 +118,11 @@ void NfImageMetadataPanel::setupUi()
                                  [state = m_context.uiState(), key](bool expanded) {
                                          state->setMetadataSectionExpanded(key, expanded);
                                  });
-                section->setContent(new NfMetadataSectionWidget(m_model, allowedKeys));
+                section->setContent(new NfMetadataSectionWidget(
+                        m_model, allowedKeys,
+                        keywordPopup
+                                ? m_context.uiContext->keywordHierarchyAdapter
+                                : nullptr));
                 m_scrollStack->addWidget(section);
         };
 
@@ -134,7 +139,7 @@ void NfImageMetadataPanel::setupUi()
                    {tr("Rating"), tr("Favorite"), tr("Collections"), tr("Project")});
         addSection(QStringLiteral("iptc"), tr("IPTC Metadata"),
                    {tr("Title"), tr("Caption"), tr("Creator"), tr("Copyright"),
-                    tr("Keywords")});
+                    tr("Keywords")}, true);
         addSection(QStringLiteral("technical"), tr("Technical"),
                    {tr("Bit depth"), tr("Color space"), tr("Compression"), tr("Orientation"),
                     tr("EXIF"), tr("IPTC"), tr("XMP"), tr("Software"),

@@ -38,7 +38,10 @@ void mergeSidecarUpdate(NfPhotoMetadata& queued,
                 queued.author = update.author;
                 queued.license = update.license;
                 queued.description = update.description;
+        }
+        if (update.keywordsChanged) {
                 queued.tags = update.tags;
+                queued.keywordsChanged = true;
         }
         if (update.rating)
                 queued.rating = update.rating;

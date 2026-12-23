@@ -150,7 +150,8 @@ void NfKeywordHierarchyEditor::renameKeyword()
                 tr("Rename Keyword"),
                 tr("Keyword name:"),
                 QLineEdit::Normal,
-                m_tree->currentIndex().data().toString(),
+                m_tree->currentIndex().data(
+                        NfKeywordHierarchyModel::KeywordNameRole).toString(),
                 &accepted).trimmed();
         if (!accepted || name.isEmpty())
                 return;

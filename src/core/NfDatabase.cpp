@@ -813,9 +813,17 @@ bool NfDatabase::getKeywordEntries(
                 return false;
 
         constexpr auto sql = R"(
-            SELECT id, name, COALESCE(parent_id, -1)
-            FROM keywords
-            ORDER BY parent_id IS NOT NULL, parent_id, name COLLATE NOCASE;
+            SELECT keyword.id,
+                   keyword.name,
+                   COALESCE(keyword.parent_id, -1),
+                   COUNT(DISTINCT image_keyword.image_id)
+            FROM keywords AS keyword
+            LEFT JOIN image_keywords AS image_keyword
+              ON image_keyword.keyword_id = keyword.id
+            GROUP BY keyword.id
+            ORDER BY keyword.parent_id IS NOT NULL,
+                     keyword.parent_id,
+                     keyword.name COLLATE NOCASE;
         )";
         sqlite3_stmt* stmt = nullptr;
         if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -832,7 +840,8 @@ bool NfDatabase::getKeywordEntries(
                 result.push_back({
                         .id = sqlite3_column_int64(stmt, 0),
                         .name = name ? name : "",
-                        .parentId = sqlite3_column_int64(stmt, 2)
+                        .parentId = sqlite3_column_int64(stmt, 2),
+                        .photoCount = sqlite3_column_int64(stmt, 3)
                 });
         }
         sqlite3_finalize(stmt);
@@ -844,6 +853,95 @@ bool NfDatabase::getKeywordEntries(
 
         entries = std::move(result);
         return true;
+}
+
+bool NfDatabase::getImageKeywordIds(
+        std::uint64_t photoId,
+        std::vector<int64_t>& keywordIds) const
+{
+        if (!m_db || photoId == 0)
+                return false;
+
+        constexpr auto sql = R"(
+            SELECT image_keyword.keyword_id
+            FROM image_keywords AS image_keyword
+            JOIN images AS image ON image.id = image_keyword.image_id
+            WHERE image.photo_id = ?
+            ORDER BY image_keyword.keyword_id;
+        )";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't query image keywords: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        auto result = sqlite3_bind_int64(
+                stmt, 1, static_cast<sqlite3_int64>(photoId));
+        std::vector<int64_t> ids;
+        if (result == SQLITE_OK) {
+                while ((result = sqlite3_step(stmt)) == SQLITE_ROW)
+                        ids.push_back(sqlite3_column_int64(stmt, 0));
+        }
+        sqlite3_finalize(stmt);
+        if (result != SQLITE_DONE) {
+                NF_LOG_ERROR("can't load image keywords: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        keywordIds = std::move(ids);
+        return true;
+}
+
+bool NfDatabase::setImageKeyword(std::uint64_t photoId,
+                                int64_t keywordId,
+                                bool assigned)
+{
+        if (!m_db || photoId == 0 || keywordId <= 0)
+                return false;
+
+        constexpr auto imageSql = "SELECT id FROM images WHERE photo_id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, imageSql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare image keyword lookup: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        auto result = sqlite3_bind_int64(
+                stmt, 1, static_cast<sqlite3_int64>(photoId));
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        if (result != SQLITE_ROW) {
+                NF_LOG_ERROR("can't find image for keyword assignment");
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        const auto imageId = sqlite3_column_int64(stmt, 0);
+        sqlite3_finalize(stmt);
+
+        constexpr auto insertSql =
+                "INSERT OR IGNORE INTO image_keywords (image_id, keyword_id) "
+                "VALUES (?, ?);";
+        constexpr auto deleteSql =
+                "DELETE FROM image_keywords WHERE image_id = ? AND keyword_id = ?;";
+        if (sqlite3_prepare_v2(m_db, assigned ? insertSql : deleteSql, -1,
+                               &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare image keyword update: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        result = sqlite3_bind_int64(stmt, 1, imageId);
+        if (result == SQLITE_OK)
+                result = sqlite3_bind_int64(stmt, 2, keywordId);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        const bool updated = result == SQLITE_DONE;
+        if (!updated)
+                NF_LOG_ERROR("can't update image keyword assignment: "
+                             << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return updated;
 }
 
 std::optional<int64_t> NfDatabase::findKeyword(
@@ -1336,6 +1434,9 @@ bool NfDatabase::updateImageIptcMetadata(
         sqlite3_finalize(stmt);
         if (!saved)
                 return false;
+
+        if (!metadata.keywordsChanged)
+                return true;
 
         constexpr auto deleteKeywordsSql =
                 "DELETE FROM image_keywords WHERE image_id = ?;";

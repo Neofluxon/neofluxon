@@ -107,7 +107,7 @@ void applyMetadata(Exiv2::XmpData& xmp,
                 xmp["Xmp.dc.creator"] = metadata.author;
         if (replaceIptc || !metadata.license.empty())
                 xmp["Xmp.dc.rights"] = metadata.license;
-        if (replaceIptc || !metadata.tags.empty())
+        if (replaceIptc || metadata.keywordsChanged || !metadata.tags.empty())
                 xmp["Xmp.dc.subject"] = metadata.tags;
         if (metadata.favorite)
                 xmp["Xmp.nfx.Favorite"] = *metadata.favorite ? "True" : "False";
