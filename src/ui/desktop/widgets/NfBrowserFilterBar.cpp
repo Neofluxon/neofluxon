@@ -75,6 +75,11 @@ QIcon menuStateIcon(const QString& normalPath, const QString& activePath)
         return icon;
 }
 
+bool supportsRatingAndFavoriteFilters(NfUiMode mode)
+{
+        return mode == NfUiMode::Library || mode == NfUiMode::Folders;
+}
+
 }
 
 NfBrowserFilterBar::NfBrowserFilterBar(const NfDesktopContext& context,
@@ -156,7 +161,7 @@ void NfBrowserFilterBar::setupUi()
         addFormatAction(tr("JPEG"), NfCore::NfPhoto::PhotoFormat::Jpeg);
         addFormatAction(tr("PNG"), NfCore::NfPhoto::PhotoFormat::Png);
 
-        if (m_context.uiState()->mode() == NfUiMode::Library) {
+        if (supportsRatingAndFavoriteFilters(m_context.uiState()->mode())) {
                 menu->addSeparator();
                 m_favoriteAction = menu->addAction(QIcon(":/icons/favorite.svg"),
                                                    tr("Favorites"));
@@ -219,7 +224,7 @@ void NfBrowserFilterBar::setupUi()
 void NfBrowserFilterBar::clearFilters()
 {
         m_state->setFormatFilter({});
-        if (m_context.uiState()->mode() == NfUiMode::Library) {
+        if (supportsRatingAndFavoriteFilters(m_context.uiState()->mode())) {
                 m_state->setRatingFilter({});
                 m_state->setFavoriteFilter(false);
         } else if (m_context.uiState()->mode() == NfUiMode::Project) {
@@ -229,7 +234,7 @@ void NfBrowserFilterBar::clearFilters()
 
 void NfBrowserFilterBar::toggleFavoriteFilter()
 {
-        if (m_context.uiState()->mode() == NfUiMode::Library)
+        if (supportsRatingAndFavoriteFilters(m_context.uiState()->mode()))
                 m_state->setFavoriteFilter(!m_state->favoriteFilter());
 }
 
@@ -242,7 +247,7 @@ void NfBrowserFilterBar::updateFormatFilter()
         }
 
         int activeCount = static_cast<int>(formats.size());
-        if (m_context.uiState()->mode() == NfUiMode::Library) {
+        if (supportsRatingAndFavoriteFilters(m_context.uiState()->mode())) {
                 const auto& ratings = m_state->ratingFilter();
                 for (const auto& [rating, action] : m_ratingActions) {
                         const QSignalBlocker blocker(action);
