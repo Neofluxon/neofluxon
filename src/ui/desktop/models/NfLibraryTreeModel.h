@@ -41,6 +41,7 @@ namespace NfCore {
 class NfLibrary;
 class NfLibraryRepresentation;
 class NfLibraryTreeNode;
+struct NfLibraryQuery;
 }
 
 namespace NfUi {
@@ -93,6 +94,7 @@ class NfLibraryTreeModel : public QAbstractItemModel {
         bool removeLibrary(int64_t libraryId);
         int libraryRow(int64_t libraryId) const;
         QModelIndex libraryIndexById(int64_t libraryId) const;
+        QModelIndex indexForQuery(const NfCore::NfLibraryQuery& query) const;
         Equipment getEquipment(int64_t libraryId) const;
         std::vector<KeywordInfo> getKeywords(int64_t libraryId) const;
         std::optional<NfCore::NfDateRange> getDateTimeRange(int64_t libraryId) const;

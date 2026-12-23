@@ -38,6 +38,8 @@
 #include <QMessageBox>
 #include <QVBoxLayout>
 
+#include <vector>
+
 using namespace NfUi;
 
 namespace NfDesktop {
@@ -138,6 +140,40 @@ void NfLibraryBrowser::setCurrentLibrary()
 
         if (selectedLibrary.isValid())
                 m_libraryListView->setCurrentIndex(selectedLibrary);
+
+        // Restore the saved representation or tree-node selection after the
+        // library list selection has initialized both views.
+        const auto query = m_state->query();
+        if (query.libraryId != m_state->currentLibrary())
+                return;
+
+        const auto queryIndex = m_model->indexForQuery(query);
+        if (!queryIndex.isValid())
+                return;
+
+        auto representationIndex = queryIndex;
+        while (representationIndex.isValid()
+               && representationIndex.parent() != selectedLibrary)
+                representationIndex = representationIndex.parent();
+        if (!representationIndex.isValid())
+                return;
+
+        m_representationListView->setCurrentIndex(representationIndex);
+        m_libraryTreeView->setRootIndex(representationIndex);
+        if (queryIndex == representationIndex)
+                return;
+
+        std::vector<QModelIndex> ancestors;
+        for (auto parent = queryIndex.parent();
+             parent.isValid() && parent != representationIndex;
+             parent = parent.parent())
+                ancestors.push_back(parent);
+        for (auto it = ancestors.crbegin(); it != ancestors.crend(); ++it)
+                m_libraryTreeView->expand(*it);
+
+        // Select the saved node and bring it into view.
+        m_libraryTreeView->setCurrentIndex(queryIndex);
+        m_libraryTreeView->scrollTo(queryIndex);
 }
 
 void NfLibraryBrowser::addLibrary()

@@ -47,6 +47,7 @@ public:
         NfUiBrowserState* browser() const;
 
 signals:
+        void projectIdChanged(int64_t projectId);
         void queryChanged(const NfCore::NfProjectQuery& query);
 
 private:

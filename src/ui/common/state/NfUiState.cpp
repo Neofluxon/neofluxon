@@ -29,6 +29,7 @@
 #include "NfUiBrowserState.h"
 #include "core/NfApplicationPaths.h"
 #include "core/library/NfLibraryRepresentation.h"
+#include "core/projects/NfProjectQuery.h"
 #include "core/utils/NfFileUtils.h"
 
 #include <QDebug>
@@ -37,7 +38,10 @@
 #include <QSettings>
 #include <QStringList>
 
+#include <algorithm>
+#include <set>
 #include <variant>
+#include <vector>
 
 using namespace NfCore;
 
@@ -85,6 +89,8 @@ void saveBrowserState(QSettings& settings,
                           static_cast<int>(state->viewMode()));
         settings.setValue(key + QStringLiteral("/currentPhoto"),
                           pathToString(state->currentPhoto().path()));
+        settings.setValue(key + QStringLiteral("/scanRecursively"),
+                          state->scanRecursively());
 
         QStringList formats;
         const auto& filter = state->formatFilter();
@@ -95,6 +101,30 @@ void saveBrowserState(QSettings& settings,
         if (filter.contains(NfPhoto::PhotoFormat::Png))
                 formats.append(QStringLiteral("png"));
         settings.setValue(key + QStringLiteral("/formatFilter"), formats);
+
+        QStringList ratings;
+        for (const auto rating : state->ratingFilter())
+                ratings.append(QString::number(rating));
+        settings.setValue(key + QStringLiteral("/ratingFilter"), ratings);
+
+        QStringList pickStatuses;
+        for (const auto status : state->pickStatusFilter())
+                pickStatuses.append(QString::number(status));
+        settings.setValue(key + QStringLiteral("/pickStatusFilter"), pickStatuses);
+        settings.setValue(key + QStringLiteral("/favoriteFilter"),
+                          state->favoriteFilter());
+
+        std::vector<int> sortFields;
+        for (const auto field : state->sortingFields())
+                sortFields.push_back(static_cast<int>(field));
+        std::sort(sortFields.begin(), sortFields.end());
+        QStringList serializedSortFields;
+        for (const auto field : sortFields)
+                serializedSortFields.append(QString::number(field));
+        settings.setValue(key + QStringLiteral("/sortingFields"),
+                          serializedSortFields);
+        settings.setValue(key + QStringLiteral("/sortOrder"),
+                          static_cast<int>(state->sortOrder()));
 }
 
 void restoreBrowserState(QSettings& settings,
@@ -128,6 +158,114 @@ void restoreBrowserState(QSettings& settings,
         if (formats.contains(QStringLiteral("png")))
                 filter.insert(NfPhoto::PhotoFormat::Png);
         state->setFormatFilter(filter);
+
+        state->setScanRecursively(settingValue(
+                settings, key + QStringLiteral("/scanRecursively"),
+                legacyKey + QStringLiteral("/scanRecursively"), false).toBool());
+
+        const auto intSetFromSettings = [](const QStringList& values) {
+                std::set<int> result;
+                for (const auto& value : values) {
+                        bool ok = false;
+                        const auto number = value.toInt(&ok);
+                        if (ok)
+                                result.insert(number);
+                }
+                return result;
+        };
+        state->setRatingFilter(intSetFromSettings(settingValue(
+                settings, key + QStringLiteral("/ratingFilter"),
+                legacyKey + QStringLiteral("/ratingFilter")).toStringList()));
+        state->setPickStatusFilter(intSetFromSettings(settingValue(
+                settings, key + QStringLiteral("/pickStatusFilter"),
+                legacyKey + QStringLiteral("/pickStatusFilter")).toStringList()));
+        state->setFavoriteFilter(settingValue(
+                settings, key + QStringLiteral("/favoriteFilter"),
+                legacyKey + QStringLiteral("/favoriteFilter"), false).toBool());
+
+        NfUiBrowserState::SortFields sortFields;
+        const auto sortFieldValues = settingValue(
+                settings, key + QStringLiteral("/sortingFields"),
+                legacyKey + QStringLiteral("/sortingFields")).toStringList();
+        for (const auto& value : sortFieldValues) {
+                bool ok = false;
+                const auto rawField = value.toInt(&ok);
+                if (ok
+                    && rawField >= static_cast<int>(NfUiBrowserState::SortField::Name)
+                    && rawField <= static_cast<int>(NfUiBrowserState::SortField::Favorite))
+                        sortFields.insert(
+                                static_cast<NfUiBrowserState::SortField>(rawField));
+        }
+        state->setSortFields(sortFields);
+
+        const auto rawSortOrder = settingValue(
+                settings, key + QStringLiteral("/sortOrder"),
+                legacyKey + QStringLiteral("/sortOrder"),
+                static_cast<int>(NfUiBrowserState::SortOrder::Ascending)).toInt();
+        state->setSortOrder(
+                rawSortOrder == static_cast<int>(NfUiBrowserState::SortOrder::Descending)
+                        ? NfUiBrowserState::SortOrder::Descending
+                        : NfUiBrowserState::SortOrder::Ascending);
+}
+
+void saveProjectQuery(QSettings& settings, const NfProjectQuery& query)
+{
+        const auto key = QStringLiteral("Project.Query");
+        settings.remove(key);
+        settings.setValue(key + QStringLiteral("/projectId"),
+                          QString::number(static_cast<qlonglong>(query.projectId)));
+        settings.setValue(key + QStringLiteral("/hasFilter"),
+                          query.filter.has_value());
+        if (!query.filter)
+                return;
+
+        if (query.filter->favorite)
+                settings.setValue(key + QStringLiteral("/favorite"),
+                                  *query.filter->favorite);
+        if (query.filter->rating)
+                settings.setValue(key + QStringLiteral("/rating"),
+                                  *query.filter->rating);
+        if (query.filter->pickFlags)
+                settings.setValue(key + QStringLiteral("/pickFlags"),
+                                  *query.filter->pickFlags);
+}
+
+void restoreProjectQuery(QSettings& settings, NfUiProjectModeState* state)
+{
+        const auto key = QStringLiteral("Project.Query");
+        if (!settings.contains(key + QStringLiteral("/projectId")))
+                return;
+
+        bool ok = false;
+        NfProjectQuery query;
+        query.projectId = settings.value(key + QStringLiteral("/projectId"))
+                                  .toString().toLongLong(&ok);
+        if (!ok)
+                return;
+
+        if (settings.value(key + QStringLiteral("/hasFilter")).toBool()) {
+                NfPhotoFilter filter;
+                if (settings.contains(key + QStringLiteral("/favorite")))
+                        filter.favorite = settings.value(
+                                key + QStringLiteral("/favorite")).toBool();
+                if (settings.contains(key + QStringLiteral("/rating"))) {
+                        const auto rating = settings.value(
+                                key + QStringLiteral("/rating")).toInt(&ok);
+                        if (!ok)
+                                return;
+                        filter.rating = rating;
+                }
+                if (settings.contains(key + QStringLiteral("/pickFlags"))) {
+                        const auto pickFlags = settings.value(
+                                key + QStringLiteral("/pickFlags")).toInt(&ok);
+                        if (!ok)
+                                return;
+                        filter.pickFlags = pickFlags;
+                }
+                query.filter = filter;
+        }
+
+        state->setQuery(query);
 }
 
 void saveLibraryQuery(QSettings& settings, const NfLibraryQuery& query)
@@ -267,10 +405,25 @@ NfUiState::NfUiState(QObject* parent)
                 m_folderModeState->setPath(stringToPath(folderPath));
 
         bool ok = false;
+        const auto currentProject = settingValue(
+                settings, QStringLiteral("Projects/currentId"),
+                QStringLiteral("ui/projects/currentId"))
+                                           .toString().toLongLong(&ok);
+        if (ok)
+                m_projectsModeState->setCurrentProject(currentProject);
+
+        const auto projectId = settingValue(
+                settings, QStringLiteral("Project/currentId"),
+                QStringLiteral("ui/project/currentId"))
+                                       .toString().toLongLong(&ok);
+        if (ok)
+                m_projectModeState->setProjectId(projectId);
+        restoreProjectQuery(settings, m_projectModeState);
+
         const auto currentLibrary = settingValue(
                 settings, QStringLiteral("Library/currentId"),
                 QStringLiteral("ui/library/currentId"))
-                                            .toString().toULongLong(&ok);
+                                            .toString().toLongLong(&ok);
         if (ok)
                 m_libraryModeState->setCurrentLibrary(currentLibrary);
 
@@ -281,6 +434,9 @@ NfUiState::NfUiState(QObject* parent)
         restoreBrowserState(settings, QStringLiteral("Browser.Library"),
                             QStringLiteral("ui/library/browser"),
                             m_libraryModeState->browser());
+        restoreBrowserState(settings, QStringLiteral("Browser.Project"),
+                            QStringLiteral("ui/project/browser"),
+                            m_projectModeState->browser());
         const auto recursiveScanKey =
                 QStringLiteral("Browser.Folders/scanRecursively");
         const auto recursiveScan = settings.contains(recursiveScanKey)
@@ -323,24 +479,56 @@ NfUiState::NfUiState(QObject* parent)
                          &NfUiLibraryModeState::queryChanged,
                          this,
                          &NfUiState::saveState);
-        QObject::connect(m_folderModeState->browser(),
-                         &NfUiBrowserState::viewModeChanged,
-                         this, &NfUiState::saveState);
-        QObject::connect(m_libraryModeState->browser(),
-                         &NfUiBrowserState::viewModeChanged,
-                         this, &NfUiState::saveState);
-        QObject::connect(m_folderModeState->browser(),
-                         &NfUiBrowserState::currentPhotoChanged,
-                         this, &NfUiState::saveState);
-        QObject::connect(m_libraryModeState->browser(),
-                         &NfUiBrowserState::currentPhotoChanged,
-                         this, &NfUiState::saveState);
-        QObject::connect(m_folderModeState->browser(),
-                         &NfUiBrowserState::formatFilterChanged,
-                         this, &NfUiState::saveState);
-        QObject::connect(m_libraryModeState->browser(),
-                         &NfUiBrowserState::formatFilterChanged,
-                         this, &NfUiState::saveState);
+        QObject::connect(m_projectsModeState,
+                         &NfUiProjectsModeState::currentProjectChanged,
+                         this,
+                         &NfUiState::saveState);
+        QObject::connect(m_projectModeState,
+                         &NfUiProjectModeState::projectIdChanged,
+                         this,
+                         &NfUiState::saveState);
+        QObject::connect(m_projectModeState,
+                         &NfUiProjectModeState::queryChanged,
+                         this,
+                         &NfUiState::saveState);
+
+        const auto connectBrowserState = [this](NfUiBrowserState* browser) {
+                QObject::connect(browser,
+                                 &NfUiBrowserState::scanRecursivelyChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::viewModeChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::currentPhotoChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::formatFilterChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::ratingFilterChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::pickStatusFilterChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::favoriteFilterChanged,
+                                 this,
+                                 &NfUiState::saveState);
+                QObject::connect(browser,
+                                 &NfUiBrowserState::sortingUpdated,
+                                 this,
+                                 &NfUiState::saveState);
+        };
+        connectBrowserState(m_folderModeState->browser());
+        connectBrowserState(m_libraryModeState->browser());
+        connectBrowserState(m_projectModeState->browser());
 }
 
 NfUiBrowserState* NfUiState::browserState() const
@@ -412,16 +600,23 @@ void NfUiState::saveState()
         settings.setValue(QStringLiteral("Folders/path"),
                           pathToString(m_folderModeState->path()));
         settings.remove(QStringLiteral("Folders/scanRecursively"));
+        settings.setValue(QStringLiteral("Projects/currentId"),
+                          QString::number(static_cast<qlonglong>(
+                                  m_projectsModeState->currentProject())));
+        settings.setValue(QStringLiteral("Project/currentId"),
+                          QString::number(static_cast<qlonglong>(
+                                  m_projectModeState->projectId())));
+        saveProjectQuery(settings, m_projectModeState->query());
         settings.setValue(QStringLiteral("Library/currentId"),
-                          QString::number(static_cast<qulonglong>(
+                          QString::number(static_cast<qlonglong>(
                                   m_libraryModeState->currentLibrary())));
         saveLibraryQuery(settings, m_libraryModeState->query());
         saveBrowserState(settings, QStringLiteral("Browser.Folders"),
                          m_folderModeState->browser());
-        settings.setValue(QStringLiteral("Browser.Folders/scanRecursively"),
-                          m_folderModeState->browser()->scanRecursively());
         saveBrowserState(settings, QStringLiteral("Browser.Library"),
                          m_libraryModeState->browser());
+        saveBrowserState(settings, QStringLiteral("Browser.Project"),
+                         m_projectModeState->browser());
         settings.remove(QStringLiteral("Metadata.Sections"));
         for (auto it = m_metadataSectionStates.cbegin();
              it != m_metadataSectionStates.cend(); ++it) {

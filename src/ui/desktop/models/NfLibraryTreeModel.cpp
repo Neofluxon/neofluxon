@@ -220,6 +220,63 @@ QModelIndex NfLibraryTreeModel::libraryIndexById(int64_t libraryId) const
         return row >= 0 ? index(row, 0) : QModelIndex{};
 }
 
+QModelIndex
+NfLibraryTreeModel::indexForQuery(const NfLibraryQuery& query) const
+{
+        // Resolve the saved query back to its library tree item.
+        const auto libraryRowIndex = libraryRow(query.libraryId);
+        if (libraryRowIndex < 0)
+                return {};
+
+        const auto libraryIndex = index(libraryRowIndex, 0);
+        for (int row = 0; row < rowCount(libraryIndex); ++row) {
+                const auto representationIndex = index(row, 0, libraryIndex);
+                const auto representationValue =
+                        itemFromIndex(representationIndex)->value();
+                const auto* representationType =
+                        std::get_if<int>(&representationValue);
+                if (!representationType
+                    || static_cast<NfLibraryTreeItem::RepresentationType>(
+                               *representationType)
+                            != query.representationType)
+                        continue;
+
+                const auto findMatchingNode =
+                        [this, &query](const auto& self,
+                                       const QModelIndex& parent) -> QModelIndex {
+                        for (int childRow = 0; childRow < rowCount(parent);
+                             ++childRow) {
+                                const auto childIndex = index(childRow, 0, parent);
+                                const auto childQuery =
+                                        itemFromIndex(childIndex)->makeQuery();
+                                if (childQuery.libraryId == query.libraryId
+                                    && childQuery.representationType
+                                            == query.representationType
+                                    && childQuery.queryValue == query.queryValue)
+                                        return childIndex;
+
+                                const auto nestedMatch = self(self, childIndex);
+                                if (nestedMatch.isValid())
+                                        return nestedMatch;
+                        }
+                        return {};
+                };
+                const auto nodeIndex =
+                        findMatchingNode(findMatchingNode, representationIndex);
+                if (nodeIndex.isValid())
+                        return nodeIndex;
+
+                // A query on the representation itself has no child item.
+                const auto representationQuery =
+                        itemFromIndex(representationIndex)->makeQuery();
+                if (representationQuery.queryValue == query.queryValue)
+                        return representationIndex;
+                return {};
+        }
+
+        return {};
+}
+
 NfLibraryTreeModel::Equipment
 NfLibraryTreeModel::getEquipment(int64_t libraryId) const
 {
