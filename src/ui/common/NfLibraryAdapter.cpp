@@ -53,25 +53,25 @@ std::optional<std::unique_ptr<NfLibrary>> NfLibraryAdapter::addLibrary(std::stri
         return m_library->addLibrary(name);
 }
 
-bool NfLibraryAdapter::updateLibrary(uint64_t libraryId, std::string_view name)
+bool NfLibraryAdapter::updateLibrary(int64_t libraryId, std::string_view name)
 {
         return m_library->updateLibrary(libraryId, name);
 }
 
-bool NfLibraryAdapter::removeLibrary(uint64_t libraryId)
+bool NfLibraryAdapter::removeLibrary(int64_t libraryId)
 {
-        return m_library->removeLibrary(static_cast<int64_t>(libraryId));
+        return m_library->removeLibrary(libraryId);
 }
 
 void NfLibraryAdapter::importPath(const std::filesystem::path &path,
-                                  uint64_t libraryId,
+                                  int64_t libraryId,
                                   NfCore::NfImportOptions options)
 {
         // TODO: pass here better a callback result
         m_library->importPath(path, libraryId, std::move(options));
 }
 
-std::unique_ptr<NfLibrary> NfLibraryAdapter::getLibrary(uint64_t libraryId) const
+std::unique_ptr<NfLibrary> NfLibraryAdapter::getLibrary(int64_t libraryId) const
 {
         return m_library->getLibrary(libraryId);
 }
@@ -88,10 +88,10 @@ void NfLibraryAdapter::requestLibraryTree(NfRequestType request)
         }, request);
 }
 
-void NfLibraryAdapter::requestLibraryBranch(uint64_t libraryId,
+void NfLibraryAdapter::requestLibraryBranch(int64_t libraryId,
                                             NfRequestType request)
 {
-        m_library->loadLibraryBranchAsync(static_cast<int64_t>(libraryId),
+        m_library->loadLibraryBranchAsync(libraryId,
                                           [this](NfLibrarySnapshot snapshot) {
                                                   emit libraryBranchUpdated(std::move(snapshot));
                                           },

@@ -51,11 +51,12 @@ public:
 
 protected slots:
         void addLibrary();
-        void renameLibrary(uint64_t libraryId);
-        void removeLibrary(uint64_t libraryId);
+        void renameLibrary(int64_t libraryId);
+        void removeLibrary(int64_t libraryId);
 
 private:
         void setupUi();
+        void setCurrentLibrary();
 
 private:
         const NfDesktopContext& m_context;

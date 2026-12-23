@@ -56,7 +56,7 @@ protected slots:
 
 private:
         void showBrowserViewModeBar(NfUi::NfUiBrowserState* state);
-        void updateLibraryName(uint64_t libraryId);
+        void updateLibraryName(int64_t libraryId);
 
         const NfDesktopContext& m_context;
         NfBrowserViewModeBar *m_browserViewModeBar{nullptr};

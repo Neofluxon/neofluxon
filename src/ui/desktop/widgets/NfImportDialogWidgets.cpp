@@ -190,13 +190,15 @@ NfImportIptcMetadataWidget::NfImportIptcMetadataWidget(QWidget* parent)
                 iptcForm->addWidget(checkBox, row, 0);
                 iptcForm->addWidget(edit, row, 1);
         };
-        addTextRow(0, QStringLiteral("ImportIptcCreator"),
+        addTextRow(0, QStringLiteral("ImportIptcTitle"),
+                   tr("Title"), m_setTitle, m_title);
+        addTextRow(1, QStringLiteral("ImportIptcCreator"),
                    tr("Creator"), m_setCreator, m_creator);
-        addTextRow(1, QStringLiteral("ImportIptcCopyright"),
+        addTextRow(2, QStringLiteral("ImportIptcCopyright"),
                    tr("Copyright"), m_setCopyright, m_copyright);
-        addTextRow(2, QStringLiteral("ImportIptcKeywords"),
+        addTextRow(3, QStringLiteral("ImportIptcKeywords"),
                    tr("Keywords"), m_setKeywords, m_keywords);
-        addTextRow(3, QStringLiteral("ImportIptcCaption"),
+        addTextRow(4, QStringLiteral("ImportIptcCaption"),
                    tr("Caption"), m_setCaption, m_caption);
 
         iptcScrollArea->setWidget(iptcContent);
@@ -206,6 +208,8 @@ NfImportIptcMetadataWidget::NfImportIptcMetadataWidget(QWidget* parent)
 NfBulkMetadataOptions NfImportIptcMetadataWidget::options() const
 {
         NfBulkMetadataOptions result;
+        if (m_setTitle->isChecked())
+                result.title = m_title->text();
         if (m_setCreator->isChecked())
                 result.creator = m_creator->text();
         if (m_setCopyright->isChecked())
@@ -590,6 +594,7 @@ NfBulkMetadataOptions NfImportTabsWidget::bulkMetadataOptions() const
 {
         auto result = m_metadataWidget->bulkOptions();
         const auto iptcOptions = m_iptcMetadataWidget->options();
+        result.title = iptcOptions.title;
         result.creator = iptcOptions.creator;
         result.copyright = iptcOptions.copyright;
         result.keywords = iptcOptions.keywords;

@@ -34,6 +34,7 @@ struct NfImportOptions
         bool overwriteExistingMetadata{false};
         std::optional<int> rating;
         std::optional<bool> favorite;
+        std::optional<std::string> title;
         std::optional<std::string> creator;
         std::optional<std::string> copyright;
         std::optional<std::string> keywords;

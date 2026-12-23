@@ -210,7 +210,7 @@ void NfTopBar::showBrowserViewModeBar(NfUiBrowserState* state)
         //m_browserViewModeBar->show();
 }
 
-void NfTopBar::updateLibraryName(uint64_t libraryId)
+void NfTopBar::updateLibraryName(int64_t libraryId)
 {
         const auto library = m_context.library()->getLibrary(libraryId);
         m_libraryName->setText(library

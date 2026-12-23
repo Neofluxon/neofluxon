@@ -108,18 +108,17 @@ QVariant NfLibraryTreeModel::data(const QModelIndex& index, int role) const
         if (!item)
                 return {};
 
-
         switch (role) {
         case Role::LibraryIdRole:
                 if (item->type() == NfLibraryTreeItem::NodeType::Library) {
                         const auto value = item->value();
                         if (const auto* libraryId = std::get_if<int64_t>(&value))
-                                return QVariant::fromValue<qulonglong>(static_cast<qulonglong>(*libraryId));
+                                return QVariant::fromValue<qlonglong>(
+                                        static_cast<qlonglong>(*libraryId));
                 }
                 break;
         case Qt::DisplayRole:
                 return item->name();
-
         case Qt::DecorationRole: {
                 if (item->type() == NfLibraryTreeItem::NodeType::Representation) {
                         // Safely extract the int value from std::variant
@@ -177,7 +176,7 @@ bool NfLibraryTreeModel::addLibrary(const QString &name)
         return false;
 }
 
-bool NfLibraryTreeModel::updateLibraryName(uint64_t libraryId, const QString& name)
+bool NfLibraryTreeModel::updateLibraryName(int64_t libraryId, const QString& name)
 {
         const auto row = libraryRow(libraryId);
         if (row < 0 || !m_library->updateLibrary(libraryId, name.toStdString()))
@@ -190,7 +189,7 @@ bool NfLibraryTreeModel::updateLibraryName(uint64_t libraryId, const QString& na
         return true;
 }
 
-bool NfLibraryTreeModel::removeLibrary(uint64_t libraryId)
+bool NfLibraryTreeModel::removeLibrary(int64_t libraryId)
 {
         // Find the library row so only its branch needs to be removed.
         const auto row = libraryRow(libraryId);
@@ -204,18 +203,25 @@ bool NfLibraryTreeModel::removeLibrary(uint64_t libraryId)
         beginRemoveRows(QModelIndex(), row, row);
         m_root->removeChild(row);
         endRemoveRows();
+        m_libraryRows.erase(libraryId);
+
+        for (auto& entry : m_libraryRows) {
+                if (entry.second > row)
+                        --entry.second;
+        }
+
         m_timelineRanges.erase(libraryId);
         return true;
 }
 
-QModelIndex NfLibraryTreeModel::libraryIndexById(uint64_t libraryId) const
+QModelIndex NfLibraryTreeModel::libraryIndexById(int64_t libraryId) const
 {
         const auto row = libraryRow(libraryId);
         return row >= 0 ? index(row, 0) : QModelIndex{};
 }
 
 NfLibraryTreeModel::Equipment
-NfLibraryTreeModel::getEquipment(uint64_t libraryId) const
+NfLibraryTreeModel::getEquipment(int64_t libraryId) const
 {
         using NodeType = NfLibraryTreeItem::NodeType;
         using RepresentationType = NfLibraryTreeItem::RepresentationType;
@@ -280,7 +286,7 @@ NfLibraryTreeModel::getEquipment(uint64_t libraryId) const
 }
 
 std::vector<NfLibraryTreeModel::KeywordInfo>
-NfLibraryTreeModel::getKeywords(uint64_t libraryId) const
+NfLibraryTreeModel::getKeywords(int64_t libraryId) const
 {
         using NodeType = NfLibraryTreeItem::NodeType;
         using RepresentationType = NfLibraryTreeItem::RepresentationType;
@@ -328,7 +334,7 @@ NfLibraryTreeModel::getKeywords(uint64_t libraryId) const
 }
 
 std::optional<NfDateRange>
-NfLibraryTreeModel::getDateTimeRange(uint64_t libraryId) const
+NfLibraryTreeModel::getDateTimeRange(int64_t libraryId) const
 {
         const auto row = libraryRow(libraryId);
         if (row < 0)
@@ -341,16 +347,10 @@ NfLibraryTreeModel::getDateTimeRange(uint64_t libraryId) const
         return range->second;
 }
 
-int NfLibraryTreeModel::libraryRow(uint64_t libraryId) const
+int NfLibraryTreeModel::libraryRow(int64_t libraryId) const
 {
-        for (int row = 0; row < m_root->childCount(); ++row) {
-                const auto value = m_root->child(row)->value();
-                if (const auto* id = std::get_if<int64_t>(&value);
-                    id && static_cast<uint64_t>(*id) == libraryId)
-                        return row;
-        }
-
-        return -1;
+        const auto row = m_libraryRows.find(libraryId);
+        return row != m_libraryRows.end() ? row->second : -1;
 }
 
 void NfLibraryTreeModel::updateTree()
@@ -363,6 +363,7 @@ void NfLibraryTreeModel::onTreeUpdated(const NfLibraryTreeSnapshot& snapshot)
         beginResetModel();
         m_root = std::make_unique<NfLibraryTreeItem>(
                 tr("Libraries"), NfLibraryTreeItem::NodeType::Root);
+        m_libraryRows.clear();
         m_timelineRanges.clear();
         for (const auto& library : snapshot)
                 addLibrarySnapshot(library);
@@ -394,6 +395,7 @@ NfLibraryTreeItem* NfLibraryTreeModel::itemFromIndex(const QModelIndex& index) c
 void NfLibraryTreeModel::addLibrarySnapshot(const NfLibrarySnapshot& library)
 {
         using NodeType = NfLibraryTreeItem::NodeType;
+        const auto row = m_root->childCount();
         auto name = QString::fromUtf8(library.name.c_str());
         auto nodeType = NodeType::Library;
         auto libraryItem = std::make_unique<NfLibraryTreeItem>(name,
@@ -404,6 +406,7 @@ void NfLibraryTreeModel::addLibrarySnapshot(const NfLibrarySnapshot& library)
                 m_timelineRanges[library.id] = *library.timelineRange;
         else
                 m_timelineRanges.erase(library.id);
+        m_libraryRows[library.id] = row;
         for (const auto& representation : library.representations) {
                 auto repItem = std::make_unique<NfLibraryTreeItem>(
                         QString::fromUtf8(representation.name.c_str()),

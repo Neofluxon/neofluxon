@@ -75,8 +75,8 @@ void NfLibraryListView::contextMenuEvent(QContextMenuEvent* event)
         }
 
         const auto libraryId = m_model->data(index,
-                                             NfLibraryTreeModel::LibraryIdRole).toULongLong();
-        if (libraryId == 0) {
+                                             NfLibraryTreeModel::LibraryIdRole).toLongLong();
+        if (libraryId <= 0) {
                 event->ignore();
                 return;
         }

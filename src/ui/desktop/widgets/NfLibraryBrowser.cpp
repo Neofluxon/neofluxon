@@ -82,8 +82,7 @@ void NfLibraryBrowser::setupUi()
                          this, [this](const QModelIndex &current, const QModelIndex &) {
                                  // Reset the representation view when no library is selected.
                                  if (!current.isValid()) {
-                                         m_representationListView
-                                                 ->setRepresentationRootIndex(QModelIndex());
+                                         m_representationListView->setRepresentationRootIndex(QModelIndex());
                                          return;
                                  }
 
@@ -92,7 +91,7 @@ void NfLibraryBrowser::setupUi()
                                          ->setRepresentationRootIndex(current);
 
                                  auto role = NfLibraryTreeModel::LibraryIdRole;
-                                 auto libraryId = m_model->data(current, role).toULongLong();
+                                 auto libraryId = m_model->data(current, role).toLongLong();
                                  m_state->setCurrentLibrary(libraryId);
 
                                  // Select the first representation, if one exists.
@@ -113,25 +112,9 @@ void NfLibraryBrowser::setupUi()
         QObject::connect(m_model,
                          &NfLibraryTreeModel::treeLoaded,
                          this,
-                         [this]() {
-                                 QModelIndex selectedLibrary;
-                                 const auto currentLibraryId = m_state->currentLibrary();
-                                 for (int row = 0; row < m_model->rowCount(); ++row) {
-                                         const auto index = m_model->index(row, 0);
-                                         const auto role = NfLibraryTreeModel::LibraryIdRole;
-                                         if (m_model->data(index, role).toULongLong()
-                                             == currentLibraryId) {
-                                                 selectedLibrary = index;
-                                                 break;
-                                         }
-                                 }
-
-                                 if (!selectedLibrary.isValid() && m_model->rowCount() > 0)
-                                         selectedLibrary = m_model->index(0, 0);
-
-                                 if (selectedLibrary.isValid())
-                                         m_libraryListView->setCurrentIndex(selectedLibrary);
-                         });
+                         &NfLibraryBrowser::setCurrentLibrary);
+        if (m_model->rowCount() > 0)
+                setCurrentLibrary();
 
         m_mainLayout->addWidget(libraryListHeader);
         m_mainLayout->addWidget(m_libraryListView);
@@ -142,6 +125,21 @@ void NfLibraryBrowser::setupUi()
         m_mainLayout->setStretch(4, 1);
 }
 
+void NfLibraryBrowser::setCurrentLibrary()
+{
+        QModelIndex selectedLibrary;
+        const auto id = m_state->currentLibrary();
+        const auto row = m_model->libraryRow(id);
+        if (row >= 0)
+                selectedLibrary = m_model->index(row, 0);
+
+        if (!selectedLibrary.isValid() && m_model->rowCount() > 0)
+                selectedLibrary = m_model->index(0, 0);
+
+        if (selectedLibrary.isValid())
+                m_libraryListView->setCurrentIndex(selectedLibrary);
+}
+
 void NfLibraryBrowser::addLibrary()
 {
         NfNewLibraryDialog dialog(this);
@@ -149,7 +147,7 @@ void NfLibraryBrowser::addLibrary()
                 m_model->addLibrary(dialog.name());
 }
 
-void NfLibraryBrowser::renameLibrary(uint64_t libraryId)
+void NfLibraryBrowser::renameLibrary(int64_t libraryId)
 {
         const auto library = m_context.library()->getLibrary(libraryId);
         if (!library) {
@@ -173,7 +171,7 @@ void NfLibraryBrowser::renameLibrary(uint64_t libraryId)
                                               .arg(oldName));
 }
 
-void NfLibraryBrowser::removeLibrary(uint64_t libraryId)
+void NfLibraryBrowser::removeLibrary(int64_t libraryId)
 {
         const auto library = m_context.library()->getLibrary(libraryId);
         if (!library) {
@@ -196,21 +194,11 @@ void NfLibraryBrowser::removeLibrary(uint64_t libraryId)
                 QMessageBox::critical(this,
                                       tr("Delete Library"),
                                       tr("Failed to delete library \"%1\".")
-                                              .arg(name));
+                                      .arg(name));
                 return;
         }
 
-        QModelIndex selectedLibrary;
-        const auto currentLibraryId = m_state->currentLibrary();
-        for (int row = 0; row < m_model->rowCount(); ++row) {
-                const auto index = m_model->index(row, 0);
-                if (m_model->data(index,
-                                  NfLibraryTreeModel::LibraryIdRole).toULongLong()
-                    == currentLibraryId) {
-                        selectedLibrary = index;
-                        break;
-                }
-        }
+        auto selectedLibrary = m_model->libraryIndexById(m_state->currentLibrary());
         if (!selectedLibrary.isValid() && m_model->rowCount() > 0)
                 selectedLibrary = m_model->index(0, 0);
 

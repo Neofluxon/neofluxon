@@ -50,6 +50,8 @@ void applyImportOptions(NfPhoto& photo,
                 photo.setFavorite(*options.favorite);
                 metadata.favorite = photo.isFavorite();
         }
+        if (options.title)
+                metadata.title = *options.title;
         if (options.creator)
                 metadata.author = *options.creator;
         if (options.copyright)
@@ -64,13 +66,15 @@ bool writeImportSidecar(const NfPhoto& photo,
                         const NfImportOptions& options)
 {
         if (!options.rating && !options.favorite
-            && !options.creator && !options.copyright
+            && !options.title && !options.creator && !options.copyright
             && !options.keywords && !options.caption)
                 return true;
 
         NfPhotoMetadata metadata;
         metadata.rating = options.rating;
         metadata.favorite = options.favorite;
+        if (options.title)
+                metadata.title = *options.title;
         if (options.creator)
                 metadata.author = *options.creator;
         if (options.copyright)

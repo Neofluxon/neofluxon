@@ -89,22 +89,22 @@ NfLibraryManager::addLibrary(std::string_view name)
         return std::make_unique<NfLibrary>(m_db, id);
 }
 
-bool NfLibraryManager::updateLibrary(uint64_t libraryId, std::string_view name)
+bool NfLibraryManager::updateLibrary(int64_t libraryId, std::string_view name)
 {
         using Transaction = NfDatabase::Transaction;
         Transaction tx(m_db);
-        if (!m_db->updateLibrary(static_cast<int64_t>(libraryId), name))
+        if (!m_db->updateLibrary(libraryId, name))
                 return false;
 
         tx.commit();
         return true;
 }
 
-bool NfLibraryManager::removeLibrary(uint64_t libraryId)
+bool NfLibraryManager::removeLibrary(int64_t libraryId)
 {
         using Transaction = NfDatabase::Transaction;
         Transaction tx(m_db);
-        auto res = m_db->removeLibrary(static_cast<int64_t>(libraryId));
+        auto res = m_db->removeLibrary(libraryId);
         if (!res)
                 return res;
 
@@ -113,7 +113,7 @@ bool NfLibraryManager::removeLibrary(uint64_t libraryId)
         return true;
 }
 
-std::unique_ptr<NfLibrary> NfLibraryManager::getLibrary(uint64_t id) const
+std::unique_ptr<NfLibrary> NfLibraryManager::getLibrary(int64_t id) const
 {
         using Transaction = NfDatabase::Transaction;
         {
@@ -127,7 +127,7 @@ std::unique_ptr<NfLibrary> NfLibraryManager::getLibrary(uint64_t id) const
 }
 
 void NfLibraryManager::importPath(const std::filesystem::path& path,
-                                  uint64_t id,
+                                  int64_t id,
                                   NfImportOptions options)
 {
         auto library = getLibrary(id);

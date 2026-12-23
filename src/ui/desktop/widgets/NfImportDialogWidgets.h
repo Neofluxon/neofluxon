@@ -62,6 +62,7 @@ struct NfBulkMetadataOptions
 {
         std::optional<int> rating;
         std::optional<bool> favorite;
+        std::optional<QString> title;
         std::optional<QString> creator;
         std::optional<QString> copyright;
         std::optional<QString> keywords;
@@ -95,6 +96,8 @@ public:
         NfBulkMetadataOptions options() const;
 
 private:
+        QCheckBox* m_setTitle{nullptr};
+        QLineEdit* m_title{nullptr};
         QCheckBox* m_setCreator{nullptr};
         QLineEdit* m_creator{nullptr};
         QCheckBox* m_setCopyright{nullptr};

@@ -89,12 +89,13 @@ class NfLibraryTreeModel : public QAbstractItemModel {
         QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
         Qt::ItemFlags flags(const QModelIndex& index) const override;
         bool addLibrary(const QString &name);
-        bool updateLibraryName(uint64_t libraryId, const QString& name);
-        bool removeLibrary(uint64_t libraryId);
-        QModelIndex libraryIndexById(uint64_t libraryId) const;
-        Equipment getEquipment(uint64_t libraryId) const;
-        std::vector<KeywordInfo> getKeywords(uint64_t libraryId) const;
-        std::optional<NfCore::NfDateRange> getDateTimeRange(uint64_t libraryId) const;
+        bool updateLibraryName(int64_t libraryId, const QString& name);
+        bool removeLibrary(int64_t libraryId);
+        int libraryRow(int64_t libraryId) const;
+        QModelIndex libraryIndexById(int64_t libraryId) const;
+        Equipment getEquipment(int64_t libraryId) const;
+        std::vector<KeywordInfo> getKeywords(int64_t libraryId) const;
+        std::optional<NfCore::NfDateRange> getDateTimeRange(int64_t libraryId) const;
 
 protected slots:
         void onTreeUpdated(const NfCore::NfLibraryTreeSnapshot& snapshot);
@@ -105,7 +106,6 @@ signals:
 
  private:
         NfLibraryTreeItem* itemFromIndex(const QModelIndex& index) const;
-        int libraryRow(uint64_t libraryId) const;
         void updateTree();
         void installTree(const NfCore::NfLibraryTreeSnapshot& snapshot);
         void addLibrarySnapshot(const NfCore::NfLibrarySnapshot& library);
@@ -114,7 +114,8 @@ signals:
 
         NfUi::NfLibraryAdapter* m_library;
         std::unique_ptr<NfLibraryTreeItem> m_root;
-        std::unordered_map<uint64_t, NfCore::NfDateRange> m_timelineRanges;
+        std::unordered_map<int64_t, int> m_libraryRows;
+        std::unordered_map<int64_t, NfCore::NfDateRange> m_timelineRanges;
         uint64_t m_loadGeneration{0};
 };
 

@@ -40,8 +40,8 @@ public:
         ~NfLibraryListView() override = default;
 
 signals:
-        void renameLibraryRequested(uint64_t libraryId);
-        void removeLibraryRequested(uint64_t libraryId);
+        void renameLibraryRequested(int64_t libraryId);
+        void removeLibraryRequested(int64_t libraryId);
 
 protected:
         QSize sizeHint() const override;

@@ -54,18 +54,18 @@ public:
                                   QObject* parent = nullptr);
         ~NfLibraryAdapter();
         std::optional<std::unique_ptr<NfCore::NfLibrary>> addLibrary(std::string_view name);
-        bool updateLibrary(uint64_t libraryId, std::string_view name);
-        bool removeLibrary(uint64_t libraryId);
+        bool updateLibrary(int64_t libraryId, std::string_view name);
+        bool removeLibrary(int64_t libraryId);
         void importPath(const std::filesystem::path &path,
-                        uint64_t libraryId = 0,
+                        int64_t libraryId = 0,
                         NfCore::NfImportOptions options = {});
-        std::unique_ptr<NfCore::NfLibrary> getLibrary(uint64_t libraryId) const;
+        std::unique_ptr<NfCore::NfLibrary> getLibrary(int64_t libraryId) const;
         std::vector<std::unique_ptr<NfCore::NfLibrary>> libraries() const;
         void loadTreeAsync(NfCore::NfLibraryTreeResultHandler handler);
         void requestLibraryTree(
                 NfCore::NfRequestType request = NfCore::NfRequestType::VisibleLibraryTree);
         void requestLibraryBranch(
-                uint64_t libraryId,
+                int64_t libraryId,
                 NfCore::NfRequestType request = NfCore::NfRequestType::VisibleLibraryTree);
         bool setImageFavorite(int64_t libraryId,
                               const NfCore::NfPhotoId& photoId,

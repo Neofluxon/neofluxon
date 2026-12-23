@@ -67,6 +67,8 @@ NfImportOptions toCoreImportOptions(
                 metadataOptions.overwriteExisting;
         result.rating = bulkOptions.rating;
         result.favorite = bulkOptions.favorite;
+        if (bulkOptions.title)
+                result.title = toUtf8(*bulkOptions.title);
         if (bulkOptions.creator)
                 result.creator = toUtf8(*bulkOptions.creator);
         if (bulkOptions.copyright)
@@ -171,7 +173,7 @@ void NfAssetIngest::showImportToLibraryDialog(const NfPhotoSource& source)
 
         m_context.library()->importPath(
                 dialog.sourceFolder(),
-                static_cast<std::uint64_t>(selectedLibraryId),
+                selectedLibraryId,
                 toCoreImportOptions(dialog.metadataOptions(),
                                     dialog.bulkMetadataOptions()));
 }
