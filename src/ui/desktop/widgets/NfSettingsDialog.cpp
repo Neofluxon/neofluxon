@@ -23,6 +23,8 @@
 
 #include "NfSettingsDialog.h"
 
+#include "NfKeywordHierarchyEditor.h"
+#include "NfKeywordHierarchyAdapter.h"
 #include "core/NfApplicationPaths.h"
 #include "core/NfSupportedFormats.h"
 
@@ -60,9 +62,12 @@ QLabel* descriptionLabel(const QString& text, QWidget* parent)
 
 } // namespace
 
-NfSettingsDialog::NfSettingsDialog(QWidget* parent)
+NfSettingsDialog::NfSettingsDialog(
+        NfUi::NfKeywordHierarchyAdapter* keywordHierarchyAdapter,
+        QWidget* parent)
         : QDialog(parent)
         , m_settings{NfCore::NfSettings::defaults()}
+        , m_keywordHierarchyAdapter{keywordHierarchyAdapter}
 {
         std::string settingsError;
         m_settings = NfCore::NfSettings::load(&settingsError);
@@ -120,6 +125,7 @@ void NfSettingsDialog::setupUI()
         m_categories->setFocusPolicy(Qt::NoFocus);
         m_categories->addItem(tr("Performance"));
         m_categories->addItem(tr("File Types"));
+        m_categories->addItem(tr("Keywords"));
 
         m_pages = new QStackedWidget(this);
         m_pages->setObjectName("SettingsPages");
@@ -254,6 +260,9 @@ void NfSettingsDialog::setupUI()
         fileTypesLayout->addWidget(rasterGroup);
         fileTypesLayout->addStretch();
         m_pages->addWidget(fileTypesPage);
+
+        m_pages->addWidget(
+                new NfKeywordHierarchyEditor(m_keywordHierarchyAdapter, this));
         m_categories->setCurrentRow(0);
 
         auto* contentLayout = new QHBoxLayout;

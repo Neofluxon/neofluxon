@@ -33,6 +33,7 @@
 #include "NfProjectsAdapter.h"
 #include "NfPhotoProvider.h"
 #include "NfMetadataProvider.h"
+#include "NfKeywordHierarchyAdapter.h"
 #include "NfUserTasksWidget.h"
 #include "NfLibraryTreeModel.h"
 #include "core/NfApplicationPaths.h"
@@ -71,6 +72,15 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
         uiContext->projectsAdapter = new NfProjectsAdapter(uiContext->core()->projectsManager(), this);
         uiContext->library = new NfLibraryAdapter(uiContext->core()->libraryManager(), this);
         uiContext->metadataProvider = new NfMetadataProvider(uiContext->core(), this);
+        uiContext->keywordHierarchyAdapter =
+                new NfKeywordHierarchyAdapter(
+                        uiContext->core()->keywordHierarchyManager(), this);
+        QObject::connect(uiContext->keywordHierarchyAdapter,
+                         &NfKeywordHierarchyAdapter::hierarchyChanged,
+                         this,
+                         [library = uiContext->library] {
+                                 library->requestLibraryTree();
+                         });
         m_context.libraryTreeModel = new NfLibraryTreeModel(m_context, this);
         m_rojectsManager = new NfProjectsManager(m_context, this);
         m_context.assetIngest = new NfAssetIngest(m_context, this);

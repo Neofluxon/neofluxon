@@ -8,6 +8,7 @@ set(MODEL_HEADERS
     NfLibraryTreeModel.h
     NfMetadataFilterProxy.h
     NfPhotoMetadataModel.h
+    NfKeywordHierarchyModel.h
     NfProjectsModel.h
     NfProjectModel.h
 )
@@ -21,6 +22,7 @@ set(MODEL_SOURCES
     NfLibraryTreeModel.cpp
     NfMetadataFilterProxy.cpp
     NfPhotoMetadataModel.cpp
+    NfKeywordHierarchyModel.cpp
     NfProjectsModel.cpp
     NfProjectModel.cpp
 )

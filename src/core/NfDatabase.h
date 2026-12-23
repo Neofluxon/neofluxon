@@ -112,6 +112,13 @@ public:
                                      const NfPhotoMetadata& metadata);
         bool getImageIptcMetadata(std::uint64_t photoId,
                                   NfPhotoMetadata& metadata) const;
+        bool getKeywordEntries(std::vector<NfKeywordEntry>& entries) const;
+        std::optional<int64_t> findKeyword(std::string_view name,
+                                           int64_t parentId) const;
+        int64_t addKeyword(std::string_view name, int64_t parentId);
+        bool renameKeyword(int64_t keywordId, std::string_view name);
+        bool moveKeyword(int64_t keywordId, int64_t parentId);
+        bool deleteKeyword(int64_t keywordId);
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,
                            const NfPhoto& destinationPhoto);
         std::optional<NfDateRange> getDateTimeRange(int64_t libraryId) const;

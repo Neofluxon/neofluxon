@@ -14,6 +14,7 @@ set(COMMON_HEADERS
     NfLibraryAdapter.h
     NfUserTasksAdapter.h
     NfMetadataProvider.h
+    NfKeywordHierarchyAdapter.h
 )
 
 set(COMMON_SOURCES
@@ -31,6 +32,7 @@ set(COMMON_SOURCES
     NfLibraryAdapter.cpp
     NfUserTasksAdapter.cpp
     NfMetadataProvider.cpp
+    NfKeywordHierarchyAdapter.cpp
 )
 
 add_library(NfCommonUi STATIC

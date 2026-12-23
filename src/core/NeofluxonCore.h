@@ -43,6 +43,7 @@ class NfDatabase;
 class NfProjectsManager;
 class NfLibraryManager;
 class NfUserTaskManager;
+class NfKeywordHierarchyManager;
 
 class NeofluxonCore {
 public:
@@ -57,6 +58,7 @@ public:
         NfPhotoMetadataManager* metadataManager() const;
         NfProjectsManager* projectsManager() const;
         NfLibraryManager* libraryManager() const;
+        NfKeywordHierarchyManager* keywordHierarchyManager() const;
         NfCache* thumbnailCache() const;
         NfCache* previewCache() const;
         NfUserTaskManager* userTaskManager() const;
@@ -73,6 +75,7 @@ private:
         std::unique_ptr<NfScheduler> m_backgroundScheduler;
         std::unique_ptr<NfThreadPool> m_backgroundThreadPool;
         std::unique_ptr<NfDatabase> m_database;
+        std::unique_ptr<NfKeywordHierarchyManager> m_keywordHierarchyManager;
         std::unique_ptr<NfProjectsManager> m_projectsManager;
         std::unique_ptr<NfLibraryManager> m_libraryManager;
         std::unique_ptr<NfPhotoLoader> m_photoLoader;

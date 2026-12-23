@@ -36,6 +36,7 @@
 #include "NfScheduler.h"
 #include "NfThreadPool.h"
 #include "NfUserTaskManager.h"
+#include "metadata/NfKeywordHierarchyManager.h"
 #include "NfLogger.h"
 #include "utils/NfFileUtils.h"
 
@@ -129,6 +130,9 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                         NF_LOG_ERROR("can't create database");
                         return false;
                 }
+                auto keywordHierarchyManager =
+                        std::make_unique<NfKeywordHierarchyManager>(
+                                neofluxonDatabase.get());
 
                 auto libraryManager = std::make_unique<NfLibraryManager>(neofluxonDatabase.get(),
                                                                          backgroundScheduler.get(),
@@ -165,6 +169,8 @@ bool NeofluxonCore::initialize(std::string& errorMessage)
                 m_backgroundScheduler = std::move(backgroundScheduler);
                 m_backgroundThreadPool = std::move(backgroundThreadPool);
                 m_database = std::move(neofluxonDatabase);
+                m_keywordHierarchyManager =
+                        std::move(keywordHierarchyManager);
                 m_projectsManager = std::move(projectsManager);
                 m_libraryManager = std::move(libraryManager);
                 m_photoLoader = std::move(photoLoader);
@@ -202,6 +208,11 @@ NfProjectsManager* NeofluxonCore::projectsManager() const
 NfLibraryManager* NeofluxonCore::libraryManager() const
 {
         return m_libraryManager.get();
+}
+
+NfKeywordHierarchyManager* NeofluxonCore::keywordHierarchyManager() const
+{
+        return m_keywordHierarchyManager.get();
 }
 
 NfCache* NeofluxonCore::thumbnailCache() const

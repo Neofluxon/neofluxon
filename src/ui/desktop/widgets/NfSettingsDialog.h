@@ -40,6 +40,10 @@ class QPushButton;
 class QSpinBox;
 class QStackedWidget;
 
+namespace NfUi {
+class NfKeywordHierarchyAdapter;
+}
+
 namespace NfDesktop {
 
 class NfSettingsDialog : public QDialog
@@ -47,7 +51,9 @@ class NfSettingsDialog : public QDialog
         Q_OBJECT
 
 public:
-        explicit NfSettingsDialog(QWidget* parent = nullptr);
+        explicit NfSettingsDialog(
+                                  NfUi::NfKeywordHierarchyAdapter* keywordHierarchyAdapter,
+                                  QWidget* parent = nullptr);
 
 private:
         void setupUI();
@@ -56,6 +62,7 @@ private:
         void accept() override;
 
         NfCore::NfSettings m_settings;
+        NfUi::NfKeywordHierarchyAdapter* m_keywordHierarchyAdapter;
         QListWidget* m_categories{nullptr};
         QStackedWidget* m_pages{nullptr};
         QSpinBox* m_thumbnailMemoryLimit{nullptr};

@@ -145,7 +145,9 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
                          &QToolButton::clicked,
                          this,
                          [this]() {
-                                 NfSettingsDialog dialog(this);
+                                 NfSettingsDialog dialog(
+                                         m_context.uiContext->keywordHierarchyAdapter,
+                                         this);
                                  dialog.exec();
                          });
         topBarLayout->addSpacing(8);

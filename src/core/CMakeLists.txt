@@ -45,6 +45,7 @@ set(CORE_HEADERS
         metadata/NfKeywordCodec.h
         metadata/NfTabIndentedKeywordCodec.h
         metadata/NfKeywordCodecFactory.h
+        metadata/NfKeywordHierarchyManager.h
         NfJpegImageDecoder.h
         NfLogger.h
         NfPhotoSource.h
@@ -127,6 +128,7 @@ set(CORE_SOURCES
         metadata/NfSidecar.cpp
         metadata/NfTabIndentedKeywordCodec.cpp
         metadata/NfKeywordCodecFactory.cpp
+        metadata/NfKeywordHierarchyManager.cpp
         NfJpegImageDecoder.cpp
         NfLogger.cpp
         NfFilesystemPhotoSource.cpp

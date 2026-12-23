@@ -36,6 +36,7 @@
 #include <iostream>
 #include <chrono>
 #include <string_view>
+#include <utility>
 
 namespace NfCore {
 
@@ -803,6 +804,201 @@ int64_t NfDatabase::addImage(uint64_t photo_id,
         }
 
         return imageId;
+}
+
+bool NfDatabase::getKeywordEntries(
+        std::vector<NfKeywordEntry>& entries) const
+{
+        if (!m_db)
+                return false;
+
+        constexpr auto sql = R"(
+            SELECT id, name, COALESCE(parent_id, -1)
+            FROM keywords
+            ORDER BY parent_id IS NOT NULL, parent_id, name COLLATE NOCASE;
+        )";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't query keyword hierarchy: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        std::vector<NfKeywordEntry> result;
+        int stepResult = SQLITE_OK;
+        while ((stepResult = sqlite3_step(stmt)) == SQLITE_ROW) {
+                const auto* name = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, 1));
+                result.push_back({
+                        .id = sqlite3_column_int64(stmt, 0),
+                        .name = name ? name : "",
+                        .parentId = sqlite3_column_int64(stmt, 2)
+                });
+        }
+        sqlite3_finalize(stmt);
+        if (stepResult != SQLITE_DONE) {
+                NF_LOG_ERROR("can't load keyword hierarchy: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        entries = std::move(result);
+        return true;
+}
+
+std::optional<int64_t> NfDatabase::findKeyword(
+        std::string_view name,
+        int64_t parentId) const
+{
+        if (!m_db || name.empty())
+                return std::nullopt;
+
+        const auto sql = parentId < 0
+                ? "SELECT id FROM keywords "
+                  "WHERE parent_id IS NULL AND name = ? COLLATE NOCASE LIMIT 1;"
+                : "SELECT id FROM keywords "
+                  "WHERE parent_id = ? AND name = ? COLLATE NOCASE LIMIT 1;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword lookup: "
+                             << sqlite3_errmsg(m_db));
+                return std::nullopt;
+        }
+
+        const auto bindResult = parentId < 0
+                ? sqlite3_bind_text(stmt, 1, name.data(),
+                                    static_cast<int>(name.size()), SQLITE_TRANSIENT)
+                : (sqlite3_bind_int64(stmt, 1, parentId) == SQLITE_OK
+                   ? sqlite3_bind_text(stmt, 2, name.data(),
+                                       static_cast<int>(name.size()), SQLITE_TRANSIENT)
+                   : SQLITE_ERROR);
+        if (bindResult != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind keyword lookup: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return std::nullopt;
+        }
+
+        const auto result = sqlite3_step(stmt);
+        std::optional<int64_t> keywordId;
+        if (result == SQLITE_ROW)
+                keywordId = sqlite3_column_int64(stmt, 0);
+        else if (result != SQLITE_DONE)
+                NF_LOG_ERROR("can't find keyword: " << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return keywordId;
+}
+
+int64_t NfDatabase::addKeyword(std::string_view name, int64_t parentId)
+{
+        if (!m_db || name.empty())
+                return -1;
+
+        constexpr auto sql =
+                "INSERT INTO keywords (name, parent_id) VALUES (?, ?);";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword insertion: "
+                             << sqlite3_errmsg(m_db));
+                return -1;
+        }
+
+        auto result = sqlite3_bind_text(stmt, 1, name.data(),
+                                        static_cast<int>(name.size()),
+                                        SQLITE_TRANSIENT);
+        if (result == SQLITE_OK)
+                result = parentId < 0
+                        ? sqlite3_bind_null(stmt, 2)
+                        : sqlite3_bind_int64(stmt, 2, parentId);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        const auto keywordId = result == SQLITE_DONE
+                ? sqlite3_last_insert_rowid(m_db) : -1;
+        if (result != SQLITE_DONE)
+                NF_LOG_ERROR("can't add keyword: " << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return keywordId;
+}
+
+bool NfDatabase::renameKeyword(int64_t keywordId, std::string_view name)
+{
+        if (!m_db || keywordId <= 0 || name.empty())
+                return false;
+
+        constexpr auto sql = "UPDATE keywords SET name = ? WHERE id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword rename: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        auto result = sqlite3_bind_text(stmt, 1, name.data(),
+                                        static_cast<int>(name.size()),
+                                        SQLITE_TRANSIENT);
+        if (result == SQLITE_OK)
+                result = sqlite3_bind_int64(stmt, 2, keywordId);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        const bool renamed = result == SQLITE_DONE
+                && sqlite3_changes(m_db) > 0;
+        if (!renamed)
+                NF_LOG_ERROR("can't rename keyword: " << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return renamed;
+}
+
+bool NfDatabase::moveKeyword(int64_t keywordId, int64_t parentId)
+{
+        if (!m_db || keywordId <= 0 || parentId == keywordId)
+                return false;
+
+        constexpr auto sql =
+                "UPDATE keywords SET parent_id = ? WHERE id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword move: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        auto result = parentId < 0
+                ? sqlite3_bind_null(stmt, 1)
+                : sqlite3_bind_int64(stmt, 1, parentId);
+        if (result == SQLITE_OK)
+                result = sqlite3_bind_int64(stmt, 2, keywordId);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        const bool moved = result == SQLITE_DONE
+                && sqlite3_changes(m_db) > 0;
+        if (!moved)
+                NF_LOG_ERROR("can't move keyword: " << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return moved;
+}
+
+bool NfDatabase::deleteKeyword(int64_t keywordId)
+{
+        if (!m_db || keywordId <= 0)
+                return false;
+
+        constexpr auto sql = "DELETE FROM keywords WHERE id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword removal: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+
+        auto result = sqlite3_bind_int64(stmt, 1, keywordId);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        const bool removed = result == SQLITE_DONE
+                && sqlite3_changes(m_db) > 0;
+        if (!removed)
+                NF_LOG_ERROR("can't remove keyword: " << sqlite3_errmsg(m_db));
+        sqlite3_finalize(stmt);
+        return removed;
 }
 
 bool NfDatabase::saveImageIptcMetadata(
