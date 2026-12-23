@@ -53,6 +53,8 @@ NfPhotoMetadataTask::TaskStatus NfPhotoMetadataTask::execute()
                 NfPhotoMetadata iptcMetadata;
                 if (m_database->getImageIptcMetadata(
                             m_photo.id().value(), iptcMetadata)) {
+                        if (!iptcMetadata.title.empty())
+                                metadata->title = std::move(iptcMetadata.title);
                         if (!iptcMetadata.author.empty())
                                 metadata->author = std::move(iptcMetadata.author);
                         if (!iptcMetadata.license.empty())
