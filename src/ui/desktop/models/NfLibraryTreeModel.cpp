@@ -118,6 +118,10 @@ QVariant NfLibraryTreeModel::data(const QModelIndex& index, int role) const
                 }
                 break;
         case Qt::DisplayRole:
+                if (const auto photoCount = item->photoCount())
+                        return QStringLiteral("%1 (%2)")
+                                .arg(item->name())
+                                .arg(*photoCount);
                 return item->name();
         case Qt::DecorationRole: {
                 if (item->type() == NfLibraryTreeItem::NodeType::Representation) {
@@ -470,6 +474,8 @@ void NfLibraryTreeModel::addLibrarySnapshot(const NfLibrarySnapshot& library)
                         NfLibraryTreeItem::NodeType::Representation,
                         libraryItem.get());
                 repItem->setValue(static_cast<int>(representation.type));
+                if (representation.photoCount)
+                        repItem->setPhotoCount(*representation.photoCount);
                 populateChildNodes(representation.children, repItem.get());
                 libraryItem->appendChild(std::move(repItem));
         }
@@ -486,6 +492,8 @@ void NfLibraryTreeModel::populateChildNodes(const std::vector<NfLibraryTreeNodeS
                                                                 nodeType,
                                                                 parentItem);
                 node->setValue(child.value);
+                if (child.photoCount)
+                        node->setPhotoCount(*child.photoCount);
                 if (!child.children.empty())
                         populateChildNodes(child.children, node.get());
 

@@ -29,7 +29,9 @@
 
 #include <QString>
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 
 namespace NfDesktop {
 
@@ -62,6 +64,8 @@ class NfLibraryTreeItem {
         NodeType type() const;
         void setValue(const Value &v);
         Value value() const;
+        void setPhotoCount(int64_t photoCount);
+        std::optional<int64_t> photoCount() const;
         NfCore::NfLibraryQuery makeQuery() const;
 
  private:
@@ -70,6 +74,7 @@ class NfLibraryTreeItem {
         NfLibraryTreeItem* m_parent{};
         std::vector<std::unique_ptr<NfLibraryTreeItem>> m_children;
         Value m_value;
+        std::optional<int64_t> m_photoCount;
 };
 
 } // namespace NfDesktop

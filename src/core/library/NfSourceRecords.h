@@ -78,6 +78,7 @@ struct NfDatetimeSourceRecord : public NfSourceRecord {
 struct NfFolderEntry {
         int64_t id;
         std::filesystem::path path;
+        int64_t photoCount{0};
 };
 
 struct NfCanonicalSourceRecord : public NfSourceRecord {
@@ -89,11 +90,13 @@ struct NfCameraEntry {
         int64_t id;
         std::string maker;
         std::string model;
+        int64_t photoCount{0};
 };
 
 struct NfLensEntry {
         int64_t id;
         std::string name;
+        int64_t photoCount{0};
 };
 
 struct NfEquipmentSourceRecord : public NfSourceRecord {

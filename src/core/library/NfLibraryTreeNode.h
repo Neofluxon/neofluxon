@@ -31,6 +31,8 @@
 #include <vector>
 #include <utility>
 #include <map>
+#include <cstdint>
+#include <optional>
 
 namespace NfCore {
 
@@ -77,6 +79,8 @@ public:
         NodeType type() const;
         void setValue(const NodeValue& val);
         NodeValue getValue() const;
+        void setPhotoCount(int64_t photoCount);
+        std::optional<int64_t> photoCount() const;
         NfLibraryTreeNode* addChild();
         void removeChild(NfLibraryTreeNode* child);
         const std::vector<std::unique_ptr<NfLibraryTreeNode>>& children() const;
@@ -85,6 +89,7 @@ private:
         NodeType m_type;
         std::string m_name;
         NodeValue m_value;
+        std::optional<int64_t> m_photoCount;
         std::vector<std::unique_ptr<NfLibraryTreeNode>> m_children;
 };
 

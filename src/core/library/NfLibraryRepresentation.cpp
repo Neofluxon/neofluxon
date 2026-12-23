@@ -37,6 +37,19 @@
 
 namespace NfCore {
 
+namespace {
+
+int64_t aggregatePhotoCounts(NfLibraryTreeNode* node)
+{
+        auto count = node->photoCount().value_or(0);
+        for (const auto& child : node->children())
+                count += aggregatePhotoCounts(child.get());
+        node->setPhotoCount(count);
+        return count;
+}
+
+}
+
 NfLibraryRepresentation::NfLibraryRepresentation(NfDatabase *db,
                                                  int64_t libraryId,
                                                  RepresentationType t)
@@ -82,6 +95,8 @@ NfLibraryTreeNode* NfLibraryRepresentation::getTree()
         if (record) {
                 m_name = record->name;
                 populateTree(record.get());
+                if (m_tree)
+                        aggregatePhotoCounts(m_tree.get());
         }
 
         return m_tree.get();
@@ -208,6 +223,7 @@ void NfLibraryRepresentation::populateKeywordsTree(
 
                 auto* node = findOrCreateChild(parent, keyword.name, NodeType::Keyword);
                 node->setValue(keyword.id);
+                node->setPhotoCount(keyword.photoCount);
                 nodes.emplace(keyword.id, node);
         }
 }
@@ -265,6 +281,8 @@ void NfLibraryRepresentation::populateDateTimeTree(const NfRepresentationRecord*
                                                    NodeType::DateDay);
 
                         parent->setValue(NfTimeUtils::getDayRange(year / month / day));
+                        parent->setPhotoCount(
+                                parent->photoCount().value_or(0) + 1);
                 }
         }
 }
@@ -308,6 +326,7 @@ void NfLibraryRepresentation::loadCamerasTree(NfLibraryTreeNode *parent,
                                                    NfLibraryTreeNode::NodeType::Camera);
                 childNode->setValue(NfEquipmentValue{NfEquipmentValue::Kind::Camera,
                                                      camera.id} );
+                childNode->setPhotoCount(camera.photoCount);
         }
 }
 
@@ -320,6 +339,7 @@ void NfLibraryRepresentation::loadLensesTree(NfLibraryTreeNode *parent,
                                                    NfLibraryTreeNode::NodeType::Lens);
                 childNode->setValue(NfEquipmentValue{NfEquipmentValue::Kind::Lens,
                                                      lens.id} );
+                childNode->setPhotoCount(lens.photoCount);
         }
 }
 
@@ -399,6 +419,7 @@ void NfLibraryRepresentation::populateCanonicalTree(const NfRepresentationRecord
                 node->setName(NfFileUtils::pathToUtf8(folder.path.filename()));
                 node->setType(NfLibraryTreeNode::NodeType::Folder);
                 node->setValue(folder.id);
+                node->setPhotoCount(folder.photoCount);
 
                 nodeMap.emplace(folder.path, node);
         }

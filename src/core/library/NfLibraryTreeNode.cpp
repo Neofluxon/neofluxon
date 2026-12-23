@@ -67,6 +67,16 @@ NfLibraryTreeNode::NodeValue NfLibraryTreeNode::getValue() const
         return m_value;
 }
 
+void NfLibraryTreeNode::setPhotoCount(int64_t photoCount)
+{
+        m_photoCount = photoCount;
+}
+
+std::optional<int64_t> NfLibraryTreeNode::photoCount() const
+{
+        return m_photoCount;
+}
+
 NfLibraryTreeNode* NfLibraryTreeNode::addChild()
 {
         auto child = std::make_unique<NfLibraryTreeNode>();

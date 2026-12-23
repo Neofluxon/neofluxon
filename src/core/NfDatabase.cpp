@@ -3341,11 +3341,11 @@ void NfDatabase::loadDateTimeSource(NfSourceRecord *source, int64_t libraryId)
         auto* record = static_cast<NfDatetimeSourceRecord*>(source);
 
         const char* sql =
-                "SELECT DISTINCT i.datetime_taken "
+                "SELECT i.datetime_taken "
                 "FROM images i "
-                "JOIN library_images li ON li.image_id = i.id "
                 "WHERE i.datetime_taken IS NOT NULL "
-                "AND li.library_id = ? "
+                "AND EXISTS (SELECT 1 FROM library_images li "
+                            "WHERE li.image_id = i.id AND li.library_id = ?) "
                 "ORDER BY i.datetime_taken;";
 
         sqlite3_stmt* stmt = nullptr;
@@ -3368,19 +3368,28 @@ void NfDatabase::loadCanonicalSource(NfSourceRecord* source, int64_t libraryId)
 {
         auto* record = static_cast<NfCanonicalSourceRecord*>(source);
         const char* sql =
-                "SELECT f.id, f.path "
+                "SELECT f.id, f.path, COUNT(i.id) "
                 "FROM folders f "
                 "JOIN library_folders lf ON lf.folder_id = f.id "
+                "LEFT JOIN images i ON i.folder_id = f.id "
+                "AND EXISTS (SELECT 1 FROM library_images li "
+                            "WHERE li.image_id = i.id AND li.library_id = ?) "
                 "WHERE lf.library_id = ? "
+                "GROUP BY f.id, f.path "
                 "ORDER BY f.path ASC;";
 
         sqlite3_stmt* stmt = nullptr;
         if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) == SQLITE_OK) {
-                sqlite3_bind_int(stmt, 1, libraryId);
+                sqlite3_bind_int64(stmt, 1, libraryId);
+                sqlite3_bind_int64(stmt, 2, libraryId);
                 while (sqlite3_step(stmt) == SQLITE_ROW) {
                         auto id = sqlite3_column_int(stmt, 0);
                         const auto* path = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-                        record->folders.emplace_back(id, path ? path : "");
+                        record->folders.push_back({
+                                id,
+                                path ? path : "",
+                                sqlite3_column_int64(stmt, 2)
+                        });
                 }
         } else {
                 // Log sqlite3_errmsg(m_db)
@@ -3395,11 +3404,12 @@ void NfDatabase::loadEquipmentSource(NfSourceRecord *source, int64_t libraryId)
 
         // Load only Cameras that have associated images
         const char* sqlCameras =
-                "SELECT DISTINCT c.id, c.maker, c.model "
+                "SELECT c.id, c.maker, c.model, COUNT(DISTINCT i.id) "
                 "FROM cameras c "
                 "INNER JOIN images i ON c.id = i.camera_id "
                 "INNER JOIN library_images li ON li.image_id = i.id "
                 "WHERE li.library_id = ? "
+                "GROUP BY c.id, c.maker, c.model "
                 "ORDER BY c.maker ASC, c.model ASC;";
 
         sqlite3_stmt* stmt = nullptr;
@@ -3409,20 +3419,22 @@ void NfDatabase::loadEquipmentSource(NfSourceRecord *source, int64_t libraryId)
                         int id = sqlite3_column_int(stmt, 0);
                         const char* maker = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
                         const char* model = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
-                        record->cameras.push_back({id,
-                                                   maker ? maker : "",
-                                                   model ? model : ""});
+                                record->cameras.push_back({id,
+                                                           maker ? maker : "",
+                                                           model ? model : "",
+                                                           sqlite3_column_int64(stmt, 3)});
                 }
         }
         sqlite3_finalize(stmt);
 
         // Load only Lenses that have associated images
         const char* sqlLenses =
-                "SELECT DISTINCT l.id, l.name "
+                "SELECT l.id, l.name, COUNT(DISTINCT i.id) "
                 "FROM lenses l "
                 "INNER JOIN images i ON l.id = i.lens_id "
                 "INNER JOIN library_images li ON li.image_id = i.id "
                 "WHERE li.library_id = ? "
+                "GROUP BY l.id, l.name "
                 "ORDER BY l.name ASC;";
 
         if (sqlite3_prepare_v2(m_db, sqlLenses, -1, &stmt, nullptr) == SQLITE_OK) {
@@ -3432,7 +3444,8 @@ void NfDatabase::loadEquipmentSource(NfSourceRecord *source, int64_t libraryId)
                         const auto* name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
 
                         record->lenses.push_back({id,
-                                                  name ? name : ""});
+                                                  name ? name : "",
+                                                  sqlite3_column_int64(stmt, 2)});
                 }
         }
 
@@ -3480,10 +3493,20 @@ void NfDatabase::loadKeywordsSource(NfSourceRecord* source, int64_t libraryId)
                 FROM keywords AS k
                 JOIN visible_keywords AS visible ON visible.id = k.id
                 WHERE k.parent_id IS NOT NULL
+            ),
+            library_keyword_counts(id, photo_count) AS (
+                SELECT ik.keyword_id, COUNT(DISTINCT ik.image_id)
+                FROM image_keywords AS ik
+                JOIN images AS i ON i.id = ik.image_id
+                JOIN library_images AS li ON li.image_id = i.id
+                WHERE li.library_id = ?
+                GROUP BY ik.keyword_id
             )
-            SELECT k.id, k.name, COALESCE(k.parent_id, -1)
+            SELECT k.id, k.name, COALESCE(k.parent_id, -1),
+                   COALESCE(counts.photo_count, 0)
             FROM keywords AS k
             JOIN visible_keywords AS visible ON visible.id = k.id
+            LEFT JOIN library_keyword_counts AS counts ON counts.id = k.id
             ORDER BY k.parent_id IS NOT NULL, k.parent_id, k.name COLLATE NOCASE;
         )";
 
@@ -3493,7 +3516,8 @@ void NfDatabase::loadKeywordsSource(NfSourceRecord* source, int64_t libraryId)
                              << sqlite3_errmsg(m_db));
                 return;
         }
-        if (sqlite3_bind_int64(stmt, 1, libraryId) != SQLITE_OK) {
+        if (sqlite3_bind_int64(stmt, 1, libraryId) != SQLITE_OK
+            || sqlite3_bind_int64(stmt, 2, libraryId) != SQLITE_OK) {
                 NF_LOG_ERROR("can't bind keyword representation query: "
                              << sqlite3_errmsg(m_db));
                 sqlite3_finalize(stmt);
@@ -3507,7 +3531,8 @@ void NfDatabase::loadKeywordsSource(NfSourceRecord* source, int64_t libraryId)
                 record->keywords.push_back({
                         .id = sqlite3_column_int64(stmt, 0),
                         .name = name ? name : "",
-                        .parentId = sqlite3_column_int64(stmt, 2)
+                        .parentId = sqlite3_column_int64(stmt, 2),
+                        .photoCount = sqlite3_column_int64(stmt, 3)
                 });
         }
         if (result != SQLITE_DONE)

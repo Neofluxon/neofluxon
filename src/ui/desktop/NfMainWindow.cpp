@@ -81,6 +81,12 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
                          [library = uiContext->library] {
                                  library->requestLibraryTree();
                          });
+        QObject::connect(uiContext->keywordHierarchyAdapter,
+                         &NfKeywordHierarchyAdapter::photoKeywordsChanged,
+                         this,
+                         [library = uiContext->library](quint64) {
+                                 library->requestLibraryTree();
+                         });
         m_context.libraryTreeModel = new NfLibraryTreeModel(m_context, this);
         m_rojectsManager = new NfProjectsManager(m_context, this);
         m_context.assetIngest = new NfAssetIngest(m_context, this);

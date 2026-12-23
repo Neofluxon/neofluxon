@@ -37,12 +37,14 @@ struct NfLibraryTreeNodeSnapshot {
         std::string name;
         NfLibraryTreeNode::NodeType type;
         NfLibraryTreeNode::NodeValue value;
+        std::optional<int64_t> photoCount;
         std::vector<NfLibraryTreeNodeSnapshot> children;
 };
 
 struct NfLibraryRepresentationSnapshot {
         std::string name;
         NfLibraryRepresentation::RepresentationType type;
+        std::optional<int64_t> photoCount;
         std::vector<NfLibraryTreeNodeSnapshot> children;
 };
 

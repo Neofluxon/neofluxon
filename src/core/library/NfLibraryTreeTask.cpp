@@ -99,6 +99,7 @@ NfLibrarySnapshot NfLibraryTreeTask::snapshotLibrary(const NfLibrary& library) c
                         .type = representation->type()
                 };
                 if (const auto* tree = representation->getTree()) {
+                        representationSnapshot.photoCount = tree->photoCount();
                         for (const auto& child : tree->children()) {
                                 if (isCancelled())
                                         break;
@@ -116,7 +117,8 @@ NfLibraryTreeTask::snapshotNode(const NfLibraryTreeNode& node)
         NfLibraryTreeNodeSnapshot snapshot{
                 .name = node.name(),
                 .type = node.type(),
-                .value = node.getValue()
+                .value = node.getValue(),
+                .photoCount = node.photoCount()
         };
         for (const auto& child : node.children())
                 snapshot.children.push_back(snapshotNode(*child));

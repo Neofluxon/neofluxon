@@ -106,6 +106,16 @@ NfLibraryTreeItem::Value NfLibraryTreeItem::value() const
         return m_value;
 }
 
+void NfLibraryTreeItem::setPhotoCount(int64_t photoCount)
+{
+        m_photoCount = photoCount;
+}
+
+std::optional<int64_t> NfLibraryTreeItem::photoCount() const
+{
+        return m_photoCount;
+}
+
 NfLibraryQuery NfLibraryTreeItem::makeQuery() const
 {
         NfLibraryQuery query;
