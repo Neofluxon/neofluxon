@@ -124,17 +124,25 @@ application is installed. Documentation generation is disabled by default.
 The project is currently focused on building its digital
 asset management (DAM) foundation.
 
-Planned main features before version 1.0 include:
+### Planned Features Before Version 1.0
 
-- Metadata management and XMP sidecar support.
-- Improved photo ingestion.
-- Hierarchical keywords and tagging.
+- Application stabilization.
+- Improvements to existing features.
+- Duplicate detection during import.
+- Detection of connected storage devices, such as phones.
+- Improved browsing of slow storage devices,
+  such as phones and other external storage.
+- Improved importing from slow storage devices.
+- Improved photo import workflow.
 - Performance improvements.
-- Reliability and data integrity.
-- Photo safety and protection of original files.
+- Improved reliability and data integrity.
+- Enhanced photo safety and protection of original files.
+- Other minor features and improvements as needed.
 
-After version 1.0, development will begin
-on basic non-destructive photo editing.
+### After Version 1.0
+
+Development will continue with new features,
+including basic non-destructive photo editing.
 
 ## Technical overview
 
