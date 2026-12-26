@@ -137,6 +137,7 @@ asset management (DAM) foundation.
 - Performance improvements.
 - Improved reliability and data integrity.
 - Enhanced photo safety and protection of original files.
+- UI refinement and design improvements.
 - Other minor features and improvements as needed.
 
 ### After Version 1.0
