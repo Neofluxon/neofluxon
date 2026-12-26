@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0]
+
+### Features
+
+- Read, merge, and write XMP sidecar metadata.
+- Edit IPTC metadata in the metadata panel
+- Update sidecars when metadata, ratings, favorites, or keywords change.
+- Import metadata from XMP sidecars, with an overwrite option, and apply bulk
+  IPTC, rating, and favorite values during import.
+- Search, assign, create, and manage hierarchical keywords; import and export
+  keyword hierarchies.
+- Show photo counts in the library representation tree.
+
+### Improvements
+
+- Make folder filters and thumbnail controls available also for folders browsing.
+- Restore the library tree and other browsing state.
+- Copy XMP sidecars when importing project folders.
+
+### Fixes
+
+- Preserve imported ratings and favorites in the library.
+- Other fixes and style fixes for UI
+
 ## [0.3.0]
 
 ### Features

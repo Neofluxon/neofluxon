@@ -8,7 +8,7 @@ desktop application for photography workflow and digital asset management.
 The project is in early development, and features
 and functionality are still developed.
 
-**Current release:** 0.3.0
+**Current release:** 0.4.0
 
 **License:** GNU General Public License, Version 3
 
