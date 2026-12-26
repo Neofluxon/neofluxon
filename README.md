@@ -29,9 +29,18 @@ and functionality are still developed.
   - RAW: Canon CR2 and CR3, Nikon NEF, Fujifilm RAF, and Adobe DNG.
   - Raster: JPEG (JPG/JPEG) and PNG.
 - View thumbnails in a grid or filmstrip, with a large preview in filmstrip mode.
-- View photo metadata in a left-side panel with collapsible sections.
 - Browse file system sources in a right-side panel,
   including folder tree, locations list, and storage list.
+
+### Metadata
+
+- View EXIF, IPTC, and XMP metadata in the metadata panel.
+- Support for XMP sidecar files
+- Edit IPTC metadata and update XMP
+  sidecars when metadata changes.
+- Apply bulk metadata during import.
+- Search & assign, and manage hierarchical keywords.
+- Import and export keyword hierarchies
 
 ### Library Management
 
