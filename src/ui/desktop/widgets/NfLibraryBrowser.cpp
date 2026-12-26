@@ -219,7 +219,10 @@ void NfLibraryBrowser::removeLibrary(int64_t libraryId)
         const auto confirmation = QMessageBox::question(
                 this,
                 tr("Delete Library"),
-                tr("Delete library \"%1\"? Folders not used by other libraries and their indexed images will also be removed.")
+                tr("Delete library \"%1\"? Its folders and photos will be "
+                   "unindexed from this library. Photos and folders on disk will "
+                   "not be deleted; content used by other libraries or projects "
+                   "will remain indexed there.")
                         .arg(name),
                 QMessageBox::Yes | QMessageBox::No,
                 QMessageBox::No);
