@@ -21,142 +21,16 @@
  */
 
 #include "NfKeywordChipsWidget.h"
+#include "NfFlowLayout.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLayoutItem>
 #include <QStringList>
 #include <QToolButton>
 #include <QVBoxLayout>
 
-#include <algorithm>
-
 namespace NfDesktop {
-
-namespace {
-
-class NfKeywordFlowLayout final : public QLayout {
-public:
-        explicit NfKeywordFlowLayout(QWidget* parent)
-                : QLayout{parent}
-        {
-                setSpacing(5);
-        }
-
-        ~NfKeywordFlowLayout() override
-        {
-                while (auto* item = takeAt(0))
-                        delete item;
-        }
-
-        void addItem(QLayoutItem* item) override
-        {
-                m_items.push_back(item);
-        }
-
-        int count() const override
-        {
-                return static_cast<int>(m_items.size());
-        }
-
-        QLayoutItem* itemAt(int index) const override
-        {
-                return index >= 0 && index < count()
-                        ? m_items[static_cast<std::size_t>(index)] : nullptr;
-        }
-
-        QLayoutItem* takeAt(int index) override
-        {
-                if (index < 0 || index >= count())
-                        return nullptr;
-                return m_items.takeAt(index);
-        }
-
-        Qt::Orientations expandingDirections() const override
-        {
-                return {};
-        }
-
-        bool hasHeightForWidth() const override
-        {
-                return true;
-        }
-
-        int heightForWidth(int width) const override
-        {
-                return doLayout(QRect{0, 0, width, 0}, true);
-        }
-
-        QSize sizeHint() const override
-        {
-                return minimumSize();
-        }
-
-        QSize minimumSize() const override
-        {
-                QSize size;
-                for (const auto* item : m_items)
-                        size = size.expandedTo(item->minimumSize());
-
-                const auto margins = contentsMargins();
-                return size + QSize{margins.left() + margins.right(),
-                                    margins.top() + margins.bottom()};
-        }
-
-        void setGeometry(const QRect& rect) override
-        {
-                QLayout::setGeometry(rect);
-                doLayout(rect, false);
-        }
-
-private:
-        int doLayout(const QRect& rect, bool testOnly) const
-        {
-                const auto margins = contentsMargins();
-                const auto area = rect.adjusted(margins.left(),
-                                                margins.top(),
-                                                -margins.right(),
-                                                -margins.bottom());
-                const int right = area.x() + area.width();
-                int x = area.x();
-                int y = area.y();
-                int lineHeight = 0;
-
-                for (auto* item : m_items) {
-                        const auto hint = item->sizeHint();
-                        const int width = std::min(hint.width(), area.width());
-                        if (lineHeight > 0 && x + width > right) {
-                                x = area.x();
-                                y += lineHeight + verticalSpacing();
-                                lineHeight = 0;
-                        }
-
-                        const int height = item->hasHeightForWidth()
-                                ? item->heightForWidth(width) : hint.height();
-                        if (!testOnly)
-                                item->setGeometry(QRect{x, y, width, height});
-                        x += width + horizontalSpacing();
-                        lineHeight = std::max(lineHeight, height);
-                }
-
-                return y + lineHeight - rect.y() + margins.bottom();
-        }
-
-        int horizontalSpacing() const
-        {
-                return spacing();
-        }
-
-        int verticalSpacing() const
-        {
-                return spacing();
-        }
-
-        QList<QLayoutItem*> m_items;
-};
-
-} // namespace
 
 NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
         : QWidget{parent}
@@ -179,7 +53,7 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
 
         m_flowContainer = new QWidget(this);
         m_flowContainer->setObjectName(QStringLiteral("KeywordChipFlow"));
-        m_flowLayout = new NfKeywordFlowLayout(m_flowContainer);
+        m_flowLayout = new NfFlowLayout(m_flowContainer);
         m_flowLayout->setContentsMargins(0, 0, 0, 0);
         layout->addWidget(m_flowContainer);
 

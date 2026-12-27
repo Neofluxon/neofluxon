@@ -28,10 +28,11 @@
 
 #include <cstdint>
 
-class QLayout;
 class QToolButton;
 
 namespace NfDesktop {
+
+class NfFlowLayout;
 
 struct NfKeywordChip {
         std::int64_t id;
@@ -55,7 +56,7 @@ signals:
 
 private:
         QWidget* m_flowContainer{nullptr};
-        QLayout* m_flowLayout{nullptr};
+        NfFlowLayout* m_flowLayout{nullptr};
         QToolButton* m_addButton{nullptr};
 };
 

@@ -1,5 +1,6 @@
 set(WIDGETS_HEADERS
     NfStyledWidget.h
+    NfFlowLayout.h
     NfClickableFrame.h
     NfChoiceGroup.h
     NfArchiveProjectDialog.h
@@ -66,6 +67,7 @@ set(WIDGETS_UTILS
 
 set(WIDGETS_SOURCES
     NfStyledWidget.cpp
+    NfFlowLayout.cpp
     NfClickableFrame.cpp
     NfChoiceGroup.cpp
     NfArchiveProjectDialog.cpp
