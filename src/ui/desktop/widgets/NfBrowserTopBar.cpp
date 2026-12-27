@@ -22,6 +22,7 @@
  */
 
 #include "NfBrowserTopBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfDesktopContext.h"
 //#include "NfBrowserBreadcrumbBar.h"
 #include "NfBrowserViewModeBar.h"
@@ -151,8 +152,8 @@ void NfBrowserTopBar::updateRecursiveScanButton(bool recursive)
 
         m_recursiveScanButton->setChecked(recursive);
         m_recursiveScanButton->setIcon(QIcon(
-                recursive ? QStringLiteral(":/icons/folder-scan-recursive.svg")
-                          : QStringLiteral(":/icons/folder-scan-current.svg")));
+                recursive ? NfDesktop::icon("folder-scan-recursive.svg")
+                          : NfDesktop::icon("folder-scan-current.svg")));
         m_recursiveScanButton->setIconSize(QSize(20, 20));
         m_recursiveScanButton->setToolTip(
                 recursive ? tr("Disable recursive scan")

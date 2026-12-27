@@ -22,6 +22,7 @@
  */
 
 #include "NfProjectsListView.h"
+#include "NfDesktopStyleResources.h"
 #include "NfArchiveProjectDialog.h"
 #include "NfContext.h"
 #include "NfDesktopContext.h"
@@ -101,11 +102,11 @@ void NfProjectsListView::contextMenuEvent(QContextMenuEvent* event)
 
         if (index.isValid()) {
                 menu.addSeparator();
-                auto* renameAction = menu.addAction(QIcon(":/icons/rename.svg"),
+                auto* renameAction = menu.addAction(QIcon(NfDesktop::icon("rename.svg")),
                                                     tr("Rename Project"));
-                auto* openAction = menu.addAction(QIcon(":/icons/folder.svg"),
+                auto* openAction = menu.addAction(QIcon(NfDesktop::icon("folder.svg")),
                                                   tr("Open Project Folder"));
-                auto* archiveAction = menu.addAction(QIcon(":/icons/archive.svg"),
+                auto* archiveAction = menu.addAction(QIcon(NfDesktop::icon("archive.svg")),
                                                      tr("Archive Project"));
                 QObject::connect(renameAction,
                                  &QAction::triggered,
@@ -125,14 +126,14 @@ void NfProjectsListView::contextMenuEvent(QContextMenuEvent* event)
                 if (status != NfCore::NfProjectStatus::Archived) {
                         menu.addSeparator();
                         auto* removeAction = menu.addAction(
-                                QIcon(":/icons/remove.svg"), tr("Remove Project"));
+                                QIcon(NfDesktop::icon("remove.svg")), tr("Remove Project"));
                         QObject::connect(removeAction,
                                          &QAction::triggered,
                                          this,
                                          &NfProjectsListView::removeCurrentProject);
                 }
         } else {
-                auto* newAction = menu.addAction(QIcon(":/icons/new-project.svg"),
+                auto* newAction = menu.addAction(QIcon(NfDesktop::icon("new-project.svg")),
                                                  tr("New Project"));
                 QObject::connect(newAction,
                                  &QAction::triggered,

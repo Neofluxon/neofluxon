@@ -1,0 +1,410 @@
+QWidget {
+    font-family: "Noto Sans";
+    background-color: #1e1f28;
+    color: #aeb5c0;
+    font-size: 13px;
+}
+
+/*------- Dialogs style ----------- */
+
+QDialog {
+    background-color: #1e1f28;
+    color: #e6eaf2;
+}
+
+QDialog QGroupBox {
+    border: 1px solid #323546;
+    border-radius: 4px;
+    margin-top: 9px;
+    padding: 8px;
+    font-weight: bold;
+}
+
+QDialog QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 8px;
+    padding: 0 4px;
+}
+
+QFrame#SearchCriteriaWidget {
+    background-color: #20222e;
+    border: 1px solid #404452;
+    border-radius: 8px;
+}
+
+QWidget#CriteriaListWidget,
+QWidget#SearchCriterionRow,
+QWidget#SearchCriterionValue,
+QWidget#SearchCriterionValueControl {
+    background-color: transparent;
+}
+
+QLabel#SearchCriteriaHeading {
+    background: transparent;
+    color: #e6eaf2;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QComboBox#SearchCriterionOperator,
+QComboBox#SearchCriterionInput,
+QDateEdit {
+    background-color: #242632;
+    border: 1px solid #404452;
+    border-radius: 4px;
+    color: #e6eaf2;
+    padding: 6px 8px;
+    min-height: 18px;
+}
+
+QComboBox#SearchCriterionOperator,
+QDateEdit {
+    min-height: 18px;
+}
+
+QDateEdit#SearchDateEdit {
+    padding-right: 28px;
+}
+
+QDateEdit#SearchDateEdit:focus {
+    border-color: #38bdf8;
+}
+
+QDateEdit#SearchDateEdit::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 26px;
+    border-left: 1px solid #404452;
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+QDateEdit#SearchDateEdit::down-arrow {
+    image: url(:/styles/cool-teal/icons/chevron-down.svg);
+    width: 12px;
+    height: 12px;
+}
+
+QCalendarWidget#SearchDateCalendar {
+    background-color: #20222e;
+    border: 1px solid #404452;
+    border-radius: 6px;
+}
+
+QCalendarWidget#SearchDateCalendar QWidget#qt_calendar_navigationbar {
+    background-color: #242632;
+    border-bottom: 1px solid #404452;
+}
+
+QCalendarWidget#SearchDateCalendar QHeaderView::section:horizontal {
+    background-color: #292c3a;
+    border: none;
+    border-bottom: 1px solid #404452;
+    color: #b97878;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 0;
+}
+
+QCalendarWidget#SearchDateCalendar QHeaderView::section:vertical {
+    background-color: #242632;
+    border: none;
+    color: #b97878;
+    font-size: 10px;
+}
+
+QCalendarWidget#SearchDateCalendar QToolButton {
+    background-color: transparent;
+    border: none;
+    border-radius: 4px;
+    color: #e6eaf2;
+    padding: 4px;
+}
+
+QCalendarWidget#SearchDateCalendar QToolButton:hover {
+    background-color: #323546;
+}
+
+QCalendarWidget#SearchDateCalendar QSpinBox {
+    background-color: #242632;
+    border: 1px solid #404452;
+    border-radius: 3px;
+    color: #e6eaf2;
+    padding: 2px 4px;
+    selection-background-color: #38bdf8;
+    selection-color: #0b0d12;
+}
+
+QCalendarWidget#SearchDateCalendar QAbstractItemView {
+    background-color: #20222e;
+    alternate-background-color: #242632;
+    border: none;
+    color: #cbd2df;
+    outline: none;
+    selection-background-color: #38bdf8;
+    selection-color: #0b0d12;
+}
+
+QCalendarWidget#SearchDateCalendar QTableView::item {
+    color: #cbd2df;
+}
+
+QCalendarWidget#SearchDateCalendar QTableView::item:hover {
+    background-color: #323546;
+    color: #ffffff;
+}
+
+QCalendarWidget#SearchDateCalendar QTableView::item:selected {
+    background-color: #38bdf8;
+    color: #0b0d12;
+}
+
+QCalendarWidget#SearchDateCalendar QTableView::item:disabled {
+    color: #626878;
+}
+
+QComboBox#SearchCriterionInput QAbstractItemView,
+QComboBox#SearchCriterionOperator QAbstractItemView {
+    background-color: #20222e;
+    color: #e6eaf2;
+    selection-background-color: #323546;
+    border: 1px solid #404452;
+}
+
+QLabel#SearchCriterionName {
+    background: transparent;
+    color: #cbd2df;
+}
+
+QPushButton#ClearSearchCriteriaButton,
+QPushButton#SubmitSearchCriteriaButton {
+    border: 1px solid #404452;
+    border-radius: 4px;
+    padding: 6px 14px;
+}
+
+QPushButton#SubmitSearchCriteriaButton {
+    background-color: #242632;
+    color: #e6eaf2;
+    font-weight: bold;
+}
+
+QPushButton#SubmitSearchCriteriaButton:hover {
+    background-color: #323546;
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+QPushButton#SubmitSearchCriteriaButton:pressed {
+    background-color: #38bdf8;
+    border-color: #38bdf8;
+    color: #0b0d12;
+}
+
+QMenu#LibraryContextMenu,
+QMenu#FolderTreeContextMenu,
+QMenu#ProjectMenu {
+    background-color: #1e1f28;
+    color: #aeb5c0;
+    border: 1px solid #404452;
+    padding: 4px 0;
+}
+
+QMenu#LibraryContextMenu::item,
+QMenu#FolderTreeContextMenu::item,
+QMenu#ProjectMenu::item {
+    background-color: transparent;
+    padding: 5px 24px;
+}
+
+QMenu#ProjectMenu::item {
+    margin-left: 8px;
+}
+
+QMenu#LibraryContextMenu::item:selected,
+QMenu#FolderTreeContextMenu::item:selected,
+QMenu#ProjectMenu::item:selected {
+    background-color: #2a2c3a;
+    color: #e6eaf2;
+}
+
+QMenu#LibraryContextMenu::separator,
+QMenu#FolderTreeContextMenu::separator,
+QMenu#ProjectMenu::separator {
+    height: 1px;
+    background-color: #404452;
+    margin: 4px 8px;
+}
+
+QPushButton:hover {
+    border: 1px solid #38bdf8;
+}
+
+QPushButton:pressed {
+    background-color: #38bdf8;
+    color: #0b0d12;
+}
+
+QMenu#BrowserFilterMenu {
+    background-color: #20222e;
+    color: #e6eaf2;
+    border: 1px solid #404452;
+    padding: 6px;
+}
+
+QMenu#BrowserFilterMenu::item {
+    background-color: transparent;
+    padding: 7px 10px;
+    margin: 2px 0;
+}
+
+QMenu#BrowserFilterMenu::item:selected {
+    background-color: #323546;
+    color: #ffffff;
+}
+
+QMenu#BrowserFilterMenu::indicator {
+    width: 14px;
+    height: 14px;
+}
+
+QMenu#BrowserFilterMenu::indicator:checked {
+    image: url(:/styles/cool-teal/icons/check.svg);
+}
+
+QMenu#BrowserFilterMenu::separator {
+    height: 1px;
+    background-color: #404452;
+    margin: 5px 4px;
+}
+
+QTreeView::item:selected,
+QListView::item:selected {
+    background-color: #2a2c3a;
+    color: #e6eaf2;
+}
+
+QTreeView::item:hover,
+QListView::item:hover {
+    background-color: #242632;
+}
+
+QLabel#FolderBrowserTitle {
+    background: transparent;
+    color: #e6eaf2;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    margin: 4px 4px 0;
+    border-bottom: 1px solid #252732;
+    padding: 8px 8px 8px;
+}
+
+QTreeView#FolderTreeView {
+    background-color: #242632;
+    color: #aeb5c0;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    border:none;
+    outline: none;
+    padding: 0 3px 3px;
+}
+
+QTreeView#FolderTreeView::item {
+    padding: 2px 6px;
+    border: none;
+}
+
+QTreeView#FolderTreeView::item:hover {
+    background-color: #292b37;
+    color: #e6eaf2;
+}
+
+QTreeView#FolderTreeView::item:selected {
+    color: #aeb5c0;
+}
+
+QTreeView#FolderTreeView::branch {
+    width: 10px;
+}
+
+QToolButton#ImportToNewProjectButton,
+QToolButton#ImportToCurrentProjectButton,
+QToolButton#ImportToLibraryButton {
+    background-color: transparent;
+    color: #d4dbe6;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 2px;
+}
+
+QToolButton#ImportToNewProjectButton:hover,
+QToolButton#ImportToCurrentProjectButton:hover,
+QToolButton#ImportToLibraryButton:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+
+QToolButton#ImportToNewProjectButton:focus,
+QToolButton#ImportToCurrentProjectButton:focus,
+QToolButton#ImportToLibraryButton:focus {
+    border-color: #88c0d0;
+}
+
+#container {
+    border-radius: 8px;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #404452;
+    min-height: 40px;
+    border-radius: 5px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: #555b6e;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: transparent;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+
+    height: 10px;
+
+    margin: 2px;
+}
+
+QScrollBar::handle:horizontal {
+    background-color: #404452;
+    min-width: 40px;
+    border-radius: 5px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background-color: #555b6e;
+}
+
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    width: 0;
+}
+
+QScrollBar::add-page:horizontal,
+QScrollBar::sub-page:horizontal {
+    background: transparent;
+}
+

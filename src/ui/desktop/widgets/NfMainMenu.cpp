@@ -22,6 +22,7 @@
  */
 
 #include "NfMainMenu.h"
+#include "NfDesktopStyleResources.h"
 
 #include <QIcon>
 #include <QKeySequence>
@@ -48,7 +49,7 @@ NfMainMenu::NfMainMenu(QWidget* parent)
         menuLayout->setSpacing(2);
 
         m_projectsButton = new QPushButton(tr("Projects"), this);
-        m_projectsButton->setIcon(QIcon(":/icons/projects.svg"));
+        m_projectsButton->setIcon(QIcon(NfDesktop::icon("projects.svg")));
         m_projectsButton->setIconSize(QSize(16, 16));
         m_projectsButton->setCheckable(true);
         m_projectsButton->setAutoExclusive(true);
@@ -58,7 +59,7 @@ NfMainMenu::NfMainMenu(QWidget* parent)
                          menuLayout->addWidget(m_projectsButton);
 
         m_foldersButton = new QPushButton(tr("Folders"), this);
-        m_foldersButton->setIcon(QIcon(":/icons/nav-folders.svg"));
+        m_foldersButton->setIcon(QIcon(NfDesktop::icon("nav-folders.svg")));
         m_foldersButton->setIconSize(QSize(16, 16));
         m_foldersButton->setCheckable(true);
         m_foldersButton->setAutoExclusive(true);
@@ -68,7 +69,7 @@ NfMainMenu::NfMainMenu(QWidget* parent)
         menuLayout->addWidget(m_foldersButton);
 
         m_libraryButton = new QPushButton(tr("Library"), this);
-        m_libraryButton->setIcon(QIcon(":/icons/library.svg"));
+        m_libraryButton->setIcon(QIcon(NfDesktop::icon("library.svg")));
         m_libraryButton->setIconSize(QSize(16, 16));
         m_libraryButton->setCheckable(true);
         m_libraryButton->setAutoExclusive(true);

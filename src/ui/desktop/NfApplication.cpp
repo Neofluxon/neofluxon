@@ -30,6 +30,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QIcon>
+#include <QStringList>
 
 using namespace NfCore;
 
@@ -52,15 +53,35 @@ namespace NfDesktop {
 #ifdef NF_DEBUG
         qDebug() << "called";
 #endif // NF_DEBUG
+        loadStyleSheets();
+}
 
-        QFile styleFile(":/style-cool-teal-desktop.qcss");
-        if (styleFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                auto style = QString::fromUtf8(styleFile.readAll());
-                setStyleSheet(style);
-        } else {
-                qWarning() << "Could not load stylesheet:" << styleFile.fileName()
-                           << "Error:" << styleFile.errorString();
+void NfApplication::loadStyleSheets()
+{
+        const QStringList styleFiles{
+                ":/styles/cool-teal/base.qcss",
+                ":/styles/cool-teal/main-window.qcss",
+                ":/styles/cool-teal/settings.qcss",
+                ":/styles/cool-teal/browser.qcss",
+                ":/styles/cool-teal/library.qcss",
+                ":/styles/cool-teal/metadata.qcss",
+                ":/styles/cool-teal/source-browser.qcss",
+                ":/styles/cool-teal/projects.qcss",
+        };
+
+        QString style;
+        for (const auto& fileName : styleFiles) {
+                QFile styleFile(fileName);
+                if (!styleFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                        qWarning() << "Could not load stylesheet:" << styleFile.fileName()
+                                   << "Error:" << styleFile.errorString();
+                        return;
+                }
+                style += QString::fromUtf8(styleFile.readAll());
+                style += QLatin1Char('\n');
         }
+
+        setStyleSheet(style);
 }
 
 NfApplication::~NfApplication()

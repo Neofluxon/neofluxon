@@ -22,6 +22,7 @@
  */
 
 #include "NfPlacesListView.h"
+#include "NfDesktopStyleResources.h"
 
 #include <QListWidget>
 #include <QDir>
@@ -57,42 +58,42 @@ NfPlacesListView::NfPlacesListView(QWidget* parent)
 #if defined(Q_OS_WIN)
         addPlace(m_places, tr("User"),
                  QStandardPaths::writableLocation(QStandardPaths::HomeLocation),
-                 QStringLiteral(":/icons/place-home.svg"),
+                 NfDesktop::icon("place-home.svg"),
                  addedPaths);
         addPlace(m_places, tr("Desktop"),
                  QStandardPaths::writableLocation(QStandardPaths::DesktopLocation),
-                 QStringLiteral(":/icons/place-desktop.svg"),
+                 NfDesktop::icon("place-desktop.svg"),
                  addedPaths);
         addPlace(m_places, tr("Downloads"),
                  QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
-                 QStringLiteral(":/icons/place-downloads.svg"),
+                 NfDesktop::icon("place-downloads.svg"),
                  addedPaths);
         addPlace(m_places, tr("Pictures"),
                  QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
-                 QStringLiteral(":/icons/picture.svg"),
+                 NfDesktop::icon("picture.svg"),
                  addedPaths);
         addPlace(m_places, tr("Documents"),
                  QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
-                 QStringLiteral(":/icons/place-documents.svg"),
+                 NfDesktop::icon("place-documents.svg"),
                  addedPaths);
 #elif defined(Q_OS_LINUX)
         addPlace(m_places, tr("/"), QDir::rootPath(),
-                 QStringLiteral(":/icons/place-root.svg"), addedPaths);
+                 NfDesktop::icon("place-root.svg"), addedPaths);
         addPlace(m_places, tr("Home"),
                  QStandardPaths::writableLocation(QStandardPaths::HomeLocation),
-                 QStringLiteral(":/icons/place-home.svg"),
+                 NfDesktop::icon("place-home.svg"),
                  addedPaths);
         addPlace(m_places, tr("Desktop"),
                  QStandardPaths::writableLocation(QStandardPaths::DesktopLocation),
-                 QStringLiteral(":/icons/place-desktop.svg"),
+                 NfDesktop::icon("place-desktop.svg"),
                  addedPaths);
         addPlace(m_places, tr("Downloads"),
                  QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
-                 QStringLiteral(":/icons/place-downloads.svg"),
+                 NfDesktop::icon("place-downloads.svg"),
                  addedPaths);
         addPlace(m_places, tr("Pictures"),
                  QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
-                 QStringLiteral(":/icons/picture.svg"),
+                 NfDesktop::icon("picture.svg"),
                  addedPaths);
 
 #endif

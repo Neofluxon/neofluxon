@@ -22,6 +22,7 @@
  */
 
 #include "NfLibraryTreeModel.h"
+#include "NfDesktopStyleResources.h"
 #include "NfDesktopContext.h"
 #include "NfLibraryTreeItem.h"
 #include "NfLibraryTreeSnapshot.h"
@@ -132,19 +133,19 @@ QVariant NfLibraryTreeModel::data(const QModelIndex& index, int role) const
 
                                 switch (repType) {
                                 case NfLibraryTreeItem::RepresentationType::Canonical:
-                                        return QIcon(":/icons/folder.svg");
+                                        return QIcon(NfDesktop::icon("folder.svg"));
 
                                 case NfLibraryTreeItem::RepresentationType::DateTime:
-                                        return QIcon(":/icons/calendar.svg");
+                                        return QIcon(NfDesktop::icon("calendar.svg"));
 
                                 case NfLibraryTreeItem::RepresentationType::Equipment:
-                                        return QIcon(":/icons/equipment.svg");
+                                        return QIcon(NfDesktop::icon("equipment.svg"));
 
                                 case NfLibraryTreeItem::RepresentationType::Collections:
-                                        return QIcon(":/icons/collections.svg");
+                                        return QIcon(NfDesktop::icon("collections.svg"));
 
                                 case NfLibraryTreeItem::RepresentationType::Keywords:
-                                        return QIcon(":/icons/keywords.svg");
+                                        return QIcon(NfDesktop::icon("keywords.svg"));
 
                                 default:
                                         break;

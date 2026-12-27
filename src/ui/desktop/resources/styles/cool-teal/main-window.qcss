@@ -1,0 +1,254 @@
+/* Top bar and panels */
+
+#NfTopBar, #NfPanel, #NfMainMenu, QStatusBar#NfStatusBar {
+    background-color: #242632;
+    border: 1px solid #323546;
+    border-radius: 4px;
+}
+
+QStatusBar#NfStatusBar {
+    margin-top: 4px;
+}
+
+QStatusBar#NfStatusBar::item {
+    border: none;
+}
+
+QStatusBar#NfStatusBar QToolButton#TaskStatusButton {
+    background-color: transparent;
+    color: #aeb5c0;
+    border: none;
+    padding: 4px 8px;
+}
+
+QStatusBar#NfStatusBar QToolButton#TaskStatusButton:hover {
+    background-color: #2a2c3a;
+    color: #e6eaf2;
+    border-radius: 4px;
+}
+
+QFrame#TaskPopup {
+    background-color: #242632;
+    color: #aeb5c0;
+    border: 1px solid #323546;
+    border-radius: 4px;
+}
+
+QListView#NfUserTasksView {
+    background: transparent;
+    border: none;
+    color: #e6eaf2;
+    alternate-background-color: #1a1b23;
+    selection-background-color: #aeb5c0;
+    outline: none;
+}
+
+QListView#NfUserTasksView QScrollBar:vertical {
+    background: transparent;
+    margin: 2px;
+}
+
+QListView#NfUserTasksView QScrollBar::groove:vertical {
+    background-color: #1a1b23;
+    border-radius: 4px;
+}
+
+QFrame#TaskPopup QLabel {
+    background: transparent;
+}
+
+QLabel#TaskPopupTitle {
+    color: #e6eaf2;
+    font-weight: 600;
+}
+
+QLabel#TaskPopupCount {
+    color: #8f96a6;
+}
+
+#NfPanel QWidget {
+    background-color: transparent;
+}
+
+#NfMainMenu {
+    border: none;
+}
+
+#NfPanel #PanelSeparator {
+    background-color: #323546;
+    border: none;
+}
+
+#NfMainMenu QPushButton {
+    background-color: transparent;
+    color: #aeb5c0;
+    border: none;
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 600;
+}
+
+#NfMainMenu QPushButton:hover {
+    background-color: #2a2c3a;
+    color: #e6eaf2;
+    border: none;
+    border-left: 2px solid transparent;
+}
+
+#NfMainMenu QPushButton:pressed {
+    background-color: transparent;
+    color: #38bdf8;
+}
+
+#NfMainMenu QPushButton:checked {
+    background-color: transparent;
+    color: #f3f4f6;
+    font-weight: 700;
+    border-left-color: #596273;
+}
+
+/* Top bar */
+
+#NfTopBar {
+    border-top: 3px solid #323546;
+    border-left: 1px solid #323546;
+    border-right: 1px solid #323546;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    margin-bottom: 4px;
+    padding: 2px;
+    padding-left: 5px;
+}
+
+#NfTopBar QLabel#TitleSeparator {
+    color: #777b8e;
+    padding: 0;
+}
+
+#NfTopBar QLabel#NfLogo,
+#NfTopBar QLabel#TitleSeparator {
+    background-color: transparent;
+}
+
+NfDesktop--NfProjectToolBar {
+    background-color: transparent;
+    border: none;
+}
+
+#NfTopBar QLabel#CurrentLibraryIcon,
+#NfTopBar QLabel#CurrentLibraryName,
+#NfTopBar QLabel#CurrentProjectIcon,
+#NfTopBar QLabel#CurrentProjectName {
+    background-color: transparent;
+    color: #c5c7d3;
+    font-size: 13px;
+    padding: 0;
+}
+
+#NfTopBar QToolButton#SettingsButton,
+#NfTopBar QToolButton#NewProjectButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px;
+}
+
+#NfTopBar QToolButton#CurrentProjectButton {
+    background-color: transparent;
+    color: #c5c7d3;
+    border: 1px solid #404452;
+    border-right: none;
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+    padding: 2px 8px;
+}
+
+#NfTopBar QToolButton#CurrentProjectMenuButton {
+    background-color: transparent;
+    border: 1px solid #404452;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+    padding: 0;
+}
+
+#NfTopBar QToolButton#CurrentProjectMenuButton::menu-indicator {
+    image: none;
+    width: 0;
+}
+
+#NfTopBar QToolButton#CurrentProjectButton:hover,
+#NfTopBar QToolButton#CurrentProjectMenuButton:hover {
+    background-color: #2a2c3a;
+}
+
+#NfTopBar QToolButton#SettingsButton:hover,
+#NfTopBar QToolButton#NewProjectButton:hover {
+    background-color: #323546;
+}
+
+#NfTopBar QToolButton#SettingsButton:pressed,
+#NfTopBar QToolButton#NewProjectButton:pressed {
+    background-color: #383b4e;
+}
+
+#NfTopBar QToolButton#OpenProjectFolderButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 2px;
+}
+
+#NfTopBar QToolButton#OpenProjectFolderButton:hover {
+    background-color: #323546;
+}
+
+#NfTopBar QPushButton#btnMinimize,
+#NfTopBar QPushButton#btnMaximize,
+#NfTopBar QPushButton#btnClose {
+    background-color: #8f91a0;
+    border-radius: 4px;
+    color: #1e1f28;
+}
+
+#NfTopBar QPushButton#btnClose {
+    background-color: #c0c0c0;
+}
+
+#NfTopBar QPushButton:hover {
+    filter: brightness(1.2);
+}
+
+#NfTopBar QPushButton:pressed {
+    filter: brightness(0.9);
+}
+
+#NfTopBar #TopBarSeparator {
+    background-color: #323546;
+    border: none;
+}
+
+/* Left panel */
+
+#NfPanel[side="left"] {
+    border-left: 1px solid #323546;
+    border-bottom: 1px solid #323546;
+    border-bottom-left-radius: 8px;
+}
+
+/* Right panel */
+
+#NfPanel[side="right"] {
+    border-right: 1px solid #323546;
+    border-bottom: 1px solid #323546;
+    border-bottom-right-radius: 8px;
+}
+
+/* Central area */
+
+#NfCentralWidget {
+    background-color: #20222e;
+    border-bottom: 1px solid #323546;
+}
+

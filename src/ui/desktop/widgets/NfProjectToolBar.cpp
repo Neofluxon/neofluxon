@@ -22,6 +22,7 @@
  */
 
 #include "NfProjectToolBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfArchiveProjectDialog.h"
 #include "NfDesktopContext.h"
 #include "NfLibraryAdapter.h"
@@ -62,7 +63,7 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
 
         m_projectButton = new QToolButton(this);
         m_projectButton->setObjectName("CurrentProjectButton");
-        m_projectButton->setIcon(QIcon(":/icons/project.svg"));
+        m_projectButton->setIcon(QIcon(NfDesktop::icon("project.svg")));
         m_projectButton->setIconSize(QSize(20, 20));
         m_projectButton->setFixedHeight(28);
         m_projectButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -77,7 +78,7 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
 
         m_projectMenuButton = new QToolButton(this);
         m_projectMenuButton->setObjectName("CurrentProjectMenuButton");
-        m_projectMenuButton->setIcon(QIcon(":/icons/chevron-down.svg"));
+        m_projectMenuButton->setIcon(QIcon(NfDesktop::icon("chevron-down.svg")));
         m_projectMenuButton->setIconSize(QSize(12, 12));
         m_projectMenuButton->setFixedSize(28, 28);
         m_projectMenuButton->setPopupMode(QToolButton::InstantPopup);
@@ -89,13 +90,13 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
         auto* projectMenu = new QMenu(m_projectMenuButton);
         projectMenu->setObjectName("ProjectMenu");
         auto* renameAction = projectMenu->addAction(
-                QIcon(":/icons/rename.svg"), tr("Rename Project"));
+                QIcon(NfDesktop::icon("rename.svg")), tr("Rename Project"));
         QObject::connect(renameAction,
                          &QAction::triggered,
                          this,
                          &NfProjectToolBar::renameCurrentProject);
         auto* openFolderAction = projectMenu->addAction(
-                QIcon(":/icons/folder.svg"), tr("Open Project Folder"));
+                QIcon(NfDesktop::icon("folder.svg")), tr("Open Project Folder"));
         QObject::connect(openFolderAction,
                          &QAction::triggered,
                          this,
@@ -103,7 +104,7 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
 
         projectMenu->addSeparator();
         auto* archiveAction = projectMenu->addAction(
-                QIcon(":/icons/archive.svg"), tr("Archive Project"));
+                QIcon(NfDesktop::icon("archive.svg")), tr("Archive Project"));
         QObject::connect(archiveAction,
                          &QAction::triggered,
                          this,
@@ -132,7 +133,7 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
 
         auto* removeSeparator = projectMenu->addSeparator();
         auto* removeAction = projectMenu->addAction(
-                QIcon(":/icons/remove.svg"), tr("Remove Project"));
+                QIcon(NfDesktop::icon("remove.svg")), tr("Remove Project"));
         QObject::connect(projectMenu,
                          &QMenu::aboutToShow,
                          this,
@@ -185,7 +186,7 @@ NfProjectToolBar::NfProjectToolBar(const NfDesktopContext& context, QWidget* par
         m_projectFolderButton->setObjectName("OpenProjectFolderButton");
         m_projectFolderButton->setToolTip(tr("Open current project folder"));
         m_projectFolderButton->setAccessibleName(tr("Open Project Folder"));
-        m_projectFolderButton->setIcon(QIcon(":/icons/folder.svg"));
+        m_projectFolderButton->setIcon(QIcon(NfDesktop::icon("folder.svg")));
         m_projectFolderButton->setIconSize(QSize(16, 16));
         m_projectFolderButton->setFixedSize(24, 24);
         m_projectFolderButton->setCursor(Qt::PointingHandCursor);

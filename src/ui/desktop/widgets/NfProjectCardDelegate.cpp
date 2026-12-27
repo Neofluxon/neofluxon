@@ -22,6 +22,7 @@
  */
 
 #include "NfProjectCardDelegate.h"
+#include "NfDesktopStyleResources.h"
 #include "NfProjectsModel.h"
 #include "core/projects/NfProjectData.h"
 #include "core/NfLogger.h"
@@ -234,7 +235,7 @@ void NfProjectCardDelegate::drawControls(QPainter* painter,
         auto labelPos = infoRect.left();
 
         // Number of photos
-        auto icon = QPixmap{":/icons/picture.svg"};
+        auto icon = QPixmap{NfDesktop::icon("picture.svg")};
         auto numberOfPhotos = index.data(NfProjectsModel::NumberOfPhotosRole).value<int>();
         labelPos = drawLabel(labelPos,
                              icon.scaled(QSize(16, 16),
@@ -242,9 +243,9 @@ void NfProjectCardDelegate::drawControls(QPainter* painter,
                                          Qt::SmoothTransformation),
                              QString("%1 %2").arg(numberOfPhotos).arg(tr(" Photos")));
         labelPos = drawLabel(labelPos + 5,
-                             QPixmap{":/icons/v-separator.svg"},
+                             QPixmap{NfDesktop::icon("v-separator.svg")},
                              "");
-        icon = QPixmap{":/icons/calendar.svg"};
+        icon = QPixmap{NfDesktop::icon("calendar.svg")};
 
         // Modification date
         auto modifiedDate = index.data(NfProjectsModel::ModifiedRole).value<QDateTime>();

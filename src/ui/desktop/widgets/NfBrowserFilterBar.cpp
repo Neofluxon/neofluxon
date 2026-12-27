@@ -22,6 +22,7 @@
  */
 
 #include "NfBrowserFilterBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfDesktopContext.h"
 #include "NfUiBrowserState.h"
 #include "NfUiState.h"
@@ -117,7 +118,7 @@ void NfBrowserFilterBar::setupUi()
 
         m_button = new QToolButton(this);
         m_button->setPopupMode(QToolButton::InstantPopup);
-        m_button->setIcon(QIcon(":/icons/filter.svg"));
+        m_button->setIcon(QIcon(NfDesktop::icon("filter.svg")));
         m_button->setIconSize(QSize(18, 18));
         m_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         m_button->setFixedHeight(32);
@@ -163,7 +164,7 @@ void NfBrowserFilterBar::setupUi()
 
         if (supportsRatingAndFavoriteFilters(m_context.uiState()->mode())) {
                 menu->addSeparator();
-                m_favoriteAction = menu->addAction(QIcon(":/icons/favorite.svg"),
+                m_favoriteAction = menu->addAction(QIcon(NfDesktop::icon("favorite.svg")),
                                                    tr("Favorites"));
                 m_favoriteAction->setCheckable(true);
                 QObject::connect(m_favoriteAction, &QAction::toggled, this,
@@ -174,7 +175,7 @@ void NfBrowserFilterBar::setupUi()
                 menu->addSeparator();
                 for (int rating = 1; rating <= 5; ++rating) {
                         auto* action = menu->addAction(
-                                QIcon(":/icons/rating-outline.svg"),
+                                QIcon(NfDesktop::icon("rating-outline.svg")),
                                 tr("%1 star%2").arg(rating).arg(rating == 1 ? "" : "s"));
                         action->setCheckable(true);
                         m_ratingActions.emplace_back(rating, action);
@@ -254,19 +255,19 @@ void NfBrowserFilterBar::updateFormatFilter()
                         const bool checked = ratings.contains(rating);
                         action->setChecked(checked);
                         action->setIcon(menuStateIcon(
-                                checked ? ":/icons/rating.svg"
-                                        : ":/icons/rating-outline.svg",
-                                checked ? ":/icons/rating-active.svg"
-                                        : ":/icons/rating-outline-active.svg"));
+                                checked ? NfDesktop::icon("rating.svg")
+                                        : NfDesktop::icon("rating-outline.svg"),
+                                checked ? NfDesktop::icon("rating-active.svg")
+                                        : NfDesktop::icon("rating-outline-active.svg")));
                 }
 
                 const QSignalBlocker blocker(m_favoriteAction);
                 const bool favorite = m_state->favoriteFilter();
                 m_favoriteAction->setChecked(favorite);
                 m_favoriteAction->setIcon(menuStateIcon(
-                        favorite ? ":/icons/favorite.svg"
-                                 : ":/icons/favorite-outline.svg",
-                        ":/icons/favorite.svg"));
+                        favorite ? NfDesktop::icon("favorite.svg")
+                                 : NfDesktop::icon("favorite-outline.svg"),
+                        NfDesktop::icon("favorite.svg")));
                 activeCount += static_cast<int>(ratings.size())
                                + (m_state->favoriteFilter() ? 1 : 0);
         } else if (m_context.uiState()->mode() == NfUiMode::Project) {

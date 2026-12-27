@@ -22,6 +22,7 @@
  */
 
 #include "NfTopBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfContext.h"
 #include "NfDesktopContext.h"
 #include "NfBrowserViewModeBar.h"
@@ -71,7 +72,7 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
         // Current library status
         auto libraryIcon = new QLabel(this);
         libraryIcon->setObjectName("CurrentLibraryIcon");
-        libraryIcon->setPixmap(QIcon(":/icons/library.svg").pixmap(16, 16));
+        libraryIcon->setPixmap(QIcon(NfDesktop::icon("library.svg")).pixmap(16, 16));
         libraryIcon->setAlignment(Qt::AlignCenter);
         topBarLayout->addWidget(libraryIcon, 0, Qt::AlignLeft);
 
@@ -90,7 +91,7 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
         newProjectButton->setObjectName("NewProjectButton");
         newProjectButton->setToolTip(tr("Create a new project"));
         newProjectButton->setAccessibleName("NewProject");
-        newProjectButton->setIcon(QIcon(":/icons/new-project.svg"));
+        newProjectButton->setIcon(QIcon(NfDesktop::icon("new-project.svg")));
         newProjectButton->setIconSize(QSize(38, 30));
         newProjectButton->setFixedSize(38, 30);
         newProjectButton->setCursor(Qt::PointingHandCursor);
@@ -135,7 +136,7 @@ NfTopBar::NfTopBar(const NfDesktopContext& ctx, QWidget *parent)
         settingsButton->setObjectName("SettingsButton");
         settingsButton->setToolTip(tr("Open Settings"));
         settingsButton->setAccessibleName("Settings");
-        settingsButton->setIcon(QIcon(":/icons/settings.svg"));
+        settingsButton->setIcon(QIcon(NfDesktop::icon("settings.svg")));
         settingsButton->setIconSize(QSize(18, 18));
         settingsButton->setFixedSize(30, 30);
         settingsButton->setCursor(Qt::PointingHandCursor);

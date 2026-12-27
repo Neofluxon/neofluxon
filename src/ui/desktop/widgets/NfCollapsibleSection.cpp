@@ -22,6 +22,7 @@
  */
 
 #include "NfCollapsibleSection.h"
+#include "NfDesktopStyleResources.h"
 
 #include <QIcon>
 #include <QToolButton>
@@ -56,7 +57,7 @@ NfCollapsibleSection::NfCollapsibleSection(const QString& title,
                 m_toggleButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
                 m_toggleButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
                 m_toggleButton->setIconSize(QSize(12, 12));
-                m_toggleButton->setIcon(QIcon(QStringLiteral(":/icons/chevron-right.svg")));
+                m_toggleButton->setIcon(QIcon(NfDesktop::icon("chevron-right.svg")));
                 m_toggleButton->setChecked(false);
                 m_headerLayout->addWidget(m_toggleButton, 1);
                 QObject::connect(m_toggleButton,
@@ -129,8 +130,8 @@ void NfCollapsibleSection::toggle(bool checked)
                 return;
 
         m_toggleButton->setIcon(QIcon(checked
-                                      ? QStringLiteral(":/icons/chevron-down.svg")
-                                      : QStringLiteral(":/icons/chevron-right.svg")));
+                                      ? NfDesktop::icon("chevron-down.svg")
+                                      : NfDesktop::icon("chevron-right.svg")));
         m_contentFrame->setVisible(checked);
         emit expandedChanged(checked);
 }

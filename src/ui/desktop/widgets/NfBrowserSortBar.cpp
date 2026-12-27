@@ -22,6 +22,7 @@
  */
 
 #include "NfBrowserSortBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfUiBrowserState.h"
 #include "core/NfLogger.h"
 
@@ -105,10 +106,10 @@ void NfBrowserSortBar::setupUi()
                                              SortField::FileSize));
         fieldGroup->addAction(addFiledAction(tr("Rating"),
                                              SortField::Rating));
-        m_fieldActions.at(SortField::Rating)->setIcon(QIcon(":/icons/rating.svg"));
+        m_fieldActions.at(SortField::Rating)->setIcon(QIcon(NfDesktop::icon("rating.svg")));
         fieldGroup->addAction(addFiledAction(tr("Favorite"),
                                              SortField::Favorite));
-        m_fieldActions.at(SortField::Favorite)->setIcon(QIcon(":/icons/favorite.svg"));
+        m_fieldActions.at(SortField::Favorite)->setIcon(QIcon(NfDesktop::icon("favorite.svg")));
 
         m_fieldButton->setMenu(menu);
 
@@ -133,8 +134,8 @@ void NfBrowserSortBar::updateSorting()
         m_fieldButton->setText(fieldText);
 
         m_sortButton->setIcon(QIcon(m_state->sortOrder() == SortOrder::Ascending
-                                    ? ":/icons/sort-ascending.svg"
-                                    : ":/icons/sort-descending.svg"));
+                                    ? NfDesktop::icon("sort-ascending.svg")
+                                    : NfDesktop::icon("sort-descending.svg")));
         m_sortButton->setToolTip(m_state->sortOrder() == SortOrder::Ascending
                                  ? tr("Sort descending")
                                  : tr("Sort ascending"));

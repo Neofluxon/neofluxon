@@ -21,6 +21,7 @@
  */
 
 #include "NfKeywordHierarchyModel.h"
+#include "NfDesktopStyleResources.h"
 
 #include "NfKeywordHierarchyAdapter.h"
 #include "core/NfLogger.h"
@@ -78,7 +79,7 @@ bool NfKeywordHierarchyModel::reload()
                 auto displayName = name + QStringLiteral(" (%1)")
                         .arg(entry.photoCount);
                 if (isAssigned)
-                        item->setIcon(QIcon{":/icons/check.svg"});
+                        item->setIcon(QIcon{NfDesktop::icon("check.svg")});
                 item->setText(displayName);
 
                 QStandardItem* parentItem = invisibleRootItem();

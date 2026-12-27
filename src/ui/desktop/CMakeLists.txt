@@ -4,6 +4,7 @@ set(DESKTOP_HEADERS
    ${CMAKE_CURRENT_SOURCE_DIR}/NfProjectsManager.h
    ${CMAKE_CURRENT_SOURCE_DIR}/NfMainWindow.h
    ${CMAKE_CURRENT_SOURCE_DIR}/NfApplication.h
+   ${CMAKE_CURRENT_SOURCE_DIR}/NfDesktopStyleResources.h
 )
 
 set(DESKTOP_SOURCES

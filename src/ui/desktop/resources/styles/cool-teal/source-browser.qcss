@@ -1,0 +1,87 @@
+/* ================== NfSourceBrowser ============= */
+
+#NfPanel #NfSourceBrowser {
+    background: #1e1f28;
+    border: 1px solid #1c1d25;
+    border-radius: 4px;
+}
+
+QScrollArea#SourceBrowserScrollStack QScrollBar:vertical,
+QScrollArea#SourceBrowserScrollStack QScrollBar:horizontal {
+    background-color: #1a1b23;
+}
+
+QScrollArea#SourceBrowserScrollStack QScrollBar:vertical {
+    width: 14px;
+}
+
+QScrollArea#SourceBrowserScrollStack QScrollBar:horizontal {
+    height: 14px;
+}
+
+QScrollArea#SourceBrowserScrollStack QScrollBar::handle:vertical,
+QScrollArea#SourceBrowserScrollStack QScrollBar::handle:horizontal {
+    margin: 1px;
+    border-radius: 4px;
+}
+
+#SourceBrowserFoldersSection QLabel#SectionTitle,
+#SourceBrowserPlacesSection QLabel#SectionTitle,
+#SourceBrowserStorageSection QLabel#SectionTitle {
+    background: transparent;
+    padding: 6px 8px;
+    font-weight: 600;
+    color: #c0c6d1;
+}
+
+#SourceBrowserFoldersSection QLabel#SectionTitle {
+    text-align: center;
+}
+
+NfDesktop--NfPlacesListView QListWidget,
+NfDesktop--NfStorageListView QListWidget {
+    background-color: #242632;
+    border: none;
+    color: #aeb5c0;
+    outline: none;
+}
+
+NfDesktop--NfPlacesListView QListWidget::item,
+NfDesktop--NfStorageListView QListWidget::item {
+    padding: 3px 6px;
+    border: none;
+}
+
+NfDesktop--NfPlacesListView QListWidget::item:hover,
+NfDesktop--NfStorageListView QListWidget::item:hover {
+    background-color: #2a2c3a;
+    color: #e6eaf2;
+}
+
+NfDesktop--NfPlacesListView QListWidget::item:selected,
+NfDesktop--NfStorageListView QListWidget::item:selected {
+    background-color: #323546;
+    color: #e6eaf2;
+}
+
+NfDesktop--NfMetadataSectionWidget QLabel#metadataKeyColorProbe {
+    color: #8c93a2;
+}
+
+NfDesktop--NfMetadataSectionWidget QLabel#metadataValueColorProbe {
+    color: #ebf0f5;
+}
+
+NfDesktop--NfMetadataSectionWidget QTableView::item {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border: none;
+    background: transparent;
+}
+
+NfDesktop--NfMetadataSectionWidget QTableView {
+    background: transparent;
+    border: none;
+    gridline-color: transparent;
+}
+

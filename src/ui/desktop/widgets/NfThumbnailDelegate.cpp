@@ -22,6 +22,7 @@
  */
 
 #include "NfThumbnailDelegate.h"
+#include "NfDesktopStyleResources.h"
 #include "NfBrowserModel.h"
 #include "core/NfLogger.h"
 
@@ -37,18 +38,18 @@ namespace NfDesktop {
 
 NfThumbnailDelegate::NfThumbnailDelegate(QObject* parent)
         : QStyledItemDelegate(parent)
-        , m_favoriteIcon{":/icons/favorite.svg"}
-        , m_favoriteOutlineIcon{":/icons/favorite-outline.svg"}
-        , m_favoriteOutlineHoverIcon{":/icons/favorite-outline-active.svg"}
-        , m_pickIconNormal{":/icons/pick-normal.svg"}
-        , m_pickIconHover{":/icons/pick-hover.svg"}
-        , m_pickIconPressed{":/icons/pick-pressed.svg"}
-        , m_rejectIconNormal{":/icons/reject-normal.svg"}
-        , m_rejectIconHover{":/icons/reject-hover.svg"}
-        , m_rejectIconPressed{":/icons/reject-pressed.svg"}
-        , m_ratingIcon{":/icons/rating.svg"}
-        , m_ratingOutlineIcon{":/icons/rating-outline.svg"}
-        , m_ratingOutlineHoverIcon{":/icons/rating-outline-active.svg"}
+        , m_favoriteIcon{NfDesktop::icon("favorite.svg")}
+        , m_favoriteOutlineIcon{NfDesktop::icon("favorite-outline.svg")}
+        , m_favoriteOutlineHoverIcon{NfDesktop::icon("favorite-outline-active.svg")}
+        , m_pickIconNormal{NfDesktop::icon("pick-normal.svg")}
+        , m_pickIconHover{NfDesktop::icon("pick-hover.svg")}
+        , m_pickIconPressed{NfDesktop::icon("pick-pressed.svg")}
+        , m_rejectIconNormal{NfDesktop::icon("reject-normal.svg")}
+        , m_rejectIconHover{NfDesktop::icon("reject-hover.svg")}
+        , m_rejectIconPressed{NfDesktop::icon("reject-pressed.svg")}
+        , m_ratingIcon{NfDesktop::icon("rating.svg")}
+        , m_ratingOutlineIcon{NfDesktop::icon("rating-outline.svg")}
+        , m_ratingOutlineHoverIcon{NfDesktop::icon("rating-outline-active.svg")}
         , m_padding{8}
         , m_bottomPadding{4}
 {

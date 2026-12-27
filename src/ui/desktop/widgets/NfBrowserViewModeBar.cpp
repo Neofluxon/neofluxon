@@ -22,6 +22,7 @@
  */
 
 #include "NfBrowserViewModeBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfUiBrowserState.h"
 
 #include <QHBoxLayout>
@@ -83,10 +84,10 @@ void NfBrowserViewModeBar::setupUi()
         });
 
         createModeButton(ViewMode::Grid, tr("Grid"),
-                         QIcon(":/icons/viewmode_grid.svg"));
+                         QIcon(NfDesktop::icon("viewmode_grid.svg")));
         createModeButton(ViewMode::Preview,
                          tr("Preview"),
-                         QIcon(":/icons/picture.svg"));
+                         QIcon(NfDesktop::icon("picture.svg")));
 
         for (auto* button : m_buttons)
                 mainLayout->addWidget(button, 0, Qt::AlignVCenter);

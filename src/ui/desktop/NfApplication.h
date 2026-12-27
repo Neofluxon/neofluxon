@@ -48,6 +48,9 @@ public:
         ~NfApplication();
         static NfApplication* getAppInstance();
         static QString applicationName();
+
+private:
+        void loadStyleSheets();
 };
 
 } // namespace NfDesktop

@@ -22,6 +22,7 @@
  */
 
 #include "NfSearchBar.h"
+#include "NfDesktopStyleResources.h"
 #include "NfDesktopContext.h"
 #include "NfUiState.h"
 #include "NfUiFolderModeState.h"
@@ -62,7 +63,7 @@ NfSearchBar::NfSearchBar(const NfDesktopContext &ctx,
         m_searchTextInput->setFixedHeight(32);
         layout->addWidget(m_searchTextInput, 1);
 
-        m_searchTextInput->addAction(QIcon(":/icons/search.svg"),
+        m_searchTextInput->addAction(QIcon(NfDesktop::icon("search.svg")),
                                      QLineEdit::LeadingPosition);
 
         QObject::connect(m_searchTextInput,
@@ -84,7 +85,7 @@ NfSearchBar::NfSearchBar(const NfDesktopContext &ctx,
         m_criteriaButton->setObjectName("SearchCriteriaButton");
         m_criteriaButton->setToolTip(tr("Select search criteria"));
         m_criteriaButton->setFixedSize(24, 24);
-        m_criteriaButton->setIcon(QIcon(":/icons/chevron-down.svg"));
+        m_criteriaButton->setIcon(QIcon(NfDesktop::icon("chevron-down.svg")));
         m_criteriaButton->setIconSize(QSize(16, 16));
         m_criteriaButton->setAutoRaise(true);
         layout->addWidget(m_criteriaButton);

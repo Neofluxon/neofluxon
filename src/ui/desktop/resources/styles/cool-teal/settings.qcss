@@ -1,0 +1,95 @@
+/* ------ Setting Dialog ----------- */
+
+QListWidget#SettingsCategories {
+    background-color: #242632;
+    border: 1px solid #323546;
+    border-radius: 4px;
+    padding: 4px;
+}
+
+QListWidget#SettingsCategories::item {
+    padding: 7px 8px;
+    border-radius: 0;
+}
+
+QListWidget#SettingsCategories::item:selected {
+    background-color: transparent;
+    color: #f3f4f6;
+    font-weight: 700;
+    border-left: 2px solid #596273;
+}
+
+QListWidget#SettingsCategories::item:hover:!selected {
+    background-color: #2a2c3a;
+}
+
+QStackedWidget#SettingsPages {
+    background-color: #242632;
+    border: 1px solid #323546;
+    border-radius: 4px;
+}
+
+QScrollArea#SettingsScrollArea,
+QScrollArea#SettingsScrollArea QWidget {
+    background-color: transparent;
+}
+
+QLabel#SettingsPageTitle {
+    color: #e6eaf2;
+    font-size: 15px;
+    font-weight: bold;
+    padding-bottom: 3px;
+}
+
+QLabel#SettingsDescription {
+    color: #8f96a6;
+    font-size: 11px;
+}
+
+QTabWidget::pane {
+    border: 1px solid #323546;
+    background-color: #242632;
+    border-radius: 6px;
+}
+
+QTabBar::tab {
+    background: #2a2c3a;
+    border: 1px solid #323546;
+    padding: 6px 12px;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    margin-right: 2px;
+}
+
+QTabBar::tab:selected {
+    background: #38bdf8;
+    color: #0b0d12;
+}
+
+QPushButton {
+    background-color: #242632;
+    border: 1px solid #323546;
+    border-radius: 4px;
+    padding: 4px 12px;
+}
+
+QPushButton:hover {
+    border: 1px solid #38bdf8;
+}
+
+QPushButton:pressed {
+    background-color: #38bdf8;
+    color: #0b0d12;
+}
+
+QLineEdit, QComboBox, QSlider, QSpinBox {
+    background-color: #20222e;
+    color: #e6eaf2;
+    border: 1px solid #323546;
+    border-radius: 4px;
+}
+
+QCheckBox {
+    padding: 2px;
+}
+

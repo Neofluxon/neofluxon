@@ -22,6 +22,7 @@
  */
 
 #include "NfPathTreeView.h"
+#include "NfDesktopStyleResources.h"
 #include "NfLibraryAdapter.h"
 #include "core/NfLogger.h"
 #include "core/utils/NfFileUtils.h"
@@ -52,7 +53,7 @@ public:
         QIcon icon(const QFileInfo& info) const override
         {
                 if (info.isDir())
-                        return QIcon(":/icons/folder.svg");
+                        return QIcon(NfDesktop::icon("folder.svg"));
 
                 return QFileIconProvider::icon(info);
         }
@@ -104,7 +105,7 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
 
         auto* newProjectButton = new QToolButton(m_importActions);
         newProjectButton->setObjectName(QStringLiteral("ImportToNewProjectButton"));
-        newProjectButton->setIcon(QIcon(QStringLiteral(":/icons/import-new-project.svg")));
+        newProjectButton->setIcon(QIcon(NfDesktop::icon("import-new-project.svg")));
         newProjectButton->setIconSize(QSize(20, 20));
         newProjectButton->setToolTip(tr("Select a folder to import into a new project"));
         newProjectButton->setEnabled(false);
@@ -112,7 +113,7 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
 
         auto* currentProjectButton = new QToolButton(m_importActions);
         currentProjectButton->setObjectName(QStringLiteral("ImportToCurrentProjectButton"));
-        currentProjectButton->setIcon(QIcon(QStringLiteral(":/icons/import-existing-project.svg")));
+        currentProjectButton->setIcon(QIcon(NfDesktop::icon("import-existing-project.svg")));
         currentProjectButton->setIconSize(QSize(20, 20));
         currentProjectButton->setToolTip(tr("Select a folder to import into the current project"));
         currentProjectButton->setEnabled(false);
@@ -120,7 +121,7 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
 
         auto* libraryButton = new QToolButton(m_importActions);
         libraryButton->setObjectName(QStringLiteral("ImportToLibraryButton"));
-        libraryButton->setIcon(QIcon(QStringLiteral(":/icons/import-to-library.svg")));
+        libraryButton->setIcon(QIcon(NfDesktop::icon("import-to-library.svg")));
         libraryButton->setIconSize(QSize(20, 20));
         libraryButton->setToolTip(tr("Select a folder to import into the current library"));
         libraryButton->setEnabled(false);
@@ -188,13 +189,13 @@ NfPathTreeView::NfPathTreeView(QWidget* parent)
                                  pathAction->setEnabled(false);
                                  menu.addSeparator();
                                  auto* newProjectAction = menu.addAction(
-                                         QIcon(QStringLiteral(":/icons/import-new-project.svg")),
+                                         QIcon(NfDesktop::icon("import-new-project.svg")),
                                          tr("Import \"%1\" into new project").arg(folderName));
                                  auto* currentProjectAction = menu.addAction(
-                                         QIcon(QStringLiteral(":/icons/import-existing-project.svg")),
+                                         QIcon(NfDesktop::icon("import-existing-project.svg")),
                                          tr("Import \"%1\" into existing project").arg(folderName));
                                  auto* libraryAction = menu.addAction(
-                                         QIcon(QStringLiteral(":/icons/import-to-library.svg")),
+                                         QIcon(NfDesktop::icon("import-to-library.svg")),
                                          tr("Import \"%1\" into current library").arg(folderName));
                                  QObject::connect(newProjectAction, &QAction::triggered,
                                                   this, [this, index]() {

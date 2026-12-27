@@ -22,6 +22,7 @@
  */
 
 #include "NfStorageListView.h"
+#include "NfDesktopStyleResources.h"
 
 #include <QDir>
 #include <QFrame>
@@ -78,7 +79,7 @@ NfStorageListView::NfStorageListView(QWidget* parent)
                         label = path;
 
                 auto* item = new QListWidgetItem(label, m_storage);
-                item->setIcon(QIcon(QStringLiteral(":/icons/place-storage.svg")));
+                item->setIcon(QIcon(NfDesktop::icon("place-storage.svg")));
                 item->setSizeHint(QSize(0, itemHeight));
                 item->setData(Qt::UserRole, path);
                 item->setToolTip(path);
