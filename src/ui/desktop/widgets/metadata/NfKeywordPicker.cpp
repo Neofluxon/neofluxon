@@ -81,6 +81,7 @@ void NfKeywordPicker::setupUi()
         layout->addWidget(m_searchInput);
 
         m_pages = new QStackedWidget(this);
+        m_pages->setObjectName("KeywordPickerPages");
         m_searchPage = new QWidget(m_pages);
         m_browsePage = new QWidget(m_pages);
         m_searchPage->setObjectName("KeywordSearchPage");

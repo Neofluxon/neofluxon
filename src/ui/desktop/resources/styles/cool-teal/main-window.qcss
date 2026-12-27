@@ -70,6 +70,10 @@ QLabel#TaskPopupCount {
     background-color: transparent;
 }
 
+#NfPanel #FolderTreeContextMenu {
+    background-color: #1e1f28;
+}
+
 #NfMainMenu {
     border: none;
 }

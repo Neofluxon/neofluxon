@@ -39,6 +39,11 @@ QFrame#NfKeywordPicker {
     border-radius: 6px;
 }
 
+QStackedWidget#KeywordPickerPages {
+    background-color: transparent;
+    border: none;
+}
+
 QWidget#KeywordSearchPage,
 QWidget#KeywordBrowsePage,
 QWidget#KeywordCreationForm {
