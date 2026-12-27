@@ -3,11 +3,6 @@
     background-color: #1e1f28;
 }
 
-#NfPanel #NfImageMetadataPanel QScrollArea,
-#NfPanel #NfImageMetadataPanel QScrollArea QWidget {
-    background-color: transparent;
-}
-
 #MetadataSection QToolButton {
     min-height: 32px;
     max-height: 32px;
