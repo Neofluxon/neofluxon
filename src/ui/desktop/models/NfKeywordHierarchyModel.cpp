@@ -25,6 +25,7 @@
 #include "NfKeywordHierarchyAdapter.h"
 #include "core/NfLogger.h"
 
+#include <QIcon>
 #include <QStandardItem>
 
 #include <algorithm>
@@ -77,7 +78,7 @@ bool NfKeywordHierarchyModel::reload()
                 auto displayName = name + QStringLiteral(" (%1)")
                         .arg(entry.photoCount);
                 if (isAssigned)
-                        displayName += QStringLiteral("  ✓");
+                        item->setIcon(QIcon{":/icons/check.svg"});
                 item->setText(displayName);
 
                 QStandardItem* parentItem = invisibleRootItem();

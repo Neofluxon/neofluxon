@@ -26,7 +26,7 @@
 #include "NfMetadataItemDelegate.h"
 #include "NfPhotoMetadataModel.h"
 #include "NfMetadataFilterProxy.h"
-#include "NfKeywordPopup.h"
+#include "NfKeywordPicker.h"
 #include "NfKeywordHierarchyAdapter.h"
 
 #include <QLabel>
@@ -117,7 +117,7 @@ void NfMetadataSectionWidget::setupUi()
                                                         .toString()
                                                 != tr("Keywords"))
                                          return;
-                                 showKeywordPopup(index);
+                                 showKeywordPicker(index);
                          });
         QObject::connect(m_tableView,
                          &QTableView::doubleClicked,
@@ -145,25 +145,25 @@ void NfMetadataSectionWidget::setupUi()
         layout->addWidget(m_tableView);
 }
 
-void NfMetadataSectionWidget::showKeywordPopup(const QModelIndex& index)
+void NfMetadataSectionWidget::showKeywordPicker(const QModelIndex& index)
 {
         if (!m_keywordAdapter || !m_model || m_model->photoId() == 0)
                 return;
-        if (m_keywordPopup)
-                m_keywordPopup->close();
-        m_keywordPopup = new NfKeywordPopup(
+        if (m_keywordPicker)
+                m_keywordPicker->close();
+        m_keywordPicker = new NfKeywordPicker(
                 m_keywordAdapter, m_model->photoId(), this);
-        m_keywordPopup->setAttribute(Qt::WA_DeleteOnClose);
-        auto* const popup = m_keywordPopup;
-        connect(m_keywordPopup, &QObject::destroyed,
-                this, [this, popup] {
-                        if (m_keywordPopup == popup)
-                                m_keywordPopup = nullptr;
+        m_keywordPicker->setAttribute(Qt::WA_DeleteOnClose);
+        auto* const picker = m_keywordPicker;
+        connect(m_keywordPicker, &QObject::destroyed,
+                this, [this, picker] {
+                        if (m_keywordPicker == picker)
+                                m_keywordPicker = nullptr;
                 });
         auto anchorRect = m_tableView->visualRect(index);
         anchorRect.moveTopLeft(
                 m_tableView->viewport()->mapToGlobal(anchorRect.topLeft()));
-        m_keywordPopup->showBelow(anchorRect, m_tableView->screen());
+        m_keywordPicker->showBelow(anchorRect, m_tableView->screen());
 }
 
 } // namespace NfDesktop

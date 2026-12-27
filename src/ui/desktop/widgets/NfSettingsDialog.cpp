@@ -23,7 +23,7 @@
 
 #include "NfSettingsDialog.h"
 
-#include "NfKeywordHierarchyEditor.h"
+#include "metadata/NfKeywordHierarchyEditor.h"
 #include "NfKeywordHierarchyAdapter.h"
 #include "core/NfApplicationPaths.h"
 #include "core/NfSupportedFormats.h"

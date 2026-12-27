@@ -24,7 +24,7 @@
 #include "NfRightPanel.h"
 #include "NfDesktopContext.h"
 #include "NfUiState.h"
-#include "NfImageMetadataPanel.h"
+#include "metadata/NfImageMetadataPanel.h"
 #include "core/NfLogger.h"
 
 #include <QVBoxLayout>

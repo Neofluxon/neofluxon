@@ -23,8 +23,8 @@ set(WIDGETS_HEADERS
     NfLibraryTreeView.h
     NfLibraryBrowser.h
     NfSettingsDialog.h
-    NfKeywordHierarchyEditor.h
-    NfKeywordPopup.h
+    metadata/NfKeywordHierarchyEditor.h
+    metadata/NfKeywordPicker.h
     NfBrowserView.h
     NfFolderView.h
     NfLibraryView.h
@@ -39,9 +39,9 @@ set(WIDGETS_HEADERS
     NfSearchBar.h
     NfSearchCriteriaWidget.h
     # NfBreadcrumbView.h
-    NfImageMetadataPanel.h
-    NfMetadataItemDelegate.h
-    NfMetadataSectionWidget.h
+    metadata/NfImageMetadataPanel.h
+    metadata/NfMetadataItemDelegate.h
+    metadata/NfMetadataSectionWidget.h
     NfPlacesListView.h
     NfStorageListView.h
     NfSourceBrowser.h
@@ -88,8 +88,8 @@ set(WIDGETS_SOURCES
     NfLibraryTreeView.cpp
     NfLibraryBrowser.cpp
     NfSettingsDialog.cpp
-    NfKeywordHierarchyEditor.cpp
-    NfKeywordPopup.cpp
+    metadata/NfKeywordHierarchyEditor.cpp
+    metadata/NfKeywordPicker.cpp
     NfBrowserView.cpp
     NfFolderView.cpp
     NfLibraryView.cpp
@@ -104,9 +104,9 @@ set(WIDGETS_SOURCES
     NfSearchBar.cpp
     NfSearchCriteriaWidget.cpp
  #   NfBreadcrumbView.cpp
-    NfImageMetadataPanel.cpp
-    NfMetadataItemDelegate.cpp
-    NfMetadataSectionWidget.cpp
+    metadata/NfImageMetadataPanel.cpp
+    metadata/NfMetadataItemDelegate.cpp
+    metadata/NfMetadataSectionWidget.cpp
     NfPlacesListView.cpp
     NfStorageListView.cpp
     NfSourceBrowser.cpp
@@ -133,6 +133,7 @@ add_library(${PROJECT_NAME}::DesktopWidgets ALIAS NfDesktopWidgets)
 
 target_include_directories(NfDesktopWidgets PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/metadata
     ${CMAKE_CURRENT_SOURCE_DIR}/../utils
     ${CMAKE_CURRENT_SOURCE_DIR}/..
 )

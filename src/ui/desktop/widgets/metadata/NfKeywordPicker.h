@@ -1,5 +1,5 @@
 /**
- * File name: NfKeywordPopup.h
+ * File name: NfKeywordPicker.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -20,8 +20,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef NF_KEYWORD_POPUP_H
-#define NF_KEYWORD_POPUP_H
+#ifndef NF_KEYWORD_PICKER_H
+#define NF_KEYWORD_PICKER_H
 
 #include <QFrame>
 #include <QList>
@@ -40,6 +40,7 @@ class QRect;
 class QScreen;
 class QStackedWidget;
 class QTreeView;
+class QVBoxLayout;
 class QWidget;
 
 namespace NfUi {
@@ -50,12 +51,12 @@ namespace NfDesktop {
 
 class NfKeywordHierarchyModel;
 
-class NfKeywordPopup : public QFrame
+class NfKeywordPicker : public QFrame
 {
         Q_OBJECT
 
 public:
-        explicit NfKeywordPopup(NfUi::NfKeywordHierarchyAdapter* adapter,
+        explicit NfKeywordPicker(NfUi::NfKeywordHierarchyAdapter* adapter,
                                 quint64 photoId,
                                 QWidget* parent = nullptr);
         void showBelow(const QRect& anchorGlobalRect, QScreen* screen);
@@ -66,6 +67,10 @@ signals:
 
 private:
         void setupUi();
+        void setupSearchPage();
+        void setupBrowsePage();
+        void setupCreationForm(QVBoxLayout* layout);
+        void connectSignals();
         void refreshSearchResults();
         void refreshRecentKeywords();
         void refreshParentSelector();
@@ -104,4 +109,4 @@ private:
 
 } // namespace NfDesktop
 
-#endif // NF_KEYWORD_POPUP_H
+#endif // NF_KEYWORD_PICKER_H

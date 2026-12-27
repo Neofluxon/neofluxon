@@ -2079,7 +2079,7 @@ QPushButton#ArchiveConfirmButton:hover {
     background-color: #d45a67;
 }
 
-QFrame#NfKeywordPopup {
+QFrame#NfKeywordPicker {
     background-color: #20222e;
     border: 1px solid #404452;
     border-radius: 6px;
@@ -2144,7 +2144,7 @@ QLabel#KeywordSectionHeader {
     letter-spacing: 0.6px;
 }
 
-QLabel#KeywordPopupHint,
+QLabel#KeywordPickerHint,
 QLabel#KeywordCreationHeading {
     background-color: transparent;
     color: #8e95a8;

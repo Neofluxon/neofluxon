@@ -38,7 +38,7 @@ class NfKeywordHierarchyAdapter;
 namespace NfDesktop {
 
 class NfPhotoMetadataModel;
-class NfKeywordPopup;
+class NfKeywordPicker;
 
 class NfMetadataSectionWidget : public QWidget
 {
@@ -53,7 +53,7 @@ public:
 
 private:
     void setupUi();
-    void showKeywordPopup(const QModelIndex& index);
+    void showKeywordPicker(const QModelIndex& index);
 
     NfPhotoMetadataModel* m_model{nullptr};
     NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
@@ -61,7 +61,7 @@ private:
     QTableView* m_tableView{nullptr};
     QLabel* m_keyColorProbe{nullptr};
     QLabel* m_valueColorProbe{nullptr};
-    NfKeywordPopup* m_keywordPopup{nullptr};
+    NfKeywordPicker* m_keywordPicker{nullptr};
 };
 
 } // namespace NfDesktop
