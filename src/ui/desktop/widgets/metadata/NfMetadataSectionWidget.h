@@ -25,11 +25,13 @@
 #define NF_METADATA_SECTION_WIDGET_H
 
 #include <QWidget>
+#include <QPointer>
 #include <QSet>
 #include <QString>
 
 class QTableView;
 class QLabel;
+class QModelIndex;
 
 namespace NfUi {
 class NfKeywordHierarchyAdapter;
@@ -38,6 +40,7 @@ class NfKeywordHierarchyAdapter;
 namespace NfDesktop {
 
 class NfPhotoMetadataModel;
+class NfKeywordChipsWidget;
 class NfKeywordPicker;
 
 class NfMetadataSectionWidget : public QWidget
@@ -54,6 +57,9 @@ public:
 private:
     void setupUi();
     void showKeywordPicker(const QModelIndex& index);
+    void refreshKeywordChips();
+    QModelIndex keywordValueIndex() const;
+    void resizeKeywordRow();
 
     NfPhotoMetadataModel* m_model{nullptr};
     NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
@@ -62,6 +68,7 @@ private:
     QLabel* m_keyColorProbe{nullptr};
     QLabel* m_valueColorProbe{nullptr};
     NfKeywordPicker* m_keywordPicker{nullptr};
+    QPointer<NfKeywordChipsWidget> m_keywordChips;
 };
 
 } // namespace NfDesktop

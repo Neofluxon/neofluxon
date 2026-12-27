@@ -27,16 +27,24 @@
 #include "NfPhotoMetadataModel.h"
 #include "NfMetadataFilterProxy.h"
 #include "NfKeywordPicker.h"
+#include "NfKeywordChipsWidget.h"
 #include "NfKeywordHierarchyAdapter.h"
 
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QTableView>
 #include <QHeaderView>
+#include <QToolButton>
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QUrl>
 #include <QDebug>
+#include <QTimer>
+#include <QStringList>
+
+#include <algorithm>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace NfDesktop {
 
@@ -57,6 +65,7 @@ void NfMetadataSectionWidget::setModel(NfPhotoMetadataModel* model)
         m_model = model;
         if (!m_model) {
                 m_tableView->setModel(nullptr);
+                m_keywordChips = nullptr;
                 return;
         }
 
@@ -68,6 +77,7 @@ void NfMetadataSectionWidget::setModel(NfPhotoMetadataModel* model)
                          this,
                          [this] {
                                  m_tableView->resizeRowsToContents();
+                                 refreshKeywordChips();
                                  m_tableView->updateGeometry();
                          });
         m_tableView->resizeRowsToContents();
@@ -77,6 +87,7 @@ void NfMetadataSectionWidget::setModel(NfPhotoMetadataModel* model)
         header->setSectionResizeMode(0, QHeaderView::ResizeToContents);
         header->setSectionResizeMode(1, QHeaderView::Stretch);
         m_tableView->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+        refreshKeywordChips();
 }
 
 void NfMetadataSectionWidget::setupUi()
@@ -105,19 +116,12 @@ void NfMetadataSectionWidget::setupUi()
         m_tableView->setEditTriggers(QAbstractItemView::DoubleClicked
                                      | QAbstractItemView::EditKeyPressed);
         m_tableView->setItemDelegate(new NfMetadataItemDelegate(this, m_tableView));
-        QObject::connect(m_tableView,
-                         &QTableView::clicked,
+        QObject::connect(m_tableView->horizontalHeader(),
+                         &QHeaderView::sectionResized,
                          this,
-                         [this](const QModelIndex& index) {
-                                 if (!index.isValid()
-                                     || index.column() != 1
-                                     || m_tableView->model()
-                                                        ->index(index.row(), 0)
-                                                        .data()
-                                                        .toString()
-                                                != tr("Keywords"))
-                                         return;
-                                 showKeywordPicker(index);
+                         [this](int logicalIndex, int, int) {
+                                 if (logicalIndex == 1)
+                                         resizeKeywordRow();
                          });
         QObject::connect(m_tableView,
                          &QTableView::doubleClicked,
@@ -145,6 +149,117 @@ void NfMetadataSectionWidget::setupUi()
         layout->addWidget(m_tableView);
 }
 
+QModelIndex NfMetadataSectionWidget::keywordValueIndex() const
+{
+        const auto* model = m_tableView->model();
+        if (!model)
+                return {};
+
+        for (int row = 0; row < model->rowCount(); ++row) {
+                if (model->index(row, 0).data().toString() == tr("Keywords"))
+                        return model->index(row, 1);
+        }
+        return {};
+}
+
+void NfMetadataSectionWidget::refreshKeywordChips()
+{
+        const auto index = keywordValueIndex();
+        if (!index.isValid() || !m_keywordAdapter || !m_model)
+                return;
+
+        std::vector<std::int64_t> assignedIds;
+        std::vector<NfCore::NfKeywordEntry> entries;
+        if (!m_keywordAdapter->assignedKeywordIds(m_model->photoId(), assignedIds)
+            || !m_keywordAdapter->keywordEntries(entries)) {
+                qWarning() << "Could not load assigned keywords for the photo.";
+                return;
+        }
+
+        std::unordered_set<std::int64_t> assigned(
+                assignedIds.begin(), assignedIds.end());
+        std::unordered_map<std::int64_t, const NfCore::NfKeywordEntry*> byId;
+        byId.reserve(entries.size());
+        for (const auto& entry : entries)
+                byId.emplace(entry.id, &entry);
+
+        QVector<NfKeywordChip> chips;
+        for (const auto& entry : entries) {
+                if (!assigned.contains(entry.id))
+                        continue;
+
+                QStringList pathParts;
+                std::unordered_set<std::int64_t> visited;
+                auto current = &entry;
+                while (current && visited.insert(current->id).second) {
+                        pathParts.prepend(QString::fromStdString(current->name));
+                        if (current->parentId < 0)
+                                break;
+                        const auto parent = byId.find(current->parentId);
+                        if (parent == byId.end()) {
+                                qWarning() << "Keyword hierarchy is missing parent"
+                                           << current->parentId;
+                                break;
+                        }
+                        current = parent->second;
+                }
+
+                chips.push_back({entry.id,
+                                 pathParts.join(QStringLiteral(" > "))});
+        }
+
+        if (!m_keywordChips) {
+                m_keywordChips = new NfKeywordChipsWidget;
+                connect(m_keywordChips,
+                        &NfKeywordChipsWidget::addKeywordRequested,
+                        this,
+                        [this] {
+                                const auto valueIndex = keywordValueIndex();
+                                if (valueIndex.isValid())
+                                        showKeywordPicker(valueIndex);
+                        });
+                connect(m_keywordChips,
+                        &NfKeywordChipsWidget::removeKeywordRequested,
+                        this,
+                        [this](qint64 keywordId) {
+                                QTimer::singleShot(0, this, [this, keywordId] {
+                                        if (!m_keywordAdapter || !m_model
+                                            || !m_keywordAdapter->assignKeyword(
+                                                    m_model->photoId(),
+                                                    keywordId,
+                                                    false)) {
+                                                qWarning() << "Could not remove keyword"
+                                                           << keywordId
+                                                           << "from the photo.";
+                                                return;
+                                        }
+                                        refreshKeywordChips();
+                                });
+                        });
+        }
+
+        m_keywordChips->setKeywords(chips);
+        if (m_tableView->indexWidget(index) != m_keywordChips.data())
+                m_tableView->setIndexWidget(index, m_keywordChips);
+        resizeKeywordRow();
+}
+
+void NfMetadataSectionWidget::resizeKeywordRow()
+{
+        if (!m_keywordChips)
+                return;
+        const auto index = keywordValueIndex();
+        if (!index.isValid())
+                return;
+
+        const int contentWidth = std::max(0, m_tableView->columnWidth(1) - 6);
+        const int height = m_keywordChips->heightForWidth(contentWidth);
+        m_tableView->setRowHeight(index.row(),
+                                  std::max(height + 4,
+                                           m_tableView->verticalHeader()
+                                                   ->minimumSectionSize()));
+}
+
 void NfMetadataSectionWidget::showKeywordPicker(const QModelIndex& index)
 {
         if (!m_keywordAdapter || !m_model || m_model->photoId() == 0)
@@ -155,6 +270,12 @@ void NfMetadataSectionWidget::showKeywordPicker(const QModelIndex& index)
                 m_keywordAdapter, m_model->photoId(), this);
         m_keywordPicker->setAttribute(Qt::WA_DeleteOnClose);
         auto* const picker = m_keywordPicker;
+        connect(m_keywordPicker, &NfKeywordPicker::keywordAssigned,
+                this, [this](const QString&, bool) {
+                        QTimer::singleShot(0, this, [this] {
+                                refreshKeywordChips();
+                        });
+                });
         connect(m_keywordPicker, &QObject::destroyed,
                 this, [this, picker] {
                         if (m_keywordPicker == picker)

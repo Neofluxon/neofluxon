@@ -1,4 +1,54 @@
 /* ================ Metadata panel ================ */
+
+QWidget#KeywordChipsWidget,
+QWidget#KeywordChipFlow {
+    background-color: transparent;
+}
+
+QFrame#KeywordChip {
+    background-color: #20262d;
+    border: 1px solid #34404a;
+    border-radius: 3px;
+}
+
+QLabel#KeywordChipBreadcrumb {
+    background-color: transparent;
+    color: #89949c;
+    font-size: 9px;
+}
+
+QLabel#KeywordChipLabel {
+    background-color: transparent;
+    color: #e2e8ec;
+    font-size: 12px;
+}
+
+QToolButton#KeywordChipAddButton {
+    background-color: #287ea0;
+    border: 1px solid #38bdf8;
+    border-radius: 4px;
+    color: #ffffff;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 20px;
+    max-height: 20px;
+    padding: 0;
+}
+
+QToolButton#KeywordChipAddButton:hover {
+    background-color: #3296ba;
+}
+
+QToolButton#KeywordChipRemoveButton {
+    background-color: transparent;
+    border: none;
+    color: #8e95a8;
+    padding: 0;
+}
+
+QToolButton#KeywordChipRemoveButton:hover {
+    color: #ffffff;
+}
 #NfPanel #NfImageMetadataPanel {
     background-color: #1e1f28;
 }

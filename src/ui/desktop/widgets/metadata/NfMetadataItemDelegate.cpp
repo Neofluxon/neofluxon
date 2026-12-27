@@ -23,14 +23,10 @@
 
 #include "NfMetadataItemDelegate.h"
 
-#include <QApplication>
 #include <QLabel>
 #include <QComboBox>
 #include <QLineEdit>
-#include <QPainter>
 #include <QPalette>
-#include <QStyle>
-#include <QStyleOptionButton>
 #include <QWidget>
 
 namespace NfDesktop {
@@ -115,11 +111,6 @@ void NfMetadataItemDelegate::paint(QPainter* painter,
         QStyleOptionViewItem itemOption{option};
         initStyleOption(&itemOption, index);
 
-        const bool keywordCell = index.column() == 1
-                && index.siblingAtColumn(0).data().toString() == tr("Keywords");
-        if (keywordCell)
-                itemOption.rect.adjust(0, 0, -28, 0);
-
         if (m_styleSource) {
                 const auto probeName = index.column() == 0
                         ? QStringLiteral("metadataKeyColorProbe")
@@ -135,20 +126,6 @@ void NfMetadataItemDelegate::paint(QPainter* painter,
         }
 
         QStyledItemDelegate::paint(painter, itemOption, index);
-
-        if (keywordCell) {
-                QStyleOptionButton button;
-                button.rect = QRect(option.rect.right() - 25,
-                                    option.rect.top() + 3,
-                                    22,
-                                    option.rect.height() - 6);
-                button.text = QStringLiteral("+");
-                button.state = QStyle::State_Enabled | QStyle::State_Raised;
-                auto* style = option.widget
-                        ? option.widget->style() : QApplication::style();
-                style->drawControl(QStyle::CE_PushButton, &button, painter,
-                                   option.widget);
-        }
 }
 
 } // namespace NfDesktop

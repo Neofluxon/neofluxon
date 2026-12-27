@@ -41,6 +41,7 @@
 #include <QRect>
 #include <QScreen>
 #include <QStackedWidget>
+#include <QTimer>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -244,13 +245,21 @@ void NfKeywordPicker::connectSignals()
                          &QListWidget::itemClicked,
                          this,
                          [this](QListWidgetItem* item) {
-                                 toggleKeyword(item->data(Qt::UserRole).toLongLong());
+                                 const auto keywordId =
+                                         item->data(Qt::UserRole).toLongLong();
+                                 QTimer::singleShot(0, this, [this, keywordId] {
+                                         toggleKeyword(keywordId);
+                                 });
                          });
         QObject::connect(m_matchesList,
                          &QListWidget::itemClicked,
                          this,
                          [this](QListWidgetItem* item) {
-                                 toggleKeyword(item->data(Qt::UserRole).toLongLong());
+                                 const auto keywordId =
+                                         item->data(Qt::UserRole).toLongLong();
+                                 QTimer::singleShot(0, this, [this, keywordId] {
+                                         toggleKeyword(keywordId);
+                                 });
                          });
         QObject::connect(m_browseButton,
                          &QPushButton::clicked,
@@ -268,7 +277,10 @@ void NfKeywordPicker::connectSignals()
                          &QTreeView::clicked,
                          this,
                          [this](const QModelIndex& index) {
-                                 toggleKeyword(m_model->keywordId(index));
+                                 const auto keywordId = m_model->keywordId(index);
+                                 QTimer::singleShot(0, this, [this, keywordId] {
+                                         toggleKeyword(keywordId);
+                                 });
                          });
         QObject::connect(m_createAction,
                          &QPushButton::clicked,
