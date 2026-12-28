@@ -50,19 +50,20 @@ NfPhotoMetadataTask::TaskStatus NfPhotoMetadataTask::execute()
         if (m_database) {
                 NfDatabase::Transaction tx(
                         m_database, NfDatabase::Transaction::Mode::LockOnly);
-                NfPhotoMetadata iptcMetadata;
+                NfPhotoMetadata databaseMetadata;
                 if (m_database->getImageIptcMetadata(
-                            m_photo.id().value(), iptcMetadata)) {
-                        if (!iptcMetadata.title.empty())
-                                metadata->title = std::move(iptcMetadata.title);
-                        if (!iptcMetadata.author.empty())
-                                metadata->author = std::move(iptcMetadata.author);
-                        if (!iptcMetadata.license.empty())
-                                metadata->license = std::move(iptcMetadata.license);
-                        if (!iptcMetadata.description.empty())
+                            m_photo.id().value(), databaseMetadata)) {
+                        if (!databaseMetadata.title.empty())
+                                metadata->title = std::move(databaseMetadata.title);
+                        if (!databaseMetadata.author.empty())
+                                metadata->author = std::move(databaseMetadata.author);
+                        if (!databaseMetadata.license.empty())
+                                metadata->license = std::move(databaseMetadata.license);
+                        if (!databaseMetadata.description.empty())
                                 metadata->description =
-                                        std::move(iptcMetadata.description);
-                        metadata->tags = std::move(iptcMetadata.tags);
+                                        std::move(databaseMetadata.description);
+                        metadata->keywordsPaths =
+                                std::move(databaseMetadata.keywordsPaths);
                 }
         }
 

@@ -28,10 +28,13 @@
 #include "core/metadata/NfPhotoMetadata.h"
 
 #include <QAbstractTableModel>
+#include <QMetaType>
 #include <QString>
 #include <QVector>
 
 #include <chrono>
+#include <cstdint>
+#include <vector>
 
 namespace NfCore {
 class NfPhotoId;
@@ -39,10 +42,16 @@ class NfPhotoId;
 
 namespace NfUi {
 class NfContext;
+class NfKeywordHierarchyAdapter;
 class NfPhotoProvider;
 }
 
 namespace NfDesktop {
+
+struct NfKeywordChip {
+        std::int64_t id;
+        QString path;
+};
 
 class NfPhotoMetadataModel : public QAbstractTableModel
 {
@@ -51,7 +60,8 @@ class NfPhotoMetadataModel : public QAbstractTableModel
 public:
         enum Roles {
                 IsHeaderRole = Qt::UserRole + 1,
-                IsKeywordRowRole
+                IsKeywordRowRole,
+                KeywordChipsRole
         };
 
         explicit NfPhotoMetadataModel(NfUi::NfContext* ctx, QObject* parent = nullptr);
@@ -79,7 +89,6 @@ protected:
         QString formatShutterSpeed(double seconds);
 
 private:
-
         struct MetadataItem {
                 QString key;
                 QString value;
@@ -93,13 +102,15 @@ private:
         };
 
         NfUi::NfContext* m_context;
+        NfUi::NfKeywordHierarchyAdapter* m_keywordHierarchyAdapter;
         NfUi::NfPhotoProvider *m_photoProvider;
         NfCore::NfPhoto m_photo;
         NfCore::NfPhotoMetadata m_metadata;
         QVector<MetadataItem> m_items;
-        quint64 m_pendingKeywordSidecarPhotoId{0};
 };
 
 } // namespace NfDesktop
+
+Q_DECLARE_METATYPE(NfDesktop::NfKeywordChip)
 
 #endif // NF_PHOTO_METADATA_MODEL_H

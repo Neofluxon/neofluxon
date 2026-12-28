@@ -80,7 +80,9 @@ void mergeSidecarMetadata(NfPhotoMetadata& metadata,
         merge(metadata.longitude, sidecarMetadata.longitude);
         merge(metadata.altitude, sidecarMetadata.altitude);
         merge(metadata.rating, sidecarMetadata.rating);
-        mergeString(metadata.tags, sidecarMetadata.tags);
+        if (!sidecarMetadata.keywords.empty()
+            && (overwriteExisting || metadata.keywords.empty()))
+                metadata.keywords = sidecarMetadata.keywords;
         merge(metadata.favorite, sidecarMetadata.favorite);
         merge(metadata.pickStatus, sidecarMetadata.pickStatus);
         mergeString(metadata.title, sidecarMetadata.title);

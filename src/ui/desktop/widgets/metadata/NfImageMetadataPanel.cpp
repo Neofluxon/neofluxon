@@ -119,7 +119,8 @@ void NfImageMetadataPanel::setupUi()
                                          state->setMetadataSectionExpanded(key, expanded);
                                  });
                 section->setContent(new NfMetadataSectionWidget(
-                        m_model, allowedKeys,
+                        m_model,
+                        allowedKeys,
                         keywordPopup
                                 ? m_context.uiContext->keywordHierarchyAdapter
                                 : nullptr));

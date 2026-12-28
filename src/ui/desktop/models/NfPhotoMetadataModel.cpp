@@ -36,9 +36,12 @@
 #include "core/utils/NfFileUtils.h"
 
 #include <QDateTime>
+#include <QDebug>
+#include <QStringList>
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 using namespace NfCore;
 using namespace NfUi;
@@ -48,6 +51,7 @@ namespace NfDesktop {
 NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
         : QAbstractTableModel(parent)
         , m_context{ctx}
+        , m_keywordHierarchyAdapter{m_context->keywordHierarchyAdapter}
 {
         QObject::connect(m_context->metadataProvider,
                          &NfMetadataProvider::metadataUpdated,
@@ -68,15 +72,13 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          this,
                          &NfPhotoMetadataModel::setPhoto);
 
-        QObject::connect(m_context->keywordHierarchyAdapter,
+        QObject::connect(m_keywordHierarchyAdapter,
                          &NfKeywordHierarchyAdapter::photoKeywordsChanged,
                          this,
                          [this](quint64 photoId) {
-                                 if (m_photo.id().value() == photoId) {
-                                         m_pendingKeywordSidecarPhotoId = photoId;
+                                 if (m_photo.id().value() == photoId)
                                          m_context->metadataProvider->getMetadata(
                                                  m_photo);
-                                 }
                          });
 }
 
@@ -127,6 +129,19 @@ QVariant NfPhotoMetadataModel::data(const QModelIndex& index, int role) const
                         return QString::fromStdString(m_metadata.description);
         } else if (role == IsKeywordRowRole) {
                 return item.key == tr("Keywords");
+        } else if (role == KeywordChipsRole
+                   && index.column() == 1
+                   && item.key == tr("Keywords")) {
+                if (m_metadata.keywordsPaths.empty())
+                        return {};
+
+                QVariantList chipList;
+                for (const auto& keywordPath : m_metadata.keywordsPaths)
+                        chipList.push_back(QVariant::fromValue(
+                                NfKeywordChip{
+                                        keywordPath.id,
+                                        QString::fromStdString(keywordPath.path)}));
+                return chipList;
         } else if (role == IsHeaderRole) {
                 return item.isHeader;
         }
@@ -239,34 +254,6 @@ void NfPhotoMetadataModel::metadataUpdated(const NfPhotoId &photoId,
         beginResetModel();
         setupMetadata(metadata);
         endResetModel();
-        if (m_pendingKeywordSidecarPhotoId == photoId.value()) {
-                m_pendingKeywordSidecarPhotoId = 0;
-                auto sidecarMetadata = metadata;
-                sidecarMetadata.keywordsChanged = true;
-                std::vector<int64_t> assignedIds;
-                std::vector<NfKeywordEntry> entries;
-                if (m_context->keywordHierarchyAdapter
-                    && m_context->keywordHierarchyAdapter->assignedKeywordIds(
-                            photoId.value(), assignedIds)
-                    && m_context->keywordHierarchyAdapter->keywordEntries(entries)) {
-                        std::vector<std::string> assignedNames;
-                        for (const auto& entry : entries) {
-                                if (std::find(assignedIds.begin(),
-                                              assignedIds.end(),
-                                              entry.id) != assignedIds.end())
-                                        assignedNames.push_back(entry.name);
-                        }
-                        std::string tags;
-                        for (std::size_t i = 0; i < assignedNames.size(); ++i) {
-                                if (i != 0)
-                                        tags += ", ";
-                                tags += assignedNames[i];
-                        }
-                        sidecarMetadata.tags = std::move(tags);
-                }
-                m_context->metadataProvider->updateMetadata(
-                        m_photo, sidecarMetadata, false);
-        }
 }
 
 void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata)
@@ -385,8 +372,11 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
                             QString::fromStdString(metadata.author));
         m_items.emplaceBack(tr("Copyright"),
                             QString::fromStdString(metadata.license));
+        QStringList keywordPaths;
+        for (const auto& keywordPath : metadata.keywordsPaths)
+                keywordPaths.push_back(QString::fromStdString(keywordPath.path));
         m_items.emplaceBack(tr("Keywords"),
-                            QString::fromStdString(metadata.tags));
+                            keywordPaths.join(QStringLiteral(", ")));
 
         // Technical
         m_items.emplaceBack(tr("Bit depth"),

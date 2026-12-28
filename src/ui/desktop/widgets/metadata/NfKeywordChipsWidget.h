@@ -23,10 +23,10 @@
 #ifndef NF_KEYWORD_CHIPS_WIDGET_H
 #define NF_KEYWORD_CHIPS_WIDGET_H
 
-#include <QVector>
+#include "NfPhotoMetadataModel.h"
+
 #include <QWidget>
 
-#include <cstdint>
 #include <vector>
 
 class QToolButton;
@@ -34,11 +34,6 @@ class QToolButton;
 namespace NfDesktop {
 
 class NfFlowContainer;
-
-struct NfKeywordChip {
-        std::int64_t id;
-        QString path;
-};
 
 class NfKeywordChipsWidget : public QWidget
 {

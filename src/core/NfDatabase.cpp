@@ -35,6 +35,7 @@
 #include <cctype>
 #include <iostream>
 #include <chrono>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -52,30 +53,53 @@ sqliteColumnTimePoint(sqlite3_stmt* stmt, int index)
         return time_point{std::chrono::seconds{timestamp}};
 }
 
-std::vector<std::string> splitKeywords(std::string_view input)
+bool associateKeyword(sqlite3* db,
+                      std::uint64_t imageId,
+                      const std::string& keyword)
 {
-        std::vector<std::string> result;
-        std::size_t start = 0;
-        while (start < input.size()) {
-                const auto separator = input.find(',', start);
-                const auto end = separator == std::string_view::npos
-                        ? input.size()
-                        : separator;
-                auto first = input.data() + start;
-                auto last = input.data() + end;
-                while (first != last
-                       && std::isspace(static_cast<unsigned char>(*first)))
-                        ++first;
-                while (last != first
-                       && std::isspace(static_cast<unsigned char>(last[-1])))
-                        --last;
-                if (first != last)
-                        result.emplace_back(first, last);
-                if (separator == std::string_view::npos)
-                        break;
-                start = separator + 1;
+        sqlite3_stmt* stmt = nullptr;
+        constexpr auto insertSql =
+                "INSERT OR IGNORE INTO keywords (name, parent_id) VALUES (?, NULL);";
+        if (sqlite3_prepare_v2(db, insertSql, -1, &stmt, nullptr) != SQLITE_OK)
+                return false;
+        auto result = sqlite3_bind_text(
+                stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+        if (result != SQLITE_DONE)
+                return false;
+
+        constexpr auto findSql = R"(
+            SELECT id FROM keywords
+            WHERE parent_id IS NULL AND name = ? COLLATE NOCASE
+            LIMIT 1;
+        )";
+        if (sqlite3_prepare_v2(db, findSql, -1, &stmt, nullptr) != SQLITE_OK)
+                return false;
+        result = sqlite3_bind_text(
+                stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        if (result != SQLITE_ROW) {
+                sqlite3_finalize(stmt);
+                return false;
         }
-        return result;
+        const auto keywordId = sqlite3_column_int64(stmt, 0);
+        sqlite3_finalize(stmt);
+
+        constexpr auto sql =
+                "INSERT OR IGNORE INTO image_keywords "
+                "(image_id, keyword_id) VALUES (?, ?);";
+        if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
+                return false;
+        result = sqlite3_bind_int64(stmt, 1, imageId);
+        if (result == SQLITE_OK)
+                result = sqlite3_bind_int64(stmt, 2, keywordId);
+        if (result == SQLITE_OK)
+                result = sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+        return result == SQLITE_DONE;
 }
 
 } // namespace
@@ -1205,7 +1229,7 @@ bool NfDatabase::saveImageIptcMetadata(
                         return false;
         }
 
-        const auto keywords = splitKeywords(metadata.tags);
+        const auto& keywords = metadata.keywords;
         if (replaceKeywords) {
                 constexpr auto deleteKeywordsSql =
                         "DELETE FROM image_keywords WHERE image_id = ?;";
@@ -1227,66 +1251,8 @@ bool NfDatabase::saveImageIptcMetadata(
         }
 
         for (const auto& keyword : keywords) {
-                constexpr auto insertKeywordSql =
-                        "INSERT OR IGNORE INTO keywords (name, parent_id) "
-                        "VALUES (?, NULL);";
-                if (sqlite3_prepare_v2(m_db, insertKeywordSql, -1,
-                                       &stmt, nullptr) != SQLITE_OK) {
-                        NF_LOG_ERROR("can't prepare keyword insert: "
-                                     << sqlite3_errmsg(m_db));
-                        return false;
-                }
-                auto result = sqlite3_bind_text(
-                        stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
-                if (result == SQLITE_OK)
-                        result = sqlite3_step(stmt);
-                sqlite3_finalize(stmt);
-                if (result != SQLITE_DONE) {
+                if (!associateKeyword(m_db, imageId, keyword)) {
                         NF_LOG_ERROR("can't save keyword: " << keyword);
-                        return false;
-                }
-
-                constexpr auto findKeywordSql = R"(
-                    SELECT id FROM keywords
-                    WHERE parent_id IS NULL AND name = ? COLLATE NOCASE
-                    LIMIT 1;
-                )";
-                if (sqlite3_prepare_v2(m_db, findKeywordSql, -1,
-                                       &stmt, nullptr) != SQLITE_OK) {
-                        NF_LOG_ERROR("can't prepare keyword lookup: "
-                                     << sqlite3_errmsg(m_db));
-                        return false;
-                }
-                result = sqlite3_bind_text(
-                        stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
-                if (result == SQLITE_OK)
-                        result = sqlite3_step(stmt);
-                if (result != SQLITE_ROW) {
-                        NF_LOG_ERROR("can't find saved keyword: " << keyword);
-                        sqlite3_finalize(stmt);
-                        return false;
-                }
-                const auto keywordId = sqlite3_column_int64(stmt, 0);
-                sqlite3_finalize(stmt);
-
-                constexpr auto associateKeywordSql =
-                        "INSERT OR IGNORE INTO image_keywords "
-                        "(image_id, keyword_id) VALUES (?, ?);";
-                if (sqlite3_prepare_v2(m_db, associateKeywordSql, -1,
-                                       &stmt, nullptr) != SQLITE_OK) {
-                        NF_LOG_ERROR("can't prepare keyword association: "
-                                     << sqlite3_errmsg(m_db));
-                        return false;
-                }
-                result = sqlite3_bind_int64(stmt, 1, imageId);
-                if (result == SQLITE_OK)
-                        result = sqlite3_bind_int64(stmt, 2, keywordId);
-                if (result == SQLITE_OK)
-                        result = sqlite3_step(stmt);
-                sqlite3_finalize(stmt);
-                if (result != SQLITE_DONE) {
-                        NF_LOG_ERROR("can't associate keyword with image: "
-                                     << keyword);
                         return false;
                 }
         }
@@ -1309,14 +1275,7 @@ bool NfDatabase::getImageIptcMetadata(
                 iptc.title,
                 iptc.creator,
                 iptc.copyright,
-                iptc.caption,
-                COALESCE((
-                    SELECT GROUP_CONCAT(keyword.name, ', ')
-                    FROM image_keywords AS image_keyword
-                    JOIN keywords AS keyword
-                      ON keyword.id = image_keyword.keyword_id
-                    WHERE image_keyword.image_id = image.id
-                ), '')
+                iptc.caption
             FROM images AS image
             LEFT JOIN image_iptc AS iptc ON iptc.image_id = image.id
             WHERE image.photo_id = ?
@@ -1357,8 +1316,52 @@ bool NfDatabase::getImageIptcMetadata(
         metadata.author = readText(3);
         metadata.license = readText(4);
         metadata.description = readText(5);
-        metadata.tags = readText(6);
+        metadata.keywordsPaths.clear();
+        sqlite3_finalize(stmt);
 
+        constexpr auto keywordPathsSql = R"(
+            WITH RECURSIVE keyword_path(id, path) AS (
+                SELECT id, name
+                FROM keywords
+                WHERE parent_id IS NULL
+                UNION ALL
+                SELECT child.id, keyword_path.path || ' > ' || child.name
+                FROM keywords AS child
+                JOIN keyword_path ON child.parent_id = keyword_path.id
+            )
+            SELECT keyword_path.id, keyword_path.path
+            FROM image_keywords
+            JOIN keyword_path ON keyword_path.id = image_keywords.keyword_id
+            JOIN images ON images.id = image_keywords.image_id
+            WHERE images.photo_id = ?
+            ORDER BY keyword_path.path COLLATE NOCASE;
+        )";
+        if (sqlite3_prepare_v2(m_db, keywordPathsSql, -1, &stmt, nullptr)
+            != SQLITE_OK) {
+                NF_LOG_ERROR("can't prepare keyword path query: "
+                             << sqlite3_errmsg(m_db));
+                return false;
+        }
+        if (sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(photoId))
+            != SQLITE_OK) {
+                NF_LOG_ERROR("can't bind keyword path query: "
+                             << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
+        int keywordResult = SQLITE_OK;
+        while ((keywordResult = sqlite3_step(stmt)) == SQLITE_ROW) {
+                const auto* path = reinterpret_cast<const char*>(
+                        sqlite3_column_text(stmt, 1));
+                if (path)
+                        metadata.keywordsPaths.push_back({
+                                sqlite3_column_int64(stmt, 0), path});
+        }
+        if (keywordResult != SQLITE_DONE) {
+                NF_LOG_ERROR("can't read keyword paths: " << sqlite3_errmsg(m_db));
+                sqlite3_finalize(stmt);
+                return false;
+        }
         sqlite3_finalize(stmt);
         return true;
 }
@@ -1456,67 +1459,9 @@ bool NfDatabase::updateImageIptcMetadata(
                 return false;
         }
 
-        for (const auto& keyword : splitKeywords(metadata.tags)) {
-                constexpr auto insertKeywordSql =
-                        "INSERT OR IGNORE INTO keywords (name, parent_id) "
-                        "VALUES (?, NULL);";
-                if (sqlite3_prepare_v2(m_db, insertKeywordSql, -1,
-                                       &stmt, nullptr) != SQLITE_OK) {
-                        NF_LOG_ERROR("can't prepare keyword insert: "
-                                     << sqlite3_errmsg(m_db));
-                        return false;
-                }
-                result = sqlite3_bind_text(
-                        stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
-                if (result == SQLITE_OK)
-                        result = sqlite3_step(stmt);
-                sqlite3_finalize(stmt);
-                if (result != SQLITE_DONE) {
+        for (const auto& keyword : metadata.keywords) {
+                if (!associateKeyword(m_db, imageId, keyword)) {
                         NF_LOG_ERROR("can't save keyword: " << keyword);
-                        return false;
-                }
-
-                constexpr auto findKeywordSql = R"(
-                    SELECT id FROM keywords
-                    WHERE parent_id IS NULL AND name = ? COLLATE NOCASE
-                    LIMIT 1;
-                )";
-                if (sqlite3_prepare_v2(m_db, findKeywordSql, -1,
-                                       &stmt, nullptr) != SQLITE_OK) {
-                        NF_LOG_ERROR("can't prepare keyword lookup: "
-                                     << sqlite3_errmsg(m_db));
-                        return false;
-                }
-                result = sqlite3_bind_text(
-                        stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
-                if (result == SQLITE_OK)
-                        result = sqlite3_step(stmt);
-                if (result != SQLITE_ROW) {
-                        NF_LOG_ERROR("can't find saved keyword: " << keyword);
-                        sqlite3_finalize(stmt);
-                        return false;
-                }
-                const auto keywordId = sqlite3_column_int64(stmt, 0);
-                sqlite3_finalize(stmt);
-
-                constexpr auto associateKeywordSql =
-                        "INSERT OR IGNORE INTO image_keywords "
-                        "(image_id, keyword_id) VALUES (?, ?);";
-                if (sqlite3_prepare_v2(m_db, associateKeywordSql, -1,
-                                       &stmt, nullptr) != SQLITE_OK) {
-                        NF_LOG_ERROR("can't prepare keyword association: "
-                                     << sqlite3_errmsg(m_db));
-                        return false;
-                }
-                result = sqlite3_bind_int64(stmt, 1, imageId);
-                if (result == SQLITE_OK)
-                        result = sqlite3_bind_int64(stmt, 2, keywordId);
-                if (result == SQLITE_OK)
-                        result = sqlite3_step(stmt);
-                sqlite3_finalize(stmt);
-                if (result != SQLITE_DONE) {
-                        NF_LOG_ERROR("can't associate keyword with image: "
-                                     << keyword);
                         return false;
                 }
         }

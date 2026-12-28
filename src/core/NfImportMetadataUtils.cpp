@@ -26,9 +26,46 @@
 #include "metadata/NfPhotoMetadataExtractor.h"
 #include "metadata/NfSidecar.h"
 
+#include <cctype>
 #include <filesystem>
+#include <string_view>
+#include <vector>
 
 namespace NfCore {
+
+namespace {
+
+std::vector<std::string> splitKeywords(std::string_view keywordText)
+{
+        std::vector<std::string> keywords;
+        std::size_t start = 0;
+        while (start < keywordText.size()) {
+                const auto separator = keywordText.find(',', start);
+                const auto end = separator == std::string_view::npos
+                        ? keywordText.size() : separator;
+                auto first = keywordText.data() + start;
+                auto last = keywordText.data() + end;
+                while (first != last
+                       && std::isspace(static_cast<unsigned char>(*first)))
+                        ++first;
+                while (last != first
+                       && std::isspace(static_cast<unsigned char>(last[-1])))
+                        --last;
+                if (first != last)
+                        keywords.emplace_back(first, last);
+                if (separator == std::string_view::npos)
+                        break;
+                start = separator + 1;
+        }
+        return keywords;
+}
+
+void setKeywords(NfPhotoMetadata& metadata, const std::string& keywordText)
+{
+        metadata.keywords = splitKeywords(keywordText);
+}
+
+} // namespace
 
 NfPhotoMetadata metadataForImport(const NfPhoto& photo,
                                   const NfImportOptions& options)
@@ -57,7 +94,7 @@ void applyImportOptions(NfPhoto& photo,
         if (options.copyright)
                 metadata.license = *options.copyright;
         if (options.keywords)
-                metadata.tags = *options.keywords;
+                setKeywords(metadata, *options.keywords);
         if (options.caption)
                 metadata.description = *options.caption;
 }
@@ -80,7 +117,7 @@ bool writeImportSidecar(const NfPhoto& photo,
         if (options.copyright)
                 metadata.license = *options.copyright;
         if (options.keywords)
-                metadata.tags = *options.keywords;
+                setKeywords(metadata, *options.keywords);
         if (options.caption)
                 metadata.description = *options.caption;
 

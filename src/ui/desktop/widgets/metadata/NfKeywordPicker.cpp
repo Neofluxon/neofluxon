@@ -63,7 +63,7 @@ NfKeywordPicker::NfKeywordPicker(
         setAttribute(Qt::WA_StyledBackground);
         setMinimumWidth(360);
         setMaximumWidth(480);
-        m_model->setPhotoId(photoId);
+        m_model->setPhotoId(m_photoId);
         setupUi();
         refreshSearchResults();
         refreshRecentKeywords();

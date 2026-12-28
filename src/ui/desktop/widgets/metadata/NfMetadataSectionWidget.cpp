@@ -43,8 +43,6 @@
 #include <QStringList>
 
 #include <algorithm>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 namespace NfDesktop {
@@ -167,48 +165,17 @@ QModelIndex NfMetadataSectionWidget::keywordValueIndex() const
 void NfMetadataSectionWidget::refreshKeywordChips()
 {
         const auto index = keywordValueIndex();
-        if (!index.isValid() || !m_keywordAdapter || !m_model)
+        if (!index.isValid() || !m_model)
                 return;
 
-        std::vector<std::int64_t> assignedIds;
-        std::vector<NfCore::NfKeywordEntry> entries;
-        if (!m_keywordAdapter->assignedKeywordIds(m_model->photoId(), assignedIds)
-            || !m_keywordAdapter->keywordEntries(entries)) {
+        const auto chipData = index.data(NfPhotoMetadataModel::KeywordChipsRole);
+        if (!chipData.isValid()) {
                 qWarning() << "Could not load assigned keywords for the photo.";
                 return;
         }
-
-        std::unordered_set<std::int64_t> assigned(
-                assignedIds.begin(), assignedIds.end());
-        std::unordered_map<std::int64_t, const NfCore::NfKeywordEntry*> byId;
-        byId.reserve(entries.size());
-        for (const auto& entry : entries)
-                byId.emplace(entry.id, &entry);
-
         std::vector<NfKeywordChip> chips;
-        for (const auto& entry : entries) {
-                if (!assigned.contains(entry.id))
-                        continue;
-
-                QStringList pathParts;
-                std::unordered_set<std::int64_t> visited;
-                auto current = &entry;
-                while (current && visited.insert(current->id).second) {
-                        pathParts.prepend(QString::fromStdString(current->name));
-                        if (current->parentId < 0)
-                                break;
-                        const auto parent = byId.find(current->parentId);
-                        if (parent == byId.end()) {
-                                qWarning() << "Keyword hierarchy is missing parent"
-                                           << current->parentId;
-                                break;
-                        }
-                        current = parent->second;
-                }
-
-                chips.push_back({entry.id,
-                                 pathParts.join(QStringLiteral(" > "))});
-        }
+        for (const auto& chipValue : chipData.toList())
+                chips.push_back(chipValue.value<NfKeywordChip>());
 
         if (!m_keywordChips) {
                 m_keywordChips = new NfKeywordChipsWidget;
@@ -225,7 +192,8 @@ void NfMetadataSectionWidget::refreshKeywordChips()
                         this,
                         [this](qint64 keywordId) {
                                 QTimer::singleShot(0, this, [this, keywordId] {
-                                        if (!m_keywordAdapter || !m_model
+                                        if (!m_model
+                                            || !m_keywordAdapter
                                             || !m_keywordAdapter->assignKeyword(
                                                     m_model->photoId(),
                                                     keywordId,

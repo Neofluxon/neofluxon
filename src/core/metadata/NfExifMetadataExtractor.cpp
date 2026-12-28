@@ -39,6 +39,8 @@
 #include <limits>
 #include <memory>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -290,6 +292,41 @@ std::string xmpString(const Exiv2::XmpData& data, const char* key)
         return iterator == data.end() ? std::string{} : iterator->toString();
 }
 
+std::vector<std::string> xmpKeywords(const Exiv2::XmpData& data)
+{
+        const auto iterator = data.findKey(Exiv2::XmpKey("Xmp.dc.subject"));
+        if (iterator == data.end())
+                return {};
+
+        std::vector<std::string> result;
+        for (long i = 0; i < iterator->count(); ++i) {
+                const auto keyword = iterator->toString(i);
+                if (!keyword.empty())
+                        result.push_back(keyword);
+        }
+        return result;
+}
+
+std::vector<std::string> iptcKeywords(const Exiv2::IptcData& data)
+{
+        std::vector<std::string> result;
+        const auto* charset = data.detectCharset();
+        for (const auto& datum : data) {
+                if (datum.key() != "Iptc.Application2.Keywords")
+                        continue;
+
+                auto keyword = datum.toString();
+                if (charset
+                    && !Exiv2::convertStringCharset(keyword, charset, "UTF-8")) {
+                        NF_LOG_ERROR("can't convert IPTC keyword from "
+                                     << charset << " to UTF-8");
+                }
+                if (!keyword.empty())
+                        result.push_back(std::move(keyword));
+        }
+        return result;
+}
+
 std::string iptcString(const Exiv2::IptcData& data, const char* key)
 {
         const auto iterator = data.findKey(Exiv2::IptcKey(key));
@@ -477,10 +514,9 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
                         exifString(exif, "Exif.Image.Copyright"),
                         xmpString(xmp, "Xmp.dc.rights")
                 });
-                metadata.tags = firstNonEmpty({
-                        xmpString(xmp, "Xmp.dc.subject"),
-                        iptcString(iptc, "Iptc.Application2.Keywords")
-                });
+                metadata.keywords = xmpKeywords(xmp);
+                if (metadata.keywords.empty())
+                        metadata.keywords = iptcKeywords(iptc);
 
                 metadata.bitDepth = exifInteger(exif, "Exif.Image.BitsPerSample");
                 const auto colorSpace = exifInteger(exif, "Exif.Photo.ColorSpace");

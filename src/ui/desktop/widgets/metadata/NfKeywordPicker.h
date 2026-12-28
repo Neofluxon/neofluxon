@@ -57,8 +57,8 @@ class NfKeywordPicker : public QFrame
 
 public:
         explicit NfKeywordPicker(NfUi::NfKeywordHierarchyAdapter* adapter,
-                                quint64 photoId,
-                                QWidget* parent = nullptr);
+                                 quint64 photoId,
+                                 QWidget* parent = nullptr);
         void showBelow(const QRect& anchorGlobalRect, QScreen* screen);
 
 signals:

@@ -35,6 +35,7 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace NfCore {
 
@@ -91,7 +92,29 @@ void setIfPositive(Exiv2::XmpData& data,
                 data[key] = *value;
 }
 
-void applyMetadata(Exiv2::XmpData& xmp,
+bool setKeywords(Exiv2::XmpData& xmp,
+                 const std::vector<std::string>& keywords)
+{
+        Exiv2::XmpArrayValue subject(Exiv2::xmpBag);
+        for (const auto& keyword : keywords) {
+                if (subject.read(keyword) != 0) {
+                        NF_LOG_ERROR("can't add XMP keyword: " << keyword);
+                        return false;
+                }
+        }
+
+        const Exiv2::XmpKey key{"Xmp.dc.subject"};
+        const auto existing = xmp.findKey(key);
+        if (existing != xmp.end())
+                xmp.erase(existing);
+        if (xmp.add(key, &subject) != 0) {
+                NF_LOG_ERROR("can't write XMP keyword list");
+                return false;
+        }
+        return true;
+}
+
+bool applyMetadata(Exiv2::XmpData& xmp,
                    const NfPhotoMetadata& metadata,
                    bool replaceIptc = false)
 {
@@ -107,8 +130,9 @@ void applyMetadata(Exiv2::XmpData& xmp,
                 xmp["Xmp.dc.creator"] = metadata.author;
         if (replaceIptc || !metadata.license.empty())
                 xmp["Xmp.dc.rights"] = metadata.license;
-        if (replaceIptc || metadata.keywordsChanged || !metadata.tags.empty())
-                xmp["Xmp.dc.subject"] = metadata.tags;
+        if ((replaceIptc || metadata.keywordsChanged || !metadata.keywords.empty())
+            && !setKeywords(xmp, metadata.keywords))
+                return false;
         if (metadata.favorite)
                 xmp["Xmp.nfx.Favorite"] = *metadata.favorite ? "True" : "False";
         if (metadata.pickStatus
@@ -154,6 +178,7 @@ void applyMetadata(Exiv2::XmpData& xmp,
                                 *metadata.altitude < 0.0 ? 1 : 0;
                 }
         }
+        return true;
 }
 
 bool writePacket(const Exiv2::XmpData& xmp,
@@ -194,7 +219,8 @@ bool NfXmpWriter::write(const NfPhotoMetadata& metadata,
         try {
                 registerNfXmpNamespace();
                 Exiv2::XmpData xmp;
-                applyMetadata(xmp, metadata, replaceIptc);
+                if (!applyMetadata(xmp, metadata, replaceIptc))
+                        return false;
                 return writePacket(xmp, outputFile);
         }
         catch (const Exiv2::Error& error) {
@@ -241,7 +267,8 @@ bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
                         return false;
                 }
 
-                applyMetadata(xmp, metadata, replaceIptc);
+                if (!applyMetadata(xmp, metadata, replaceIptc))
+                        return false;
 
                 return writePacket(xmp, outputFile);
         }

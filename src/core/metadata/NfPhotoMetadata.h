@@ -28,8 +28,15 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace NfCore {
+
+struct NfKeywordPath
+{
+        std::int64_t id{};
+        std::string path;
+};
 
 struct NfPhotoMetadata
 {
@@ -58,16 +65,19 @@ struct NfPhotoMetadata
 
         // Organization
         std::optional<int> rating;
-        std::string tags{};
         bool keywordsChanged{false};
         std::optional<bool> favorite;
         std::optional<int> pickStatus;
 
-        // Description
+        // Description (IPTC)
         std::string title{};
         std::string description{};
         std::string author{};
         std::string license{};
+        // Flat keyword terms read from or written to the sidecar.
+        std::vector<std::string> keywords;
+        // Database keyword paths used to display the assigned hierarchy.
+        std::vector<NfKeywordPath> keywordsPaths;
 
         // Technical
         std::optional<int> bitDepth;

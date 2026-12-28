@@ -37,6 +37,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace NfCore {
 
@@ -46,6 +47,21 @@ std::string xmpString(const Exiv2::XmpData& data, const char* key)
 {
         const auto iterator = data.findKey(Exiv2::XmpKey(key));
         return iterator == data.end() ? std::string{} : iterator->toString(0);
+}
+
+std::vector<std::string> xmpKeywords(const Exiv2::XmpData& data)
+{
+        const auto iterator = data.findKey(Exiv2::XmpKey("Xmp.dc.subject"));
+        if (iterator == data.end())
+                return {};
+
+        std::vector<std::string> result;
+        for (long i = 0; i < iterator->count(); ++i) {
+                const auto keyword = iterator->toString(i);
+                if (!keyword.empty())
+                        result.push_back(keyword);
+        }
+        return result;
 }
 
 std::optional<int> parseInteger(const std::string& value)
@@ -229,7 +245,9 @@ bool NfXmpReader::read(const std::filesystem::path& inputFile,
                 setStringIfPresent(xmp, "Xmp.dc.description", result.description);
                 setStringIfPresent(xmp, "Xmp.dc.creator", result.author);
                 setStringIfPresent(xmp, "Xmp.dc.rights", result.license);
-                setStringIfPresent(xmp, "Xmp.dc.subject", result.tags);
+                if (xmp.findKey(Exiv2::XmpKey("Xmp.dc.subject")) != xmp.end()) {
+                        result.keywords = xmpKeywords(xmp);
+                }
                 if (const auto value = parseBoolean(xmpString(xmp, "Xmp.nfx.Favorite")))
                         result.favorite = *value ? 1 : 0;
                 if (const auto value = parseInteger(xmpString(xmp, "Xmp.nfx.PickStatus"));

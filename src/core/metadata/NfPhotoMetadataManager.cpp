@@ -40,7 +40,7 @@ void mergeSidecarUpdate(NfPhotoMetadata& queued,
                 queued.description = update.description;
         }
         if (update.keywordsChanged) {
-                queued.tags = update.tags;
+                queued.keywords = update.keywords;
                 queued.keywordsChanged = true;
         }
         if (update.rating)
