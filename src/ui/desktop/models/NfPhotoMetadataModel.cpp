@@ -73,10 +73,19 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          &NfPhotoMetadataModel::setPhoto);
 
         QObject::connect(m_keywordHierarchyAdapter,
+                         &NfKeywordHierarchyAdapter::hierarchyChanged,
+                         this,
+                         [this] {
+                                 if (m_photo.id().isValid())
+                                         m_context->metadataProvider->getMetadata(
+                                                 m_photo);
+                         });
+        QObject::connect(m_keywordHierarchyAdapter,
                          &NfKeywordHierarchyAdapter::photoKeywordsChanged,
                          this,
                          [this](quint64 photoId) {
-                                 if (m_photo.id().value() == photoId)
+                                 if (m_photo.id().isValid()
+                                     && m_photo.id().value() == photoId)
                                          m_context->metadataProvider->getMetadata(
                                                  m_photo);
                          });
