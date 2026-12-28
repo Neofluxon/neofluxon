@@ -61,10 +61,6 @@ public:
                                  QWidget* parent = nullptr);
         void showBelow(const QRect& anchorGlobalRect, QScreen* screen);
 
-signals:
-        void keywordAssigned(QString nodeId, bool assigned);
-        void keywordCreated(QString nodeId, QString parentId, bool assigned);
-
 private:
         void setupUi();
         void setupSearchPage();

@@ -442,8 +442,6 @@ void NfKeywordPicker::toggleKeyword(int64_t keywordId)
         refreshParentSelector();
         refreshSearchResults();
         refreshRecentKeywords();
-
-        emit keywordAssigned(QString::number(keywordId), assigned);
 }
 
 void NfKeywordPicker::beginCreation(int64_t parentId, const QString& name)
@@ -507,12 +505,6 @@ void NfKeywordPicker::createKeyword(bool assignToPhoto)
         refreshParentSelector();
         refreshSearchResults();
         refreshRecentKeywords();
-        const auto parentString = parentId >= 0
-                ? QString::number(parentId) : QString{};
-        emit keywordCreated(QString::number(keywordId), parentString,
-                            assignToPhoto);
-        if (assignToPhoto)
-                emit keywordAssigned(QString::number(keywordId), true);
 }
 
 void NfKeywordPicker::preserveTreeState(const std::function<void()>& operation)

@@ -33,15 +33,9 @@ class QTableView;
 class QLabel;
 class QModelIndex;
 
-namespace NfUi {
-class NfKeywordHierarchyAdapter;
-}
-
 namespace NfDesktop {
 
 class NfPhotoMetadataModel;
-class NfKeywordChipsWidget;
-class NfKeywordPicker;
 
 class NfMetadataSectionWidget : public QWidget
 {
@@ -50,7 +44,6 @@ class NfMetadataSectionWidget : public QWidget
 public:
         explicit NfMetadataSectionWidget(NfPhotoMetadataModel *model,
                                          const QSet<QString>& allowedKeys,
-                                         NfUi::NfKeywordHierarchyAdapter* keywordAdapter = nullptr,
                                          QWidget* parent = nullptr);
         void setModel(NfPhotoMetadataModel* model);
 
@@ -62,13 +55,10 @@ private:
     void resizeKeywordRow();
 
     NfPhotoMetadataModel* m_model{nullptr};
-    NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
     QSet<QString> m_allowedKeys;
     QTableView* m_tableView{nullptr};
     QLabel* m_keyColorProbe{nullptr};
     QLabel* m_valueColorProbe{nullptr};
-    NfKeywordPicker* m_keywordPicker{nullptr};
-    QPointer<NfKeywordChipsWidget> m_keywordChips;
 };
 
 } // namespace NfDesktop
