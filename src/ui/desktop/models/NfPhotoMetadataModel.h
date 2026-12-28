@@ -50,7 +50,8 @@ class NfPhotoMetadataModel : public QAbstractTableModel
 
 public:
         enum Roles {
-                IsHeaderRole = Qt::UserRole + 1
+                IsHeaderRole = Qt::UserRole + 1,
+                IsKeywordRowRole
         };
 
         explicit NfPhotoMetadataModel(NfUi::NfContext* ctx, QObject* parent = nullptr);

@@ -68,5 +68,6 @@
   <file>styles/cool-teal/icons/place-documents.svg</file>
   <file>styles/cool-teal/icons/place-storage.svg</file>
   <file>styles/cool-teal/icons/v-separator.svg</file>
+  <file>styles/cool-teal/icons/keyword-close.svg</file>
 </qresource>
 </RCC>

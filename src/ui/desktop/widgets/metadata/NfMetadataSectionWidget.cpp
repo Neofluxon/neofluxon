@@ -45,6 +45,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace NfDesktop {
 
@@ -79,7 +80,8 @@ void NfMetadataSectionWidget::setModel(NfPhotoMetadataModel* model)
                                  m_tableView->resizeRowsToContents();
                                  refreshKeywordChips();
                                  m_tableView->updateGeometry();
-                         });
+                         },
+                         Qt::QueuedConnection);
         m_tableView->resizeRowsToContents();
         m_tableView->updateGeometry();
 
@@ -183,7 +185,7 @@ void NfMetadataSectionWidget::refreshKeywordChips()
         for (const auto& entry : entries)
                 byId.emplace(entry.id, &entry);
 
-        QVector<NfKeywordChip> chips;
+        std::vector<NfKeywordChip> chips;
         for (const auto& entry : entries) {
                 if (!assigned.contains(entry.id))
                         continue;
@@ -254,6 +256,8 @@ void NfMetadataSectionWidget::resizeKeywordRow()
 
         const int contentWidth = std::max(0, m_tableView->columnWidth(1) - 6);
         const int height = m_keywordChips->heightForWidth(contentWidth);
+        m_tableView->verticalHeader()->setSectionResizeMode(
+                index.row(), QHeaderView::Fixed);
         m_tableView->setRowHeight(index.row(),
                                   std::max(height + 4,
                                            m_tableView->verticalHeader()

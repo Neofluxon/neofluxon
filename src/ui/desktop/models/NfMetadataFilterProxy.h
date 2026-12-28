@@ -40,6 +40,8 @@ public:
                                        QObject* parent = nullptr);
         void setAllowedKeys(const QSet<QString>& allowedKeys);
         QSet<QString> allowedKeys() const;
+        QVariant data(const QModelIndex& index,
+                      int role = Qt::DisplayRole) const override;
 
 protected:
         bool filterAcceptsRow(int source_row,

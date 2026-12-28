@@ -21,10 +21,12 @@
  */
 
 #include "NfKeywordChipsWidget.h"
-#include "NfFlowLayout.h"
+#include "NfFlowContainer.h"
+#include "NfDesktopStyleResources.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QStringList>
 #include <QToolButton>
@@ -38,7 +40,7 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
         setObjectName(QStringLiteral("KeywordChipsWidget"));
 
         auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(2, 2, 2, 2);
+        layout->setContentsMargins(8, 2, 2, 2);
         layout->setSpacing(4);
 
         auto* headerLayout = new QHBoxLayout;
@@ -51,88 +53,86 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
         headerLayout->addWidget(m_addButton);
         layout->addLayout(headerLayout);
 
-        m_flowContainer = new QWidget(this);
+        m_flowContainer = new NfFlowContainer(this);
         m_flowContainer->setObjectName(QStringLiteral("KeywordChipFlow"));
-        m_flowLayout = new NfFlowLayout(m_flowContainer);
-        m_flowLayout->setContentsMargins(0, 0, 0, 0);
         layout->addWidget(m_flowContainer);
 
         connect(m_addButton, &QToolButton::clicked,
                 this, &NfKeywordChipsWidget::addKeywordRequested);
 }
 
-void NfKeywordChipsWidget::setKeywords(const QVector<NfKeywordChip>& keywords)
+void NfKeywordChipsWidget::setKeywords(const std::vector<NfKeywordChip>& keywords)
 {
-        while (auto* item = m_flowLayout->takeAt(0)) {
-                if (auto* widget = item->widget())
-                        delete widget;
-                delete item;
-        }
-
-        for (const auto& keyword : keywords) {
-                auto* chip = new QFrame(m_flowContainer);
-                chip->setObjectName(QStringLiteral("KeywordChip"));
-                chip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-                chip->setMaximumWidth(280);
-
-                auto* chipLayout = new QHBoxLayout(chip);
-                chipLayout->setContentsMargins(8, 5, 6, 5);
-                chipLayout->setSpacing(5);
-
-                const auto segments = keyword.path.split(QStringLiteral(" > "));
-                const auto leaf = segments.isEmpty()
-                        ? QString{} : segments.constLast();
-                QString breadcrumbMarkup;
-                for (qsizetype i = 0; i + 1 < segments.size(); ++i) {
-                        if (i > 0)
-                                breadcrumbMarkup += QStringLiteral(
-                                        " <span style=\"color:#69757e\">&gt;</span> ");
-                        breadcrumbMarkup += QStringLiteral(
-                                "<span style=\"color:#89949c\">%1</span>")
-                                .arg(segments.at(i).toHtmlEscaped());
-                }
-
-                auto* textLayout = new QVBoxLayout;
-                textLayout->setContentsMargins(0, 0, 0, 0);
-                textLayout->setSpacing(2);
-                auto* breadcrumb = new QLabel(chip);
-                breadcrumb->setObjectName(
-                        QStringLiteral("KeywordChipBreadcrumb"));
-                breadcrumb->setTextFormat(Qt::RichText);
-                breadcrumb->setText(breadcrumbMarkup);
-                breadcrumb->setWordWrap(true);
-                breadcrumb->setSizePolicy(QSizePolicy::Preferred,
-                                          QSizePolicy::Preferred);
-                breadcrumb->setMinimumWidth(0);
-                breadcrumb->setVisible(!breadcrumbMarkup.isEmpty());
-                textLayout->addWidget(breadcrumb);
-
-                auto* label = new QLabel(leaf, chip);
-                label->setObjectName(QStringLiteral("KeywordChipLabel"));
-                label->setWordWrap(false);
-                label->setSizePolicy(QSizePolicy::Preferred,
-                                     QSizePolicy::Preferred);
-                label->setMinimumWidth(0);
-                textLayout->addWidget(label);
-                chip->setToolTip(keyword.path);
-                chipLayout->addLayout(textLayout, 1);
-
-                auto* removeButton = new QToolButton(chip);
-                removeButton->setObjectName(
-                        QStringLiteral("KeywordChipRemoveButton"));
-                removeButton->setText(QStringLiteral("x"));
-                removeButton->setToolTip(tr("Remove keyword"));
-                removeButton->setAutoRaise(true);
-                chipLayout->addWidget(removeButton, 0, Qt::AlignTop);
-                connect(removeButton, &QToolButton::clicked,
-                        this, [this, id = keyword.id] {
-                                emit removeKeywordRequested(id);
-                        });
-
-                m_flowLayout->addWidget(chip);
-        }
+        m_flowContainer->clear();
+        for (const auto& keyword : keywords)
+                m_flowContainer->addItem(createChip(keyword));
 
         updateGeometry();
+}
+
+QWidget* NfKeywordChipsWidget::createChip(const NfKeywordChip& keyword)
+{
+        auto* chip = new QFrame(m_flowContainer);
+        chip->setObjectName(QStringLiteral("KeywordChip"));
+        chip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+        chip->setMaximumWidth(280);
+
+        auto* chipLayout = new QHBoxLayout(chip);
+        chipLayout->setContentsMargins(8, 5, 6, 5);
+        chipLayout->setSpacing(5);
+
+        const auto segments = keyword.path.split(QStringLiteral(" > "));
+        const auto leaf = segments.isEmpty()
+                ? QString{} : segments.constLast();
+
+        auto* textLayout = new QVBoxLayout;
+        textLayout->setContentsMargins(0, 0, 0, 0);
+        textLayout->setSpacing(2);
+        if (segments.size() > 1) {
+                auto* breadcrumbLayout = new QHBoxLayout;
+                breadcrumbLayout->setContentsMargins(0, 0, 0, 0);
+                breadcrumbLayout->setSpacing(3);
+                for (qsizetype i = 0; i + 1 < segments.size(); ++i) {
+                        if (i > 0) {
+                                auto* separator = new QLabel(chip);
+                                separator->setObjectName(
+                                        QStringLiteral("KeywordChipSeparator"));
+                                separator->setPixmap(
+                                        QIcon(NfDesktop::icon(
+                                                      "breadcrumb-chevron.svg"))
+                                                .pixmap(QSize{8, 12}));
+                                breadcrumbLayout->addWidget(separator);
+                        }
+                        auto* breadcrumb = new QLabel(segments.at(i), chip);
+                        breadcrumb->setObjectName(
+                                QStringLiteral("KeywordChipBreadcrumb"));
+                        breadcrumbLayout->addWidget(breadcrumb);
+                }
+                textLayout->addLayout(breadcrumbLayout);
+        }
+
+        auto* label = new QLabel(leaf, chip);
+        label->setObjectName(QStringLiteral("KeywordChipLabel"));
+        label->setWordWrap(false);
+        label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+        label->setMinimumWidth(0);
+        textLayout->addWidget(label);
+        chip->setToolTip(keyword.path);
+        chipLayout->addLayout(textLayout, 1);
+
+        auto* removeButton = new QToolButton(chip);
+        removeButton->setObjectName(QStringLiteral("KeywordChipRemoveButton"));
+        removeButton->setIcon(QIcon(NfDesktop::icon("keyword-close.svg")));
+        removeButton->setIconSize(QSize{12, 12});
+        removeButton->setToolTip(tr("Remove keyword"));
+        removeButton->setAutoRaise(true);
+        chipLayout->addWidget(removeButton, 0, Qt::AlignTop);
+        QObject::connect(removeButton, &QToolButton::clicked,
+                         this, [this, id = keyword.id] {
+                                 emit removeKeywordRequested(id);
+                         });
+
+        return chip;
 }
 
 bool NfKeywordChipsWidget::hasHeightForWidth() const
@@ -147,7 +147,7 @@ int NfKeywordChipsWidget::heightForWidth(int width) const
                 0, width - margins.left() - margins.right());
         const auto* verticalLayout = qobject_cast<const QVBoxLayout*>(layout());
         const int headerHeight = m_addButton->sizeHint().height();
-        const int flowHeight = m_flowLayout->heightForWidth(contentWidth);
+        const int flowHeight = m_flowContainer->heightForWidth(contentWidth);
         const int spacing = flowHeight > 0 && verticalLayout
                 ? verticalLayout->spacing() : 0;
         return margins.top() + headerHeight + spacing + flowHeight

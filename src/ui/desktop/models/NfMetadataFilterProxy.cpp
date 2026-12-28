@@ -44,6 +44,19 @@ QSet<QString> NfMetadataFilterProxy::allowedKeys() const
         return m_allowedKeys;
 }
 
+QVariant NfMetadataFilterProxy::data(const QModelIndex& index, int role) const
+{
+        if (role == Qt::DisplayRole
+            && index.column() == 1
+            && QSortFilterProxyModel::data(
+                       index.siblingAtColumn(0),
+                       NfPhotoMetadataModel::IsKeywordRowRole)
+                       .toBool())
+                return QString{};
+
+        return QSortFilterProxyModel::data(index, role);
+}
+
 bool NfMetadataFilterProxy::filterAcceptsRow(int source_row,
                                              const QModelIndex& source_parent) const
 {

@@ -59,6 +59,7 @@ QLayoutItem* NfFlowLayout::takeAt(int index)
 {
         if (index < 0 || index >= count())
                 return nullptr;
+
         return m_items.takeAt(index);
 }
 

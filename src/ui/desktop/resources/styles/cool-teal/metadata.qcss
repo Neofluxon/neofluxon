@@ -6,20 +6,24 @@ QWidget#KeywordChipFlow {
 }
 
 QFrame#KeywordChip {
-    background-color: #20262d;
-    border: 1px solid #34404a;
+    background-color: #20222e;
+    border: 1px solid #404452;
     border-radius: 3px;
 }
 
 QLabel#KeywordChipBreadcrumb {
     background-color: transparent;
-    color: #89949c;
+    color: #8e95a8;
     font-size: 9px;
+}
+
+QLabel#KeywordChipSeparator {
+    background-color: transparent;
 }
 
 QLabel#KeywordChipLabel {
     background-color: transparent;
-    color: #e2e8ec;
+    color: #aeb5c0;
     font-size: 12px;
 }
 
@@ -47,7 +51,7 @@ QToolButton#KeywordChipRemoveButton {
 }
 
 QToolButton#KeywordChipRemoveButton:hover {
-    color: #ffffff;
+    background-color: #2a2c3a;
 }
 #NfPanel #NfImageMetadataPanel {
     background-color: #1e1f28;

@@ -125,7 +125,9 @@ QVariant NfPhotoMetadataModel::data(const QModelIndex& index, int role) const
                         return QString::fromStdString(m_metadata.license);
                 if (item.key == tr("Caption"))
                         return QString::fromStdString(m_metadata.description);
-        }  else if (role == IsHeaderRole) {
+        } else if (role == IsKeywordRowRole) {
+                return item.key == tr("Keywords");
+        } else if (role == IsHeaderRole) {
                 return item.isHeader;
         }
 
