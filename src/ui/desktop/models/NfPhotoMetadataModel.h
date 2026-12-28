@@ -40,6 +40,8 @@ namespace NfCore {
 class NfPhotoId;
 }
 
+Q_DECLARE_METATYPE(std::vector<NfCore::NfKeywordPath>)
+
 namespace NfUi {
 class NfContext;
 class NfKeywordHierarchyAdapter;
@@ -77,6 +79,7 @@ public:
                             int role = Qt::DisplayRole) const override;
         void setPhoto(const NfCore::NfPhoto &photo);
         quint64 photoId() const;
+        QModelIndex indexByProperty(const QString& property) const;
 
 protected slots:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,
@@ -90,11 +93,11 @@ protected:
 
 private:
         struct MetadataItem {
-                QString key;
+                QString property;
                 QString value;
                 bool isHeader{false};
-                MetadataItem(QString key, QString value, bool isHeader = false)
-                        : key{std::move(key)}
+                MetadataItem(QString property, QString value, bool isHeader = false)
+                        : property{std::move(property)}
                         , value{std::move(value)}
                         , isHeader{isHeader}
                 {

@@ -45,6 +45,7 @@ set(WIDGETS_HEADERS
     metadata/NfImageMetadataPanel.h
     metadata/NfMetadataItemDelegate.h
     metadata/NfMetadataSectionWidget.h
+    metadata/NfMetadataKeywordSectionWidget.h
     NfPlacesListView.h
     NfStorageListView.h
     NfSourceBrowser.h
@@ -113,6 +114,7 @@ set(WIDGETS_SOURCES
     metadata/NfImageMetadataPanel.cpp
     metadata/NfMetadataItemDelegate.cpp
     metadata/NfMetadataSectionWidget.cpp
+    metadata/NfMetadataKeywordSectionWidget.cpp
     NfPlacesListView.cpp
     NfStorageListView.cpp
     NfSourceBrowser.cpp

@@ -25,13 +25,6 @@
 #define NF_METADATA_KEYWORD_SECTION_WIDGET_H
 
 #include <QWidget>
-#include <QPointer>
-#include <QSet>
-#include <QString>
-
-class QTableView;
-class QLabel;
-class QModelIndex;
 
 namespace NfUi {
 class NfKeywordHierarchyAdapter;
@@ -56,14 +49,12 @@ public:
 private:
         void setupUi();
         void showKeywordPicker(const QModelIndex& index);
-        void refreshKeywordChips();
-        QModelIndex keywordValueIndex() const;
-        void resizeKeywordRow();
+        void updatehKeywordChips();
 
-        NfPhotoMetadataModel* m_model{nullptr};
-        NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
+        NfPhotoMetadataModel* m_model;
+        NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter;
         NfKeywordPicker* m_keywordPicker{nullptr};
-        QPointer<NfKeywordChipsWidget> m_keywordChips;
+        NfKeywordChipsWidget* m_keywordChips{nullptr};
 };
 
 } // namespace NfDesktop

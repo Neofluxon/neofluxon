@@ -29,6 +29,8 @@
 #include "NfKeywordPicker.h"
 #include "NfKeywordChipsWidget.h"
 #include "NfKeywordHierarchyAdapter.h"
+#include "core/metadata/NfKeywordPath.h"
+
 
 #include <QLabel>
 #include <QVBoxLayout>
@@ -45,13 +47,14 @@
 #include <algorithm>
 #include <vector>
 
+using namespace NfCore;
+
 namespace NfDesktop {
 
 NfMetadataKeywordSectionWidget::NfMetadataKeywordSectionWidget(NfPhotoMetadataModel* model,
                                                                NfUi::NfKeywordHierarchyAdapter* keywordAdapter,
                                                                QWidget* parent)
         : QWidget(parent)
-        , m_keywordChipsWidget{new NfKeywordChipsWidget(this)};
 {
         setupUi();
         setModel(model);
@@ -68,7 +71,7 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
                          this,
                          updateKeywordChips());
 
-        refreshKeywordChips();
+        updateKeywordChips();
 }
 
 void NfMetadataKeywordSectionWidget::setupUi()
@@ -88,7 +91,7 @@ void NfMetadataKeywordSectionWidget::updateKeywordChips()
         if (!m_model)
                 return;
 
-        const auto& index = m_model->indexByKey(tr("Keywords"));
+        const auto& index = m_model->indexByProperty(tr("Keywords"));
         if (!index.isValid())
                 return;
 
@@ -96,12 +99,13 @@ void NfMetadataKeywordSectionWidget::updateKeywordChips()
         (!chipData.isValid())
                 return;
 
-        m_keywordChipsWidget->setKeyWords(chipData.toValue<QStringList>());
+        auto keywords = chipData.toValue<std::vector<NfKeywordPath>>();
+        m_keywordChipsWidget->setKeyWords(std::move(keywords));
 }
 
 void NfMetadataKeywordSectionWidget::showKeywordPicker(const QModelIndex& index)
 {
-        if (!m_model)
+        /*if (!m_model)
                 return;
 
         if (m_keywordPicker)
@@ -121,8 +125,8 @@ void NfMetadataKeywordSectionWidget::showKeywordPicker(const QModelIndex& index)
                          });
         auto anchorRect = m_tableView->visualRect(index);
         anchorRect.moveTopLeft(m_tableView->viewport()
-                               ->mapToGlobal(anchorRect.topLeft()));
-        m_keywordPicker->showBelow(anchorRect, m_tableView->screen());
+        ->mapToGlobal(anchorRect.topLeft()));
+        m_keywordPicker->showBelow(anchorRect, m_tableView->screen());*/
 }
 
 } // namespace NfDesktop
