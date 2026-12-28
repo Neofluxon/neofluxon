@@ -48,10 +48,8 @@ QVariant NfMetadataFilterProxy::data(const QModelIndex& index, int role) const
 {
         if (role == Qt::DisplayRole
             && index.column() == 1
-            && QSortFilterProxyModel::data(
-                       index.siblingAtColumn(0),
-                       NfPhotoMetadataModel::IsKeywordRowRole)
-                       .toBool())
+            && QSortFilterProxyModel::data(index.siblingAtColumn(0),
+                                           NfPhotoMetadataModel::IsKeywordRowRole).toBool())
                 return QString{};
 
         return QSortFilterProxyModel::data(index, role);

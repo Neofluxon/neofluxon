@@ -21,8 +21,8 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_METADATA_SECTION_WIDGET_H
-#define NF_METADATA_SECTION_WIDGET_H
+#ifndef NF_METADATA_KEYWORD_SECTION_WIDGET_H
+#define NF_METADATA_KEYWORD_SECTION_WIDGET_H
 
 #include <QWidget>
 #include <QPointer>
@@ -50,26 +50,22 @@ class NfMetadataKeywordSectionWidget : public QWidget
 public:
         explicit NfMetadataKeywordSectionWidget(NfPhotoMetadataModel *model,
                                                 NfUi::NfKeywordHierarchyAdapter* keywordAdapter,
-                                         QWidget* parent = nullptr);
+                                                QWidget* parent = nullptr);
         void setModel(NfPhotoMetadataModel* model);
 
 private:
-    void setupUi();
-    void showKeywordPicker(const QModelIndex& index);
-    void refreshKeywordChips();
-    QModelIndex keywordValueIndex() const;
-    void resizeKeywordRow();
+        void setupUi();
+        void showKeywordPicker(const QModelIndex& index);
+        void refreshKeywordChips();
+        QModelIndex keywordValueIndex() const;
+        void resizeKeywordRow();
 
-    NfPhotoMetadataModel* m_model{nullptr};
-    NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
-    QSet<QString> m_allowedKeys;
-    QTableView* m_tableView{nullptr};
-    QLabel* m_keyColorProbe{nullptr};
-    QLabel* m_valueColorProbe{nullptr};
-    NfKeywordPicker* m_keywordPicker{nullptr};
-    QPointer<NfKeywordChipsWidget> m_keywordChips;
+        NfPhotoMetadataModel* m_model{nullptr};
+        NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
+        NfKeywordPicker* m_keywordPicker{nullptr};
+        QPointer<NfKeywordChipsWidget> m_keywordChips;
 };
 
 } // namespace NfDesktop
 
-#endif // NF_METADATA_SECTION_WIDGET_H
+#endif // NF_METADATA_KEYWORD_SECTION_WIDGET_H

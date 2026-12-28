@@ -27,6 +27,7 @@
 #include "NfCollapsibleSection.h"
 #include "NfPhotoMetadataModel.h"
 #include "NfMetadataSectionWidget.h"
+#include "NfMetadataKeywordSectionWidget.h"
 #include "NfUiState.h"
 #include "NfUiBrowserState.h"
 #include "NfUiFolderModeState.h"
@@ -149,7 +150,8 @@ void NfImageMetadataPanel::createKeywordSection()
         auto* section = new NfCollapsibleSection(title);
         section->setObjectName(QStringLiteral("MetadataSection"));
         section->setExpanded(m_context.uiState()->metadataSectionExpanded("keywords"));
-        section->setContent(new NfMetadataKywordSectionWidget(m_model, m_context));
+        auto* adapter = m_context.uiContext->keywordHierarchyAdapter;
+        section->setContent(new NfMetadataKeywordSectionWidget(m_model, adapter));
         m_scrollStack->addWidget(section);
 
         QObject::connect(section,
