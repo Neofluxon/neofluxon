@@ -48,6 +48,7 @@ public:
 
 private:
         void setupUi();
+        void createKeywordSection();
         void setThumbnail(const NfCore::NfPhoto& photo);
         void renderThumbnail();
         void resizeEvent(QResizeEvent* event) override;

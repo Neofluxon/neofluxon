@@ -23,6 +23,8 @@
 #include "NfKeywordChipsWidget.h"
 #include "NfFlowContainer.h"
 #include "NfDesktopStyleResources.h"
+#include "core/metadata/NfPhotoMetadata.h"
+#include "core/NfLogger.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -31,6 +33,8 @@
 #include <QStringList>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+using namespace NfCore;
 
 namespace NfDesktop {
 
@@ -57,11 +61,13 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
         m_flowContainer->setObjectName(QStringLiteral("KeywordChipFlow"));
         layout->addWidget(m_flowContainer);
 
-        connect(m_addButton, &QToolButton::clicked,
-                this, &NfKeywordChipsWidget::addKeywordRequested);
+        QObject::connect(m_addButton,
+                         &QToolButton::clicked,
+                         this,
+                         &NfKeywordChipsWidget::addKeywordRequested);
 }
 
-void NfKeywordChipsWidget::setKeywords(const std::vector<NfKeywordChip>& keywords)
+void NfKeywordChipsWidget::setKeywords(const std::vector<NfKeywordPath>& keywords)
 {
         m_flowContainer->clear();
         for (const auto& keyword : keywords)
@@ -70,7 +76,7 @@ void NfKeywordChipsWidget::setKeywords(const std::vector<NfKeywordChip>& keyword
         updateGeometry();
 }
 
-QWidget* NfKeywordChipsWidget::createChip(const NfKeywordChip& keyword)
+QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
 {
         auto* chip = new QFrame(m_flowContainer);
         chip->setObjectName(QStringLiteral("KeywordChip"));
@@ -81,7 +87,8 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordChip& keyword)
         chipLayout->setContentsMargins(8, 5, 6, 5);
         chipLayout->setSpacing(5);
 
-        const auto segments = keyword.path.split(QStringLiteral(" > "));
+        const auto path = QString::fromStdString(keyword.path);
+        const auto segments = path.split(QStringLiteral(" > "));
         const auto leaf = segments.isEmpty()
                 ? QString{} : segments.constLast();
 
@@ -117,7 +124,7 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordChip& keyword)
         label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         label->setMinimumWidth(0);
         textLayout->addWidget(label);
-        chip->setToolTip(keyword.path);
+        chip->setToolTip(path);
         chipLayout->addLayout(textLayout, 1);
 
         auto* removeButton = new QToolButton(chip);

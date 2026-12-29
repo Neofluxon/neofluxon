@@ -79,7 +79,7 @@ public:
                             int role = Qt::DisplayRole) const override;
         void setPhoto(const NfCore::NfPhoto &photo);
         quint64 photoId() const;
-        QModelIndex indexByProperty(const QString& property) const;
+        QModelIndex indexByProperty(const QString& property, int column = 0) const;
 
 protected slots:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,

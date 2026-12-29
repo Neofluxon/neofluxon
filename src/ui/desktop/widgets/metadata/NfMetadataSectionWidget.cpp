@@ -48,7 +48,7 @@ NfMetadataSectionWidget::NfMetadataSectionWidget(NfPhotoMetadataModel* model,
                                                  const QSet<QString>& allowedKeys,
                                                  QWidget* parent)
         : QWidget(parent)
-        , m_keywordAdapter{keywordAdapter}
+        //        , m_keywordAdapter{keywordAdapter}
         , m_allowedKeys{allowedKeys}
 {
         setupUi();
@@ -60,7 +60,6 @@ void NfMetadataSectionWidget::setModel(NfPhotoMetadataModel* model)
         m_model = model;
         if (!m_model) {
                 m_tableView->setModel(nullptr);
-                m_keywordChips = nullptr;
                 return;
         }
 

@@ -24,12 +24,17 @@
 #define NF_KEYWORD_CHIPS_WIDGET_H
 
 #include "NfPhotoMetadataModel.h"
+//#include "core/metadata/NfPhotoMetadata.h"
 
 #include <QWidget>
 
 #include <vector>
 
 class QToolButton;
+
+namespace NfCore {
+class NfKeywordPath;
+}
 
 namespace NfDesktop {
 
@@ -41,7 +46,7 @@ class NfKeywordChipsWidget : public QWidget
 
 public:
         explicit NfKeywordChipsWidget(QWidget* parent = nullptr);
-        void setKeywords(const std::vector<NfKeywordChip>& keywords);
+        void setKeywords(const std::vector<NfCore::NfKeywordPath>& keywords);
         bool hasHeightForWidth() const override;
         int heightForWidth(int width) const override;
         QSize sizeHint() const override;
@@ -51,7 +56,7 @@ signals:
         void removeKeywordRequested(qint64 keywordId);
 
 private:
-        QWidget* createChip(const NfKeywordChip& keyword);
+        QWidget* createChip(const NfCore::NfKeywordPath& keyword);
 
         NfFlowContainer* m_flowContainer{nullptr};
         QToolButton* m_addButton{nullptr};

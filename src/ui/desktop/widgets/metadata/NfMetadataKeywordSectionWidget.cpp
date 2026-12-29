@@ -29,7 +29,8 @@
 #include "NfKeywordPicker.h"
 #include "NfKeywordChipsWidget.h"
 #include "NfKeywordHierarchyAdapter.h"
-#include "core/metadata/NfKeywordPath.h"
+#include "core/metadata/NfPhotoMetadata.h"
+#include "core/NfLogger.h"
 
 
 #include <QLabel>
@@ -69,7 +70,7 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
         QObject::connect(m_model,
                          &QAbstractItemModel::modelReset,
                          this,
-                         updateKeywordChips());
+                         &NfMetadataKeywordSectionWidget::updateKeywordChips);
 
         updateKeywordChips();
 }
@@ -78,29 +79,31 @@ void NfMetadataKeywordSectionWidget::setupUi()
 {
         auto* layout = new QVBoxLayout(this);
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
-        layout->addWidget(layout);
+        layout->addWidget(m_keywordChipsWidget);
 
-        QObject::connect(m_keywordChips,
-                         &NfKeywordChipsWidget::addKeywordRequested,
-                         this,
-                         showKeywordPicker());
+        //QObject::connect(m_keywordChipsWidget,
+        //                 &NfKeywordChipsWidget::addKeywordRequested,
+        //                 this,
+        //                 showKeywordPicker());
 }
 
 void NfMetadataKeywordSectionWidget::updateKeywordChips()
 {
+        NF_LOG_DEBUG("called");
+
         if (!m_model)
                 return;
 
-        const auto& index = m_model->indexByProperty(tr("Keywords"));
+        const auto& index = m_model->indexByProperty(tr("Keywords"), 1);
         if (!index.isValid())
                 return;
 
         auto chipData = index.data(NfPhotoMetadataModel::KeywordChipsRole);
-        (!chipData.isValid())
+        if (!chipData.isValid())
                 return;
 
-        auto keywords = chipData.toValue<std::vector<NfKeywordPath>>();
-        m_keywordChipsWidget->setKeyWords(std::move(keywords));
+        auto keywords = chipData.value<std::vector<NfKeywordPath>>();
+        m_keywordChipsWidget->setKeywords(std::move(keywords));
 }
 
 void NfMetadataKeywordSectionWidget::showKeywordPicker(const QModelIndex& index)

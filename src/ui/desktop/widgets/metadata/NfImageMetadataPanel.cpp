@@ -147,7 +147,7 @@ void NfImageMetadataPanel::setupUi()
 
 void NfImageMetadataPanel::createKeywordSection()
 {
-        auto* section = new NfCollapsibleSection(title);
+        auto* section = new NfCollapsibleSection(tr("Keywords"));
         section->setObjectName(QStringLiteral("MetadataSection"));
         section->setExpanded(m_context.uiState()->metadataSectionExpanded("keywords"));
         auto* adapter = m_context.uiContext->keywordHierarchyAdapter;
@@ -157,7 +157,7 @@ void NfImageMetadataPanel::createKeywordSection()
         QObject::connect(section,
                          &NfCollapsibleSection::expandedChanged,
                          m_context.uiState(),
-                         [state = m_context.uiState(), key](bool expanded) {
+                         [state = m_context.uiState()](bool expanded) {
                                  state->setMetadataSectionExpanded("keywords", expanded);
                          });
 }

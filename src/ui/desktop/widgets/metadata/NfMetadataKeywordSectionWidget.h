@@ -48,13 +48,12 @@ public:
 
 private:
         void setupUi();
+        void updateKeywordChips();
         void showKeywordPicker(const QModelIndex& index);
-        void updatehKeywordChips();
 
         NfPhotoMetadataModel* m_model;
-        NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter;
+        NfKeywordChipsWidget* m_keywordChipsWidget{nullptr};
         NfKeywordPicker* m_keywordPicker{nullptr};
-        NfKeywordChipsWidget* m_keywordChips{nullptr};
 };
 
 } // namespace NfDesktop

@@ -202,11 +202,12 @@ Qt::ItemFlags NfPhotoMetadataModel::flags(const QModelIndex& index) const
             || index.row() < 0 || index.row() >= m_items.size())
                 return itemFlags;
 
-        const auto& key = m_items.at(index.row()).key;
+        const auto& key = m_items.at(index.row()).property;
         if (key == tr("Rating") || key == tr("Favorite")
             || key == tr("Title") || key == tr("Caption") || key == tr("Creator")
             || key == tr("Copyright"))
                 itemFlags |= Qt::ItemIsEditable;
+
         return itemFlags;
 }
 
@@ -215,11 +216,11 @@ quint64 NfPhotoMetadataModel::photoId() const
         return m_photo.id().value();
 }
 
-QModelIndex NfPhotoMetadataModel::indexByProperty(const QString& property) const
+QModelIndex NfPhotoMetadataModel::indexByProperty(const QString& property, int column) const
 {
         for (int row = 0; row < rowCount(); row++) {
                 if (m_items[static_cast<size_t>(row)].property == property)
-                        return index(row);
+                        return index(row, column);
         }
 
         return {};
