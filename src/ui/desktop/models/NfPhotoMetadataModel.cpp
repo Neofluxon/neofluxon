@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <ranges>
 
 using namespace NfCore;
 using namespace NfUi;
@@ -224,6 +225,22 @@ QModelIndex NfPhotoMetadataModel::indexByProperty(const QString& property, int c
         }
 
         return {};
+}
+
+void NfPhotoMetadataModel::removeKeyword(qint64 keywordId)
+{
+        auto metadata = m_metadata;
+        auto it = std::ranges::find_if(metadata.keywordsPaths,
+                                       [keywordId](const auto &keyword) {
+                                               return keyword.id == keywordId;
+                                       });
+
+        if (it != metadata.keywordsPaths.end()) {
+                metadata.keywordsPaths.erase(it);
+                m_context->metadataProvider->updateMetadata(m_photo,
+                                                            metadata,
+                                                            true);
+        }
 }
 
 QVariant NfPhotoMetadataModel::headerData(int section,

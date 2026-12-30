@@ -80,6 +80,7 @@ public:
         void setPhoto(const NfCore::NfPhoto &photo);
         quint64 photoId() const;
         QModelIndex indexByProperty(const QString& property, int column = 0) const;
+        void removeKeyword(qint64 keywordId);
 
 protected slots:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,

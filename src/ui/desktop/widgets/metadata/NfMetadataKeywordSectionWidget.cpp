@@ -68,9 +68,17 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
                 return;
 
         QObject::connect(m_model,
-                         &QAbstractItemModel::modelReset,
+                         &NfPhotoMetadataModel::modelReset,
                          this,
                          &NfMetadataKeywordSectionWidget::updateKeywordChips);
+        //QObject::connect(m_keywordChipsWidget,
+        //                 &NfKeywordChipsWidget::addKeywordRequested,
+        //                 this,
+        //                 showKeywordPicker());
+        QObject::connect(m_keywordChipsWidget,
+                         &NfKeywordChipsWidget::removeKeywordRequested,
+                         m_model,
+                         &NfPhotoMetadataModel::removeKeyword);
 
         updateKeywordChips();
 }
@@ -80,11 +88,6 @@ void NfMetadataKeywordSectionWidget::setupUi()
         auto* layout = new QVBoxLayout(this);
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
         layout->addWidget(m_keywordChipsWidget);
-
-        //QObject::connect(m_keywordChipsWidget,
-        //                 &NfKeywordChipsWidget::addKeywordRequested,
-        //                 this,
-        //                 showKeywordPicker());
 }
 
 void NfMetadataKeywordSectionWidget::updateKeywordChips()

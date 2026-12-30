@@ -116,6 +116,8 @@ void NfPhotoMetadataManager::updateMetadata(const NfPhoto& photo,
                                             const NfPhotoMetadata& metadata,
                                             bool updateIptc)
 {
+        NF_LOG_DEBUG("called");
+
         std::scoped_lock lock(m_mutex);
         const auto [it, inserted] = m_pendingSidecarUpdates.try_emplace(
                 photo.id(),
@@ -141,8 +143,10 @@ void NfPhotoMetadataManager::submitSidecarUpdateTask(
         const NfPhotoMetadata& metadata,
         bool updateIptc)
 {
-        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(
-                photo, metadata, m_context.database, updateIptc);
+        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(photo,
+                                                                metadata,
+                                                                m_context.database,
+                                                                updateIptc);
         task->setPriority(NfTask::Priority::Immediate);
         const auto photoId = photo.id();
         task->setResult([this, photoId, metadata](
