@@ -1,13 +1,38 @@
 /* ================ Metadata panel ================ */
 
+#MetadataSection QToolButton {
+    min-height: 32px;
+    max-height: 32px;
+    text-align: left;
+}
+
+#MetadataSection QToolButton:checked,
+#MetadataSection QToolButton:checked:!hover {
+    background: transparent;
+    color: #aeb5c0;
+}
+
+#MetadataSection QToolButton:hover,
+#MetadataSection QToolButton:checked:hover {
+    background-color: #2a2c3a;
+    color: #e6eaf2;
+}
+
+#MetadataSection QToolButton:pressed {
+    background-color: #323546;
+    color: #38bdf8;
+}
+
 /* ==== MetadataKeywordSectionWidget ===== */
 
 QToolButton#KeywordChipAddButton {
-      /*background-color: transparent;*/
-}
-
-QToolButton#KeywordChipAddButton:hover {
-    /*background-color: #3296ba;*/
+    border: 1px solid #404452;
+    border-radius: 4px;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 20px;
+    max-height: 20px;
+    padding: 0;
 }
 
 QWidget#KeywordChipsWidget,
@@ -37,53 +62,21 @@ QLabel#KeywordChipLabel {
     font-size: 12px;
 }
 
-QToolButton#KeywordChipAddButton {
-    background-color: #287ea0;
-    border: 1px solid #38bdf8;
-    border-radius: 4px;
-    color: #ffffff;
-    min-width: 22px;
-    max-width: 22px;
-    min-height: 20px;
-    max-height: 20px;
-    padding: 0;
-}
-
 QToolButton#KeywordChipRemoveButton {
     background-color: transparent;
     border: none;
     color: #8e95a8;
-    padding: 0;
+    padding: 0px;
+    min-height: 12px;
+    max-height: 12px;
 }
 
 QToolButton#KeywordChipRemoveButton:hover {
     background-color: #2a2c3a;
 }
+
 #NfPanel #NfImageMetadataPanel {
     background-color: #1e1f28;
-}
-
-#MetadataSection QToolButton {
-    min-height: 32px;
-    max-height: 32px;
-    text-align: left;
-}
-
-#MetadataSection QToolButton:checked,
-#MetadataSection QToolButton:checked:!hover {
-    background: transparent;
-    color: #aeb5c0;
-}
-
-#MetadataSection QToolButton:hover,
-#MetadataSection QToolButton:checked:hover {
-    background-color: #2a2c3a;
-    color: #e6eaf2;
-}
-
-#MetadataSection QToolButton:pressed {
-    background-color: #323546;
-    color: #38bdf8;
 }
 
 /* ================ Keyword picker ================ */

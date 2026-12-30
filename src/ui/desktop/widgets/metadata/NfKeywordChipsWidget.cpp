@@ -106,10 +106,12 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         chipContainer->addItem(label);
 
         auto* chipLayout = new QHBoxLayout(chip);
-        chipLayout->setContentsMargins(8, 5, 6, 5);
+        /*chipLayout->setContentsMargins(8, 5, 6, 5);*/
+        chipLayout->setContentsMargins(4, 4, 4, 4);
         chipLayout->setSpacing(5);
 
         auto* removeButton = new QToolButton(chip);
+        removeButton->setFixedSize({12, 12});
         removeButton->setObjectName(QStringLiteral("KeywordChipRemoveButton"));
         removeButton->setIcon(QIcon(NfDesktop::icon("keyword-close.svg")));
         removeButton->setIconSize(QSize{12, 12});
@@ -117,8 +119,8 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         removeButton->setAutoRaise(true);
         removeButton->setCursor(Qt::PointingHandCursor);
 
-        chipLayout->addWidget(chipContainer, 1, Qt::AlignTop);
-        chipLayout->addWidget(removeButton, 0, Qt::AlignTop);
+        chipLayout->addWidget(chipContainer, 1, Qt::AlignVCenter);
+        chipLayout->addWidget(removeButton, 0, Qt::AlignVCenter);
 
         QObject::connect(removeButton,
                          &QToolButton::clicked,

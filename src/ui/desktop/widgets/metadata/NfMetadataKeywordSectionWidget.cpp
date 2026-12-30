@@ -30,10 +30,12 @@
 #include "NfKeywordChipsWidget.h"
 #include "NfKeywordHierarchyAdapter.h"
 #include "core/metadata/NfPhotoMetadata.h"
+#include "NfDesktopStyleResources.h"
 #include "core/NfLogger.h"
 
 
 #include <QLabel>
+#include <QIcon>
 #include <QVBoxLayout>
 #include <QTableView>
 #include <QHeaderView>
@@ -95,8 +97,10 @@ void NfMetadataKeywordSectionWidget::setupUi()
 
         auto* m_addButton = new QToolButton(this);
         m_addButton->setObjectName(QStringLiteral("KeywordChipAddButton"));
-        m_addButton->setText(QStringLiteral("+"));
+        m_addButton->setIcon(QIcon(NfDesktop::icon("plus.svg")));
+        m_addButton->setIconSize(QSize{12, 12});
         m_addButton->setToolTip(tr("Add keyword"));
+        m_addButton->setCursor(Qt::PointingHandCursor);
         headerLayout->addWidget(m_addButton);
 
         auto* m_keywordInput = new QLineEdit(this);
