@@ -47,6 +47,7 @@
 #include <QTimer>
 #include <QStringList>
 #include <QLineEdit>
+#include <QKeyEvent>
 
 #include <algorithm>
 #include <vector>
@@ -76,16 +77,50 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
                          &NfPhotoMetadataModel::modelReset,
                          this,
                          &NfMetadataKeywordSectionWidget::updateKeywordChips);
-        //QObject::connect(m_keywordChipsWidget,
-        //                 &NfKeywordChipsWidget::addKeywordRequested,
-        //                 this,
-        //                 showKeywordPicker());
         QObject::connect(m_keywordChipsWidget,
                          &NfKeywordChipsWidget::removeKeywordRequested,
                          m_model,
                          &NfPhotoMetadataModel::removeKeyword);
 
         updateKeywordChips();
+}
+
+void NfMetadataKeywordSectionWidget::showKeywordInput()
+{
+        if (m_keywordInput->isVisible()) {
+                closeKeywordInput();
+                return;
+        }
+
+        m_keywordInput->clear();
+        m_keywordInput->show();
+        m_keywordInput->setFocus(Qt::ShortcutFocusReason);
+        m_addButton->hide();
+}
+
+void NfMetadataKeywordSectionWidget::closeKeywordInput()
+{
+        m_keywordInput->clear();
+        m_keywordInput->hide();
+        m_addButton->show();
+}
+
+bool NfMetadataKeywordSectionWidget::eventFilter(QObject* watched, QEvent* event)
+{
+        if (watched != m_keywordInput)
+                return QWidget::eventFilter(watched, event);
+
+        if (event->type() == QEvent::KeyPress) {
+                auto* keyEvent = static_cast<QKeyEvent*>(event);
+                if (keyEvent->key() == Qt::Key_Escape) {
+                        closeKeywordInput();
+                        return true;
+                }
+        } else if (event->type() == QEvent::FocusOut) {
+                closeKeywordInput();
+        }
+
+        return QWidget::eventFilter(watched, event);
 }
 
 void NfMetadataKeywordSectionWidget::setupUi()
@@ -95,27 +130,29 @@ void NfMetadataKeywordSectionWidget::setupUi()
         auto* headerLayout = new QHBoxLayout;
         headerLayout->setContentsMargins(8, 0, 0, 0);
 
-        auto* m_addButton = new QToolButton(this);
+        m_addButton = new QToolButton(this);
         m_addButton->setObjectName(QStringLiteral("KeywordChipAddButton"));
         m_addButton->setIcon(QIcon(NfDesktop::icon("plus.svg")));
         m_addButton->setIconSize(QSize{12, 12});
         m_addButton->setToolTip(tr("Add keyword"));
         m_addButton->setCursor(Qt::PointingHandCursor);
         headerLayout->addWidget(m_addButton);
+        QObject::connect(m_addButton,
+                         &QToolButton::clicked,
+                         this,
+                         &NfMetadataKeywordSectionWidget::showKeywordInput);
 
-        auto* m_keywordInput = new QLineEdit(this);
+        m_keywordInput = new QLineEdit(this);
         m_keywordInput->setObjectName(QStringLiteral("KeywordChipInput"));
         m_keywordInput->setPlaceholderText(tr("Add keyword..."));
-        m_keywordInput->setClearButtonEnabled(true);
         m_keywordInput->hide();
+        m_keywordInput->installEventFilter(this);
         headerLayout->addWidget(m_keywordInput, 1);
 
         headerLayout->addStretch();
         layout->addLayout(headerLayout);
 
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
-        m_keywordChipsWidget->setSizePolicy(QSizePolicy::Expanding,
-                                            QSizePolicy::Preferred);
         layout->addWidget(m_keywordChipsWidget);
 }
 

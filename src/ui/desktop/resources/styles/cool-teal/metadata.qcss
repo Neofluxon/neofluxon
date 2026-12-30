@@ -35,6 +35,12 @@ QToolButton#KeywordChipAddButton {
     padding: 0;
 }
 
+QLineEdit#KeywordChipInput {
+    border: 1px solid #404452;
+    border-radius: 4px;
+    padding: 4px;
+}
+
 QWidget#KeywordChipsWidget,
 QWidget#KeywordChipFlow {
     background-color: transparent;

@@ -47,9 +47,6 @@ class NfKeywordChipsWidget : public QWidget
 public:
         explicit NfKeywordChipsWidget(QWidget* parent = nullptr);
         void setKeywords(const std::vector<NfCore::NfKeywordPath>& keywords);
-        bool hasHeightForWidth() const override;
-        int heightForWidth(int width) const override;
-        QSize sizeHint() const override;
 
 signals:
         void removeKeywordRequested(qint64 keywordId);

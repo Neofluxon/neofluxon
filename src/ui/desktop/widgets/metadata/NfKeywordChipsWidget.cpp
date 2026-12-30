@@ -49,7 +49,7 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
 
         m_flowContainer = new NfFlowContainer(this);
         m_flowContainer->setObjectName(QStringLiteral("KeywordChipFlow"));
-        m_flowContainer->setSizePolicy(QSizePolicy::Preferred,
+        m_flowContainer->setSizePolicy(QSizePolicy::Expanding,
                                        QSizePolicy::Preferred);
         layout->addWidget(m_flowContainer);
 }
@@ -68,8 +68,6 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         const auto path = QString::fromStdString(keyword.path);
         auto* chip = new QFrame(m_flowContainer);
         chip->setObjectName(QStringLiteral("KeywordChip"));
-        chip->setSizePolicy(QSizePolicy::Preferred,
-                            QSizePolicy::Preferred);
         chip->setToolTip(path);
 
         const auto segments = path.split(QStringLiteral(" > "));
@@ -86,8 +84,6 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         for (qsizetype i = 0; i < segments.size() - 1; i++) {
                 auto* breadcrumb = new QLabel(segments.at(i), chipContainer);
                 breadcrumb->setWordWrap(false);
-                breadcrumb->setSizePolicy(QSizePolicy::Preferred,
-                                          QSizePolicy::Preferred);
                 breadcrumb->setObjectName("KeywordChipBreadcrumb");
                 chipContainer->addItem(breadcrumb);
 
@@ -100,13 +96,10 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         auto* label = new QLabel(leaf, chipContainer);
         label->setObjectName(QStringLiteral("KeywordChipLabel"));
         label->setWordWrap(false);
-        label->setSizePolicy(QSizePolicy::Preferred,
-                             QSizePolicy::Preferred);
         label->setMinimumWidth(0);
         chipContainer->addItem(label);
 
         auto* chipLayout = new QHBoxLayout(chip);
-        /*chipLayout->setContentsMargins(8, 5, 6, 5);*/
         chipLayout->setContentsMargins(4, 4, 4, 4);
         chipLayout->setSpacing(5);
 
@@ -129,30 +122,6 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
                          });
 
         return chip;
-}
-
-bool NfKeywordChipsWidget::hasHeightForWidth() const
-{
-        return true;
-}
-
-int NfKeywordChipsWidget::heightForWidth(int width) const
-{
-        const auto margins = layout()->contentsMargins();
-        const int contentWidth = std::max(0,
-                                          width - margins.left()
-                                          - margins.right());
-        const auto* verticalLayout = qobject_cast<const QVBoxLayout*>(layout());
-        const int flowHeight = m_flowContainer->heightForWidth(contentWidth);
-        const int spacing = flowHeight > 0 && verticalLayout
-                ? verticalLayout->spacing() : 0;
-        return margins.top() + spacing + flowHeight + margins.bottom();
-}
-
-QSize NfKeywordChipsWidget::sizeHint() const
-{
-        constexpr int preferredWidth = 240;
-        return {preferredWidth, heightForWidth(preferredWidth)};
 }
 
 } // namespace NfDesktop
