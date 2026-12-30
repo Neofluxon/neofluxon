@@ -110,6 +110,8 @@ void NfMetadataKeywordSectionWidget::setupUi()
         layout->addLayout(headerLayout);
 
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
+        m_keywordChipsWidget->setSizePolicy(QSizePolicy::Expanding,
+                                            QSizePolicy::Preferred);
         layout->addWidget(m_keywordChipsWidget);
 }
 

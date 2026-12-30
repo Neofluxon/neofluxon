@@ -41,7 +41,8 @@ NfFlowLayout::~NfFlowLayout()
 
 void NfFlowLayout::addItem(QLayoutItem* item)
 {
-        m_items.push_back(item);
+        if (item)
+                m_items.push_back(item);
 }
 
 int NfFlowLayout::count() const
