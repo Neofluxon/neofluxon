@@ -44,6 +44,7 @@
 #include <QDebug>
 #include <QTimer>
 #include <QStringList>
+#include <QLineEdit>
 
 #include <algorithm>
 #include <vector>
@@ -57,6 +58,8 @@ NfMetadataKeywordSectionWidget::NfMetadataKeywordSectionWidget(NfPhotoMetadataMo
                                                                QWidget* parent)
         : QWidget(parent)
 {
+        setObjectName("MetadataKeywordSectionWidget");
+
         setupUi();
         setModel(model);
 }
@@ -86,6 +89,26 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
 void NfMetadataKeywordSectionWidget::setupUi()
 {
         auto* layout = new QVBoxLayout(this);
+
+        auto* headerLayout = new QHBoxLayout;
+        headerLayout->setContentsMargins(8, 0, 0, 0);
+
+        auto* m_addButton = new QToolButton(this);
+        m_addButton->setObjectName(QStringLiteral("KeywordChipAddButton"));
+        m_addButton->setText(QStringLiteral("+"));
+        m_addButton->setToolTip(tr("Add keyword"));
+        headerLayout->addWidget(m_addButton);
+
+        auto* m_keywordInput = new QLineEdit(this);
+        m_keywordInput->setObjectName(QStringLiteral("KeywordChipInput"));
+        m_keywordInput->setPlaceholderText(tr("Add keyword..."));
+        m_keywordInput->setClearButtonEnabled(true);
+        m_keywordInput->hide();
+        headerLayout->addWidget(m_keywordInput, 1);
+
+        headerLayout->addStretch();
+        layout->addLayout(headerLayout);
+
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
         layout->addWidget(m_keywordChipsWidget);
 }

@@ -48,7 +48,6 @@ NfMetadataSectionWidget::NfMetadataSectionWidget(NfPhotoMetadataModel* model,
                                                  const QSet<QString>& allowedKeys,
                                                  QWidget* parent)
         : QWidget(parent)
-        //        , m_keywordAdapter{keywordAdapter}
         , m_allowedKeys{allowedKeys}
 {
         setupUi();

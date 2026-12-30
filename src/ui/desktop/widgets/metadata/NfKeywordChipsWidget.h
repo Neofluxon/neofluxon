@@ -52,14 +52,12 @@ public:
         QSize sizeHint() const override;
 
 signals:
-        void addKeywordRequested();
         void removeKeywordRequested(qint64 keywordId);
 
 private:
         QWidget* createChip(const NfCore::NfKeywordPath& keyword);
 
         NfFlowContainer* m_flowContainer{nullptr};
-        QToolButton* m_addButton{nullptr};
 };
 
 } // namespace NfDesktop

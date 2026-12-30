@@ -47,24 +47,9 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
         layout->setContentsMargins(8, 2, 2, 2);
         layout->setSpacing(4);
 
-        auto* headerLayout = new QHBoxLayout;
-        headerLayout->setContentsMargins(0, 0, 0, 0);
-        headerLayout->addStretch();
-        m_addButton = new QToolButton(this);
-        m_addButton->setObjectName(QStringLiteral("KeywordChipAddButton"));
-        m_addButton->setText(QStringLiteral("+"));
-        m_addButton->setToolTip(tr("Add keyword"));
-        headerLayout->addWidget(m_addButton);
-        layout->addLayout(headerLayout);
-
         m_flowContainer = new NfFlowContainer(this);
         m_flowContainer->setObjectName(QStringLiteral("KeywordChipFlow"));
         layout->addWidget(m_flowContainer);
-
-        QObject::connect(m_addButton,
-                         &QToolButton::clicked,
-                         this,
-                         &NfKeywordChipsWidget::addKeywordRequested);
 }
 
 void NfKeywordChipsWidget::setKeywords(const std::vector<NfKeywordPath>& keywords)
@@ -134,7 +119,9 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         removeButton->setToolTip(tr("Remove keyword"));
         removeButton->setAutoRaise(true);
         chipLayout->addWidget(removeButton, 0, Qt::AlignTop);
-        QObject::connect(removeButton, &QToolButton::clicked,
+
+        QObject::connect(removeButton,
+                         &QToolButton::clicked,
                          this, [this, id = keyword.id] {
                                  emit removeKeywordRequested(id);
                          });
@@ -153,12 +140,10 @@ int NfKeywordChipsWidget::heightForWidth(int width) const
         const int contentWidth = std::max(
                 0, width - margins.left() - margins.right());
         const auto* verticalLayout = qobject_cast<const QVBoxLayout*>(layout());
-        const int headerHeight = m_addButton->sizeHint().height();
         const int flowHeight = m_flowContainer->heightForWidth(contentWidth);
         const int spacing = flowHeight > 0 && verticalLayout
                 ? verticalLayout->spacing() : 0;
-        return margins.top() + headerHeight + spacing + flowHeight
-                + margins.bottom();
+        return margins.top() + spacing + flowHeight + margins.bottom();
 }
 
 QSize NfKeywordChipsWidget::sizeHint() const

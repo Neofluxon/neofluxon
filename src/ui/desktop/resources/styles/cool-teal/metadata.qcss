@@ -1,5 +1,15 @@
 /* ================ Metadata panel ================ */
 
+/* ==== MetadataKeywordSectionWidget ===== */
+
+QToolButton#KeywordChipAddButton {
+      /*background-color: transparent;*/
+}
+
+QToolButton#KeywordChipAddButton:hover {
+    /*background-color: #3296ba;*/
+}
+
 QWidget#KeywordChipsWidget,
 QWidget#KeywordChipFlow {
     background-color: transparent;
@@ -14,7 +24,7 @@ QFrame#KeywordChip {
 QLabel#KeywordChipBreadcrumb {
     background-color: transparent;
     color: #8e95a8;
-    font-size: 9px;
+    font-size: 12px;
 }
 
 QLabel#KeywordChipSeparator {
@@ -37,10 +47,6 @@ QToolButton#KeywordChipAddButton {
     min-height: 20px;
     max-height: 20px;
     padding: 0;
-}
-
-QToolButton#KeywordChipAddButton:hover {
-    background-color: #3296ba;
 }
 
 QToolButton#KeywordChipRemoveButton {
