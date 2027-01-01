@@ -33,10 +33,14 @@ namespace NfCore {
 
 NfPhotoMetadataUpdateTask::NfPhotoMetadataUpdateTask(const NfPhoto& photo,
                                                      const NfPhotoMetadata& metadata,
-                                                     NfDatabase* database)
+                                                     NfDatabase* database,
+                                                     Operation operation,
+                                                     std::optional<std::int64_t> keywordId)
         : m_photo{photo}
         , m_metadata{metadata}
         , m_database{database}
+        , m_operation{operation}
+        , m_keywordId{keywordId}
 {
 }
 
@@ -69,11 +73,37 @@ NfPhotoMetadataUpdateTask::execute()
         }
 
         NfDatabase::Transaction transaction(m_database);
-        if (!m_database->updateImageIptcMetadata(m_photo.id().value(), m_metadata)
-            || (m_metadata.rating
-                && !m_database->setImagesRating({m_photo.id()}, *m_metadata.rating))
-            || (m_metadata.favorite
-                && !m_database->setImagesFavorite({m_photo.id()}, *m_metadata.favorite))) {
+        bool persisted = false;
+        switch (m_operation) {
+        case Operation::UpdateIptcMetadata:
+                persisted = m_database->updateImageIptcMetadata(
+                        m_photo.id().value(), m_metadata);
+                break;
+        case Operation::SetRating:
+                persisted = m_metadata.rating
+                        && m_database->setImagesRating(
+                                {m_photo.id()}, *m_metadata.rating);
+                break;
+        case Operation::SetFavorite:
+                persisted = m_metadata.favorite
+                        && m_database->setImagesFavorite(
+                                {m_photo.id()}, *m_metadata.favorite);
+                break;
+        case Operation::AddKeyword:
+        case Operation::RemoveKeyword:
+                if (m_keywordId) {
+                        persisted = m_database->setImageKeyword(m_photo.id().value(),
+                                                                *m_keywordId,
+                                                                m_operation == Operation::AddKeyword);
+                }
+                break;
+        case Operation::All:
+                NF_LOG_ERROR("can't persist edited metadata for photo id: "
+                             << m_photo.id().value());
+                break;
+        }
+
+        if (!persisted) {
                 NF_LOG_ERROR("can't persist edited metadata for photo id: "
                              << m_photo.id().value());
                 return TaskStatus::Failed;
