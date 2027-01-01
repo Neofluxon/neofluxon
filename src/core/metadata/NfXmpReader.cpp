@@ -241,12 +241,12 @@ bool NfXmpReader::read(const std::filesystem::path& inputFile,
                 setStringIfPresent(xmp, "Xmp.tiff.Make", result.cameraMaker);
                 setStringIfPresent(xmp, "Xmp.tiff.Model", result.cameraModel);
                 setStringIfPresent(xmp, "Xmp.exif.LensModel", result.lens);
-                setStringIfPresent(xmp, "Xmp.dc.title", result.title);
-                setStringIfPresent(xmp, "Xmp.dc.description", result.description);
-                setStringIfPresent(xmp, "Xmp.dc.creator", result.author);
-                setStringIfPresent(xmp, "Xmp.dc.rights", result.license);
+                setStringIfPresent(xmp, "Xmp.dc.title", result.iptc_title);
+                setStringIfPresent(xmp, "Xmp.dc.description", result.iptc_description);
+                setStringIfPresent(xmp, "Xmp.dc.creator", result.iptc_author);
+                setStringIfPresent(xmp, "Xmp.dc.rights", result.iptc_license);
                 if (xmp.findKey(Exiv2::XmpKey("Xmp.dc.subject")) != xmp.end()) {
-                        result.keywords = xmpKeywords(xmp);
+                        result.iptc_keywords = xmpKeywords(xmp);
                 }
                 if (const auto value = parseBoolean(xmpString(xmp, "Xmp.nfx.Favorite")))
                         result.favorite = *value ? 1 : 0;

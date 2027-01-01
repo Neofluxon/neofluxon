@@ -41,6 +41,11 @@ QLineEdit#KeywordChipInput {
     padding: 4px;
 }
 
+QLabel#KeywordChipError {
+    padding: 4px;
+    color: #d97878;
+}
+
 QWidget#KeywordChipsWidget,
 QWidget#KeywordChipFlow {
     background-color: transparent;

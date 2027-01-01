@@ -1,5 +1,5 @@
 /**
- * File name: NfMetadataProvider.h
+ * File name: NfMetadataAdapter.h
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,8 +21,8 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#ifndef NF_METADATA_PROVIDER_H
-#define NF_METADATA_PROVIDER_H
+#ifndef NF_METADATA_ADAPTER_H
+#define NF_METADATA_ADAPTER_H
 
 #include "core/NfPhotoId.h"
 #include "core/NfPhoto.h"
@@ -40,18 +40,17 @@ class NfPhotoMetadataManager;
 
 namespace NfUi {
 
-class NfMetadataProvider : public QObject
+class NfMetadataAdapter : public QObject
 {
         Q_OBJECT
 
 public:
-        explicit NfMetadataProvider(NfCore::NeofluxonCore *core,
-                                    QObject* parent = nullptr);
-        ~NfMetadataProvider();
+        explicit NfMetadataAdapter(NfCore::NeofluxonCore *core,
+                                  QObject* parent = nullptr);
+        ~NfMetadataAdapter();
         void getMetadata(const NfCore::NfPhoto &photo) const;
         void updateMetadata(const NfCore::NfPhoto& photo,
-                            const NfCore::NfPhotoMetadata& metadata,
-                            bool updateIptc = false) const;
+                            const NfCore::NfPhotoMetadata& metadata) const;
 
 signals:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,
@@ -71,4 +70,4 @@ private:
 
 } // namespace NfUi
 
-#endif // NF_METADATA_PROVIDER_H
+#endif // NF_METADATA_ADAPTER_H

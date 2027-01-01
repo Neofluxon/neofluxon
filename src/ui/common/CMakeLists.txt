@@ -13,7 +13,7 @@ set(COMMON_HEADERS
     NfProjectsAdapter.h
     NfLibraryAdapter.h
     NfUserTasksAdapter.h
-    NfMetadataProvider.h
+    NfMetadataAdapter.h
     NfKeywordHierarchyAdapter.h
 )
 
@@ -31,7 +31,7 @@ set(COMMON_SOURCES
     NfProjectsAdapter.cpp
     NfLibraryAdapter.cpp
     NfUserTasksAdapter.cpp
-    NfMetadataProvider.cpp
+    NfMetadataAdapter.cpp
     NfKeywordHierarchyAdapter.cpp
 )
 

@@ -23,7 +23,7 @@
 
 #include "NfPhotoMetadataModel.h"
 #include "NfContext.h"
-#include "NfMetadataProvider.h"
+#include "NfMetadataAdapter.h"
 #include "NfKeywordHierarchyAdapter.h"
 #include "NfPhotoId.h"
 #include "NfPhotoMetadata.h"
@@ -54,8 +54,8 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
         , m_context{ctx}
         , m_keywordHierarchyAdapter{m_context->keywordHierarchyAdapter}
 {
-        QObject::connect(m_context->metadataProvider,
-                         &NfMetadataProvider::metadataUpdated,
+        QObject::connect(m_context->metadataAdapter,
+                         &NfMetadataAdapter::metadataUpdated,
                          this,
                          &NfPhotoMetadataModel::metadataUpdated);
 
@@ -78,7 +78,7 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          this,
                          [this] {
                                  if (m_photo.id().isValid())
-                                         m_context->metadataProvider->getMetadata(
+                                         m_context->metadataAdapter->getMetadata(
                                                  m_photo);
                          });
         QObject::connect(m_keywordHierarchyAdapter,
@@ -87,7 +87,7 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          [this](quint64 photoId) {
                                  if (m_photo.id().isValid()
                                      && m_photo.id().value() == photoId)
-                                         m_context->metadataProvider->getMetadata(
+                                         m_context->metadataAdapter->getMetadata(
                                                  m_photo);
                          });
 }
@@ -130,13 +130,13 @@ QVariant NfPhotoMetadataModel::data(const QModelIndex& index, int role) const
                                 ? QVariant(*m_metadata.favorite)
                                 : QVariant{};
                 if (item.property == tr("Title"))
-                        return QString::fromStdString(m_metadata.title);
+                        return QString::fromStdString(m_metadata.iptc_title);
                 if (item.property == tr("Creator"))
-                        return QString::fromStdString(m_metadata.author);
+                        return QString::fromStdString(m_metadata.iptc_author);
                 if (item.property == tr("Copyright"))
-                        return QString::fromStdString(m_metadata.license);
+                        return QString::fromStdString(m_metadata.iptc_license);
                 if (item.property == tr("Caption"))
-                        return QString::fromStdString(m_metadata.description);
+                        return QString::fromStdString(m_metadata.iptc_description);
         } else if (role == IsKeywordRowRole) {
                 return item.property == tr("Keywords");
         } else if (role == KeywordChipsRole
@@ -175,23 +175,23 @@ bool NfPhotoMetadataModel::setData(const QModelIndex& index,
                 m_items[index.row()].value = *m_metadata.favorite
                         ? QStringLiteral("♥") : QStringLiteral("♡");
         } else if (property == tr("Title")) {
-                m_metadata.title = value.toString().toStdString();
+                m_metadata.iptc_title = value.toString().toStdString();
                 m_items[index.row()].value = value.toString();
         } else if (property == tr("Creator")) {
-                m_metadata.author = value.toString().toStdString();
+                m_metadata.iptc_author = value.toString().toStdString();
                 m_items[index.row()].value = value.toString();
         } else if (property == tr("Copyright")) {
-                m_metadata.license = value.toString().toStdString();
+                m_metadata.iptc_license = value.toString().toStdString();
                 m_items[index.row()].value = value.toString();
         } else if (property == tr("Caption")) {
-                m_metadata.description = value.toString().toStdString();
+                m_metadata.iptc_description = value.toString().toStdString();
                 m_items[index.row()].value = value.toString();
         } else {
                 return false;
         }
 
         emit dataChanged(index, index, {Qt::DisplayRole, Qt::EditRole});
-        m_context->metadataProvider->updateMetadata(m_photo, m_metadata, true);
+        m_context->metadataAdapter->updateMetadata(m_photo, m_metadata, true);
 
         return true;
 }
@@ -227,6 +227,20 @@ QModelIndex NfPhotoMetadataModel::indexByProperty(const QString& property, int c
         return {};
 }
 
+std::expected<bool, QString>
+NfPhotoMetadataModel::addKeyword(const QString& keywordPath)
+{
+        if (keywordPath.isEmpty())
+                return std::unexpected(tr("Keyword cannot be empty"));
+
+        auto metadata = m_metadata;
+        metadata.keywordsPaths.emplace_back(NfKeywordPath{{},
+                                keywordPath.toStdString()});
+        m_context->metadataAdapter->updateMetadata(m_photo, std::move(metadata));
+
+        return true;
+}
+
 void NfPhotoMetadataModel::removeKeyword(qint64 keywordId)
 {
         auto metadata = m_metadata;
@@ -237,9 +251,7 @@ void NfPhotoMetadataModel::removeKeyword(qint64 keywordId)
 
         if (it != metadata.keywordsPaths.end()) {
                 metadata.keywordsPaths.erase(it);
-                m_context->metadataProvider->updateMetadata(m_photo,
-                                                            metadata,
-                                                            true);
+                m_context->metadataAdapter->updateMetadata(m_photo, std::move(metadata));
         }
 }
 
@@ -269,7 +281,7 @@ void NfPhotoMetadataModel::setPhoto(const NfCore::NfPhoto &photo)
 
         m_photo = photo;
         // TODO: implement metadata chache
-        m_context->metadataProvider->getMetadata(m_photo);
+        m_context->metadataAdapter->getMetadata(m_photo);
 }
 
 void NfPhotoMetadataModel::metadataUpdated(const NfPhotoId &photoId,
@@ -394,13 +406,13 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
 
         // Description
         m_items.emplaceBack(tr("Title"),
-                            QString::fromStdString(metadata.title));
+                            QString::fromStdString(metadata.iptc_title));
         m_items.emplaceBack(tr("Caption"),
-                            QString::fromStdString(metadata.description));
+                            QString::fromStdString(metadata.iptc_description));
         m_items.emplaceBack(tr("Creator"),
-                            QString::fromStdString(metadata.author));
+                            QString::fromStdString(metadata.iptc_author));
         m_items.emplaceBack(tr("Copyright"),
-                            QString::fromStdString(metadata.license));
+                            QString::fromStdString(metadata.iptc_license));
         QStringList keywordPaths;
         for (const auto& keywordPath : metadata.keywordsPaths)
                 keywordPaths.push_back(QString::fromStdString(keywordPath.path));

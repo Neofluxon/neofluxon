@@ -70,13 +70,13 @@ struct NfPhotoMetadata
         std::optional<int> pickStatus;
 
         // Description (IPTC)
-        std::string title{};
-        std::string description{};
-        std::string author{};
-        std::string license{};
-        // Flat keyword terms read from or written to the sidecar.
-        std::vector<std::string> keywords;
-        // Database keyword paths used to display the assigned hierarchy.
+        std::string iptc_title{};
+        std::string iptc_description{};
+        std::string iptc_author{};
+        std::string iptc_license{};
+
+        // Database keyword paths used to display
+        // the assigned hierarchy.
         std::vector<NfKeywordPath> keywordsPaths;
 
         // Technical

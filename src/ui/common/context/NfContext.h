@@ -38,7 +38,7 @@ class NfUiState;
 class NfLibraryAdapter;
 class NfProjectsAdapter;
 class NfPhotoProvider;
-class NfMetadataProvider;
+class NfMetadataAdapter;
 class NfKeywordHierarchyAdapter;
 
 struct NfContext {
@@ -47,7 +47,7 @@ struct NfContext {
         NfLibraryAdapter* library;
         NfProjectsAdapter* projectsAdapter;
         NfPhotoProvider* photoProvider;
-        NfMetadataProvider* metadataProvider;
+        NfMetadataAdapter* metadataAdapter;
         NfKeywordHierarchyAdapter* keywordHierarchyAdapter;
         NeofluxonCore* core() const {return neofluxonCore; }
 
@@ -58,7 +58,7 @@ struct NfContext {
                 , library{nullptr}
                 , projectsAdapter{nullptr}
                 , photoProvider{nullptr}
-                , metadataProvider{nullptr}
+                , metadataAdapter{nullptr}
                 , keywordHierarchyAdapter{nullptr} {}
 };
 

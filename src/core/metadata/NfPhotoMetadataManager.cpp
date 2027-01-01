@@ -35,12 +35,12 @@ void mergeSidecarUpdate(NfPhotoMetadata& queued,
                         bool updateIptc)
 {
         if (updateIptc) {
-                queued.author = update.author;
-                queued.license = update.license;
-                queued.description = update.description;
+                queued.iptc_author = update.iptc_author;
+                queued.iptc_license = update.iptc_license;
+                queued.iptc_description = update.iptc_description;
         }
         if (update.keywordsChanged) {
-                queued.keywords = update.keywords;
+                queued.iptc_keywords = update.iptc_keywords;
                 queued.keywordsChanged = true;
         }
         if (update.rating)
@@ -76,8 +76,7 @@ void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
                 return;
         }
 
-        auto task = std::make_unique<NfPhotoMetadataTask>(
-                photo, m_context.database);
+        auto task = std::make_unique<NfPhotoMetadataTask>(photo, m_context.database);
         task->setPriority(priority);
 
         task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
@@ -112,68 +111,24 @@ void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
                      << NfFileUtils::pathToUtf8(photo.path()));
 }
 
-void NfPhotoMetadataManager::updateMetadata(const NfPhoto& photo,
-                                            const NfPhotoMetadata& metadata,
-                                            bool updateIptc)
+void NfPhotoMetadataManager::updateMetadata(NfPhoto photo,
+                                            NfPhotoMetadata metadata,
+                                            NfRequestType request)
 {
         NF_LOG_DEBUG("called");
 
-        std::scoped_lock lock(m_mutex);
-        const auto [it, inserted] = m_pendingSidecarUpdates.try_emplace(
-                photo.id(),
-                PendingSidecarUpdate{photo, std::nullopt, false});
-        if (!inserted) {
-                if (!it->second.queuedMetadata) {
-                        it->second.queuedMetadata = metadata;
-                        it->second.queuedIptcUpdate = updateIptc;
-                } else {
-                        mergeSidecarUpdate(*it->second.queuedMetadata,
-                                           metadata,
-                                           updateIptc);
-                        it->second.queuedIptcUpdate |= updateIptc;
-                }
-                return;
-        }
-
-        submitSidecarUpdateTask(photo, metadata, updateIptc);
-}
-
-void NfPhotoMetadataManager::submitSidecarUpdateTask(
-        const NfPhoto& photo,
-        const NfPhotoMetadata& metadata,
-        bool updateIptc)
-{
-        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(photo,
-                                                                metadata,
-                                                                m_context.database,
-                                                                updateIptc);
-        task->setPriority(NfTask::Priority::Immediate);
-        const auto photoId = photo.id();
-        task->setResult([this, photoId, metadata](
-                                NfTask* result,
-                                NfTask::TaskStatus status) {
-                if (!dynamic_cast<NfPhotoMetadataUpdateTask*>(result))
+        const auto priority = NfRequestUtils::getTaskPriority(request);
+        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(std::move(photo),
+                                                                std::move(metadata),
+                                                                m_context.database);
+        task->setPriority(priority);
+        task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
+                auto* metadataTask = dynamic_cast<NfPhotoMetadataUpdateTask*>(result);
+                if (!metadataTask)
                         return;
 
-                std::scoped_lock lock(m_mutex);
-                m_metadataUpdateQueue.push_back(
-                        {photoId, metadata, status == NfTask::TaskStatus::Success});
-                const auto it = m_pendingSidecarUpdates.find(photoId);
-                if (it == m_pendingSidecarUpdates.end())
-                        return;
-
-                if (!it->second.queuedMetadata) {
-                        m_pendingSidecarUpdates.erase(it);
-                        return;
-                }
-
-                auto queuedMetadata = std::move(*it->second.queuedMetadata);
-                const auto queuedIptcUpdate = it->second.queuedIptcUpdate;
-                it->second.queuedMetadata.reset();
-                it->second.queuedIptcUpdate = false;
-                submitSidecarUpdateTask(it->second.photo,
-                                        queuedMetadata,
-                                        queuedIptcUpdate);
+                NF_LOG_DEBUG("metadata updated for photo: "
+                             << metadataTask->photo().path());
         });
 
         m_scheduler->submit(std::move(task));

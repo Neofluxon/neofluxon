@@ -32,7 +32,7 @@
 #include "NfProjectsAdapter.h"
 #include "core/NfLogger.h"
 #include "core/metadata/NfPhotoMetadata.h"
-#include "NfMetadataProvider.h"
+#include "NfMetadataAdapter.h"
 
 #include <ranges>
 
@@ -58,9 +58,9 @@ NfBrowserModel::NfBrowserModel(NfContext *ctx, QObject* parent)
                          &NfPhotoProvider::previewsLoaded,
                          this,
                          &NfBrowserModel::onPreviewsLoaded);
-        if (m_context->metadataProvider) {
-                QObject::connect(m_context->metadataProvider,
-                                 &NfMetadataProvider::metadataUpdateFinished,
+        if (m_context->metadataAdapter) {
+                QObject::connect(m_context->metadataAdapter,
+                                 &NfMetadataAdapter::metadataUpdateFinished,
                                  this,
                                  &NfBrowserModel::onMetadataUpdateFinished);
         }
@@ -185,8 +185,8 @@ bool NfBrowserModel::updateFavorite(const NfPhotoId& photoId, bool favorite)
                 NF_LOG_ERROR("cannot set favorite without UI state and library adapter");
                 return false;
         }
-        if (!m_context->metadataProvider) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata provider");
+        if (!m_context->metadataAdapter) {
+                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
                 return false;
         }
 
@@ -245,8 +245,8 @@ bool NfBrowserModel::updateRating(const NfPhotoId& photoId, int rating)
                 NF_LOG_ERROR("cannot set rating without UI state and library adapter");
                 return false;
         }
-        if (!m_context->metadataProvider) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata provider");
+        if (!m_context->metadataAdapter) {
+                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
                 return false;
         }
 
@@ -312,8 +312,8 @@ bool NfBrowserModel::updatePickStatus(const NfPhotoId& photoId, int pickStatus)
                 NF_LOG_ERROR("cannot set pick status without UI state and projects adapter");
                 return false;
         }
-        if (!m_context->metadataProvider) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata provider");
+        if (!m_context->metadataAdapter) {
+                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
                 return false;
         }
 
@@ -352,12 +352,12 @@ bool NfBrowserModel::updatePhotoSidecar(
         const NfPhoto& photo,
         const NfPhotoMetadata& metadata) const
 {
-        if (!m_context->metadataProvider) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata provider");
+        if (!m_context->metadataAdapter) {
+                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
                 return false;
         }
 
-        m_context->metadataProvider->updateMetadata(photo, metadata);
+        m_context->metadataAdapter->updateMetadata(photo, metadata);
         return true;
 }
 

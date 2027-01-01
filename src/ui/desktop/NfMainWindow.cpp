@@ -32,7 +32,7 @@
 #include "NfLibraryAdapter.h"
 #include "NfProjectsAdapter.h"
 #include "NfPhotoProvider.h"
-#include "NfMetadataProvider.h"
+#include "NfMetadataAdapter.h"
 #include "NfKeywordHierarchyAdapter.h"
 #include "NfUserTasksWidget.h"
 #include "NfLibraryTreeModel.h"
@@ -71,7 +71,7 @@ NfMainWindow::NfMainWindow(NfContext *ctx)
 
         uiContext->projectsAdapter = new NfProjectsAdapter(uiContext->core()->projectsManager(), this);
         uiContext->library = new NfLibraryAdapter(uiContext->core()->libraryManager(), this);
-        uiContext->metadataProvider = new NfMetadataProvider(uiContext->core(), this);
+        uiContext->metadataAdapter = new NfMetadataAdapter(uiContext->core(), this);
         uiContext->keywordHierarchyAdapter =
                 new NfKeywordHierarchyAdapter(
                         uiContext->core()->keywordHierarchyManager(), this);

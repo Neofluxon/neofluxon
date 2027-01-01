@@ -35,16 +35,14 @@ class NfPhotoMetadataUpdateTask : public NfTask {
 public:
         NfPhotoMetadataUpdateTask(const NfPhoto& photo,
                                   const NfPhotoMetadata& metadata,
-                                  NfDatabase* database,
-                                  bool updateIptc);
+                                  NfDatabase* database);
         TaskStatus execute() override;
-        NfPhotoId photoId() const;
+        const NfPhoto& photo() const;
 
 private:
         NfPhoto m_photo;
         NfPhotoMetadata m_metadata;
         NfDatabase* m_database;
-        bool m_updateIptc;
 };
 
 } // namespace NfCore

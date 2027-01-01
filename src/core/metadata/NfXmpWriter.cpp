@@ -122,16 +122,16 @@ bool applyMetadata(Exiv2::XmpData& xmp,
         setIfNotEmpty(xmp, "Xmp.tiff.Make", metadata.cameraMaker);
         setIfNotEmpty(xmp, "Xmp.tiff.Model", metadata.cameraModel);
         setIfNotEmpty(xmp, "Xmp.exif.LensModel", metadata.lens);
-        if (replaceIptc || !metadata.title.empty())
-                xmp["Xmp.dc.title"] = metadata.title;
-        if (replaceIptc || !metadata.description.empty())
-                xmp["Xmp.dc.description"] = metadata.description;
-        if (replaceIptc || !metadata.author.empty())
-                xmp["Xmp.dc.creator"] = metadata.author;
-        if (replaceIptc || !metadata.license.empty())
-                xmp["Xmp.dc.rights"] = metadata.license;
-        if ((replaceIptc || metadata.keywordsChanged || !metadata.keywords.empty())
-            && !setKeywords(xmp, metadata.keywords))
+        if (replaceIptc || !metadata.iptc_title.empty())
+                xmp["Xmp.dc.title"] = metadata.iptc_title;
+        if (replaceIptc || !metadata.iptc_description.empty())
+                xmp["Xmp.dc.description"] = metadata.iptc_description;
+        if (replaceIptc || !metadata.iptc_author.empty())
+                xmp["Xmp.dc.creator"] = metadata.iptc_author;
+        if (replaceIptc || !metadata.iptc_license.empty())
+                xmp["Xmp.dc.rights"] = metadata.iptc_license;
+        if ((replaceIptc || metadata.keywordsChanged || !metadata.iptc_keywords.empty())
+            && !setKeywords(xmp, metadata.iptc_keywords))
                 return false;
         if (metadata.favorite)
                 xmp["Xmp.nfx.Favorite"] = *metadata.favorite ? "True" : "False";

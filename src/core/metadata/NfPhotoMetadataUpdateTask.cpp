@@ -25,20 +25,18 @@
 #include "NfDatabase.h"
 #include "NfLogger.h"
 #include "NfSidecar.h"
+#include "NfFileUtils.h"
 
 #include <filesystem>
 
 namespace NfCore {
 
-NfPhotoMetadataUpdateTask::NfPhotoMetadataUpdateTask(
-        const NfPhoto& photo,
-        const NfPhotoMetadata& metadata,
-        NfDatabase* database,
-        bool updateIptc)
+NfPhotoMetadataUpdateTask::NfPhotoMetadataUpdateTask(const NfPhoto& photo,
+                                                     const NfPhotoMetadata& metadata,
+                                                     NfDatabase* database)
         : m_photo{photo}
         , m_metadata{metadata}
         , m_database{database}
-        , m_updateIptc{updateIptc}
 {
 }
 
@@ -47,49 +45,48 @@ NfPhotoMetadataUpdateTask::execute()
 {
         const NfSidecar sidecar(m_photo);
         std::error_code error;
-        const bool exists = std::filesystem::exists(sidecar.path(), error);
+        const bool exists = NfFileUtils::fileExists(sidecar.path(), error);
         if (error) {
-                NF_LOG_ERROR("can't check for XMP sidecar " << sidecar.path()
-                             << ": " << error.message());
+                NF_LOG_ERROR("can't check for XMP sidecar "
+                             << sidecar.path()
+                             << ": "
+                             << error.message());
                 return TaskStatus::Failed;
         }
 
-        const bool updated = exists
-                ? sidecar.update(m_metadata, m_updateIptc)
-                : sidecar.write(m_metadata, m_updateIptc);
+        const bool updated = exists ?
+                sidecar.update(m_metadata)
+                : sidecar.write(m_metadata);
         if (!updated) {
-                NF_LOG_ERROR("can't update XMP sidecar " << sidecar.path());
+                NF_LOG_ERROR("can't update XMP sidecar "
+                             << sidecar.path());
                 return TaskStatus::Failed;
         }
 
-        if (m_updateIptc) {
-                if (!m_database) {
-                        NF_LOG_ERROR("can't persist edited metadata without a database");
-                        return TaskStatus::Failed;
-                }
-
-                NfDatabase::Transaction transaction(m_database);
-                if (!m_database->updateImageIptcMetadata(
-                            m_photo.id().value(), m_metadata)
-                    || (m_metadata.rating
-                        && !m_database->setImagesRating(
-                                {m_photo.id()}, *m_metadata.rating))
-                    || (m_metadata.favorite
-                        && !m_database->setImagesFavorite(
-                                {m_photo.id()}, *m_metadata.favorite))) {
-                        NF_LOG_ERROR("can't persist edited metadata for photo id: "
-                                     << m_photo.id().value());
-                        return TaskStatus::Failed;
-                }
-                transaction.commit();
+        if (!m_database) {
+                NF_LOG_ERROR("can't persist edited metadata without a database");
+                return TaskStatus::Failed;
         }
+
+        NfDatabase::Transaction transaction(m_database);
+        if (!m_database->updateImageIptcMetadata(m_photo.id().value(), m_metadata)
+            || (m_metadata.rating
+                && !m_database->setImagesRating({m_photo.id()}, *m_metadata.rating))
+            || (m_metadata.favorite
+                && !m_database->setImagesFavorite({m_photo.id()}, *m_metadata.favorite))) {
+                NF_LOG_ERROR("can't persist edited metadata for photo id: "
+                             << m_photo.id().value());
+                return TaskStatus::Failed;
+        }
+
+        transaction.commit();
 
         return TaskStatus::Success;
 }
 
-NfPhotoId NfPhotoMetadataUpdateTask::photoId() const
+const NfPhoto& NfPhotoMetadataUpdateTask::photo() const
 {
-        return m_photo.id();
+        return m_photo;
 }
 
 } // namespace NfCore

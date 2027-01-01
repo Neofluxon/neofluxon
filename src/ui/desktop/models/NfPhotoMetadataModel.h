@@ -35,6 +35,7 @@
 #include <chrono>
 #include <cstdint>
 #include <vector>
+#include <expected>
 
 namespace NfCore {
 class NfPhotoId;
@@ -80,6 +81,7 @@ public:
         void setPhoto(const NfCore::NfPhoto &photo);
         quint64 photoId() const;
         QModelIndex indexByProperty(const QString& property, int column = 0) const;
+        std::expected<bool, QString> addKeyword(const QString& keywordPath);
         void removeKeyword(qint64 keywordId);
 
 protected slots:

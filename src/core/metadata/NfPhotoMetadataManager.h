@@ -61,9 +61,9 @@ public:
         ~NfPhotoMetadataManager();
         void requestMetadata(const NfPhoto &photo,
                              NfRequestType request = NfRequestType::SelectedMetadata);
-        void updateMetadata(const NfPhoto& photo,
-                            const NfPhotoMetadata& metadata,
-                            bool updateIptc = false);
+        void updateMetadata(NfPhoto photo,
+                            NfPhotoMetadata metadata,
+                            NfRequestType request = NfRequestType::SelectedMetadata);
         std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> takeMetadata();
         std::vector<NfPhotoMetadataUpdateResult> takeMetadataUpdates();
 

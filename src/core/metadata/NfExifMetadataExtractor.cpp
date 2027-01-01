@@ -496,27 +496,27 @@ std::optional<NfPhotoMetadata> NfExifMetadataExtractor::metadata() const
                         exifString(exif, "Exif.Image.DateTime")
                 }));
 
-                metadata.description = firstNonEmpty({
+                metadata.iptc_description = firstNonEmpty({
                         exifString(exif, "Exif.Image.ImageDescription"),
                         xmpString(xmp, "Xmp.dc.description"),
                         iptcString(iptc, "Iptc.Application2.Caption")
                 });
-                metadata.title = firstNonEmpty({
+                metadata.iptc_title = firstNonEmpty({
                         xmpString(xmp, "Xmp.dc.title"),
                         iptcString(iptc, "Iptc.Application2.Headline")
                 });
-                metadata.author = firstNonEmpty({
+                metadata.iptc_author = firstNonEmpty({
                         exifString(exif, "Exif.Image.Artist"),
                         xmpString(xmp, "Xmp.dc.creator"),
                         iptcString(iptc, "Iptc.Application2.Byline")
                 });
-                metadata.license = firstNonEmpty({
+                metadata.iptc_license = firstNonEmpty({
                         exifString(exif, "Exif.Image.Copyright"),
                         xmpString(xmp, "Xmp.dc.rights")
                 });
-                metadata.keywords = xmpKeywords(xmp);
-                if (metadata.keywords.empty())
-                        metadata.keywords = iptcKeywords(iptc);
+                metadata.iptc_keywords = xmpKeywords(xmp);
+                if (metadata.iptc_keywords.empty())
+                        metadata.iptc_keywords = iptcKeywords(iptc);
 
                 metadata.bitDepth = exifInteger(exif, "Exif.Image.BitsPerSample");
                 const auto colorSpace = exifInteger(exif, "Exif.Photo.ColorSpace");

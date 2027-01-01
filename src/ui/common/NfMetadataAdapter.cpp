@@ -1,5 +1,5 @@
 /**
- * File name: NfMetadataProvider.cpp
+ * File name: NfMetadataAdapter.cpp
  * Project: Neofluxon (a photography workflow software)
  *
  * Copyright (C) 2026 Iurie Nistor
@@ -21,7 +21,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  */
 
-#include "NfMetadataProvider.h"
+#include "NfMetadataAdapter.h"
 #include "core/NfPhotoLoader.h"
 #include "core/NfCache.h"
 #include "core/NfPhotoId.h"
@@ -40,8 +40,8 @@ using namespace NfCore;
 
 namespace NfUi {
 
-NfMetadataProvider::NfMetadataProvider(NeofluxonCore *core,
-                                       QObject* parent)
+NfMetadataAdapter::NfMetadataAdapter(NeofluxonCore *core,
+                                     QObject* parent)
         : QObject(parent)
         , m_metadataManager{core->metadataManager()}
 {
@@ -49,49 +49,40 @@ NfMetadataProvider::NfMetadataProvider(NeofluxonCore *core,
         QObject::connect(timer,
                          &QTimer::timeout,
                          this,
-                         &NfMetadataProvider::onTimeout);
+                         &NfMetadataAdapter::onTimeout);
         timer->start(100);
 }
 
-NfMetadataProvider::~NfMetadataProvider()
+NfMetadataAdapter::~NfMetadataAdapter()
 {
         NF_LOG_DEBUG("called");
 }
 
-void NfMetadataProvider::getMetadata(const NfPhoto &photo) const
+void NfMetadataAdapter::getMetadata(const NfPhoto &photo) const
 {
         m_metadataManager->requestMetadata(photo);
 }
 
-void NfMetadataProvider::updateMetadata(const NfPhoto& photo,
-                                        const NfPhotoMetadata& metadata,
-                                        bool updateIptc) const
+void NfMetadataAdapter::updateMetadata(const NfPhoto& photo,
+                                       const NfPhotoMetadata& metadata) const
 {
-        m_metadataManager->updateMetadata(photo,
-                                          metadata,
-                                          updateIptc);
+        m_metadataManager->updateMetadata(photo, metadata);
 }
 
-void NfMetadataProvider::onTimeout()
+void NfMetadataAdapter::onTimeout()
 {
         processMetadata();
 }
 
-void NfMetadataProvider::processMetadata()
+void NfMetadataAdapter::processMetadata()
 {
         auto metadataList = m_metadataManager->takeMetadata();
         for (const auto &metadata: metadataList) {
-                // TODO: optimize this to send updates only
+                // TODO: maybe optimize this to send updates only
                 // to a perticular requester.
                 NF_LOG_DEBUG("emit metadata");
                 emit metadataUpdated(metadata.first, metadata.second);
         }
-
-        const auto updates = m_metadataManager->takeMetadataUpdates();
-        for (const auto& update : updates)
-                emit metadataUpdateFinished(update.photoId,
-                                            update.metadata,
-                                            update.succeeded);
 }
 
 } // namespace NfUi

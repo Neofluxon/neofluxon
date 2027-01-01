@@ -29,6 +29,8 @@
 class QLineEdit;
 class QToolButton;
 class QKeyEvent;
+class QLabel;
+class QString;
 
 namespace NfUi {
 class NfKeywordHierarchyAdapter;
@@ -53,6 +55,7 @@ public:
 protected slots:
         void showKeywordInput();
         void closeKeywordInput();
+        void onAddKeyword();
         bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -63,6 +66,7 @@ private:
         NfPhotoMetadataModel* m_model;
         QToolButton* m_addButton{nullptr};
         QLineEdit* m_keywordInput{nullptr};
+        QLabel* m_errorLabel{nullptr};
         NfKeywordChipsWidget* m_keywordChipsWidget{nullptr};
         NfKeywordPicker* m_keywordPicker{nullptr};
 };

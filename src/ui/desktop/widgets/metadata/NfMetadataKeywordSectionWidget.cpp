@@ -51,6 +51,7 @@
 
 #include <algorithm>
 #include <vector>
+#include <expected>
 
 using namespace NfCore;
 
@@ -103,6 +104,8 @@ void NfMetadataKeywordSectionWidget::closeKeywordInput()
         m_keywordInput->clear();
         m_keywordInput->hide();
         m_addButton->show();
+        m_errorLabel->setText("");
+        m_errorLabel->hide();
 }
 
 bool NfMetadataKeywordSectionWidget::eventFilter(QObject* watched, QEvent* event)
@@ -141,16 +144,31 @@ void NfMetadataKeywordSectionWidget::setupUi()
                          &QToolButton::clicked,
                          this,
                          &NfMetadataKeywordSectionWidget::showKeywordInput);
-
         m_keywordInput = new QLineEdit(this);
         m_keywordInput->setObjectName(QStringLiteral("KeywordChipInput"));
-        m_keywordInput->setPlaceholderText(tr("Add keyword..."));
+        m_keywordInput->setPlaceholderText(tr("Type keyword or path..."));
         m_keywordInput->hide();
         m_keywordInput->installEventFilter(this);
         headerLayout->addWidget(m_keywordInput, 1);
-
         headerLayout->addStretch();
         layout->addLayout(headerLayout);
+
+        m_errorLabel = new QLabel(this);
+        m_errorLabel->setObjectName(QStringLiteral("KeywordChipError"));
+        m_errorLabel->hide();
+        layout->addWidget(m_errorLabel);
+
+        QObject::connect(m_keywordInput,
+                         &QLineEdit::returnPressed,
+                         this,
+                         &NfMetadataKeywordSectionWidget::onAddKeyword);
+        QObject::connect(m_keywordInput,
+                         &QLineEdit::textChanged,
+                         this,
+                         [this] {
+                                 m_errorLabel->setText("");
+                                 m_errorLabel->hide();
+                         });
 
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
         layout->addWidget(m_keywordChipsWidget);
@@ -199,6 +217,17 @@ void NfMetadataKeywordSectionWidget::showKeywordPicker(const QModelIndex& index)
         anchorRect.moveTopLeft(m_tableView->viewport()
         ->mapToGlobal(anchorRect.topLeft()));
         m_keywordPicker->showBelow(anchorRect, m_tableView->screen());*/
+}
+
+void NfMetadataKeywordSectionWidget::onAddKeyword()
+{
+        if (!m_model)
+                return;
+
+        if (auto result = m_model->addKeyword(m_keywordInput->text()); !result) {
+                m_errorLabel->setText(result.error());
+                m_errorLabel->show();
+        }
 }
 
 } // namespace NfDesktop
