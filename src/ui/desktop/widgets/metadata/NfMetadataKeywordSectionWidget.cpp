@@ -162,6 +162,8 @@ void NfMetadataKeywordSectionWidget::setupUi()
 
         m_errorLabel = new QLabel(this);
         m_errorLabel->setObjectName(QStringLiteral("KeywordChipError"));
+        m_errorLabel->setWordWrap(true);
+        m_errorLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         m_errorLabel->hide();
         layout->addWidget(m_errorLabel);
 
