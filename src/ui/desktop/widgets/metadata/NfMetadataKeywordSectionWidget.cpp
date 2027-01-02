@@ -26,9 +26,9 @@
 #include "NfMetadataItemDelegate.h"
 #include "NfPhotoMetadataModel.h"
 #include "NfMetadataFilterProxy.h"
-#include "NfKeywordPicker.h"
 #include "NfKeywordChipsWidget.h"
 #include "NfKeywordHierarchyAdapter.h"
+#include "NfKeywordHierarchyModel.h"
 #include "core/metadata/NfPhotoMetadata.h"
 #include "NfDesktopStyleResources.h"
 #include "core/NfLogger.h"
@@ -36,6 +36,9 @@
 
 #include <QLabel>
 #include <QIcon>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QScrollBar>
 #include <QVBoxLayout>
 #include <QTableView>
 #include <QHeaderView>
@@ -44,7 +47,6 @@
 #include <QFileInfo>
 #include <QUrl>
 #include <QDebug>
-#include <QTimer>
 #include <QStringList>
 #include <QLineEdit>
 #include <QKeyEvent>
@@ -61,8 +63,19 @@ NfMetadataKeywordSectionWidget::NfMetadataKeywordSectionWidget(NfPhotoMetadataMo
                                                                NfUi::NfKeywordHierarchyAdapter* keywordAdapter,
                                                                QWidget* parent)
         : QWidget(parent)
+        , m_keywordAdapter{keywordAdapter}
 {
         setObjectName("MetadataKeywordSectionWidget");
+
+        m_keywordHierarchyModel = new NfKeywordHierarchyModel(m_keywordAdapter, this);
+        QObject::connect(m_keywordAdapter,
+                         &NfUi::NfKeywordHierarchyAdapter::hierarchyChanged,
+                         this,
+                         [this] {
+                                 if (!m_keywordHierarchyModel->reload())
+                                         NF_LOG_ERROR("could not reload the keyword hierarchy");
+                                 refreshKeywordMatches();
+                         });
 
         setupUi();
         setModel(model);
@@ -85,6 +98,10 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
                                  m_errorLabel->setText(errorMessage);
                                  m_errorLabel->show();
                          });
+        QObject::connect(m_keywordHierarchyModel,
+                         &NfKeywordHierarchyModel::modelReset,
+                         this,
+                         &NfMetadataKeywordSectionWidget::refreshKeywordMatches);
         QObject::connect(m_keywordChipsWidget,
                          &NfKeywordChipsWidget::removeKeywordRequested,
                          m_model,
@@ -104,12 +121,14 @@ void NfMetadataKeywordSectionWidget::showKeywordInput()
         m_keywordInput->show();
         m_keywordInput->setFocus(Qt::ShortcutFocusReason);
         m_addButton->hide();
+        refreshKeywordMatches();
 }
 
 void NfMetadataKeywordSectionWidget::closeKeywordInput()
 {
         m_keywordInput->clear();
         m_keywordInput->hide();
+        m_keywordMatches->hide();
         m_addButton->show();
         m_errorLabel->setText("");
         m_errorLabel->hide();
@@ -153,12 +172,26 @@ void NfMetadataKeywordSectionWidget::setupUi()
                          &NfMetadataKeywordSectionWidget::showKeywordInput);
         m_keywordInput = new QLineEdit(this);
         m_keywordInput->setObjectName(QStringLiteral("KeywordChipInput"));
-        m_keywordInput->setPlaceholderText(tr("Type keyword or path..."));
+        m_keywordInput->setPlaceholderText(tr("Search keywords..."));
         m_keywordInput->hide();
         m_keywordInput->installEventFilter(this);
         headerLayout->addWidget(m_keywordInput, 1);
         headerLayout->addStretch();
         layout->addLayout(headerLayout);
+
+        m_keywordMatches = new QListWidget(this);
+        m_keywordMatches->setObjectName(QStringLiteral("KeywordSuggestions"));
+        m_keywordMatches->setSelectionMode(QAbstractItemView::SingleSelection);
+        m_keywordMatches->setFocusPolicy(Qt::NoFocus);
+        m_keywordMatches->verticalScrollBar()->setFocusPolicy(Qt::NoFocus);
+        m_keywordMatches->horizontalScrollBar()->setFocusPolicy(Qt::NoFocus);
+        m_keywordMatches->setMaximumHeight(160);
+        m_keywordMatches->hide();
+        layout->addWidget(m_keywordMatches);
+        QObject::connect(m_keywordMatches,
+                         &QListWidget::itemClicked,
+                         this,
+                         &NfMetadataKeywordSectionWidget::onKeywordSuggestionClicked);
 
         m_errorLabel = new QLabel(this);
         m_errorLabel->setObjectName(QStringLiteral("KeywordChipError"));
@@ -168,15 +201,12 @@ void NfMetadataKeywordSectionWidget::setupUi()
         layout->addWidget(m_errorLabel);
 
         QObject::connect(m_keywordInput,
-                         &QLineEdit::returnPressed,
-                         this,
-                         &NfMetadataKeywordSectionWidget::onAddKeyword);
-        QObject::connect(m_keywordInput,
                          &QLineEdit::textChanged,
                          this,
                          [this] {
                                  m_errorLabel->setText("");
                                  m_errorLabel->hide();
+                                 refreshKeywordMatches();
                          });
 
         m_keywordChipsWidget = new NfKeywordChipsWidget(this);
@@ -190,6 +220,8 @@ void NfMetadataKeywordSectionWidget::updateKeywordChips()
         if (!m_model)
                 return;
 
+        m_keywordHierarchyModel->setPhotoId(m_model->photoId());
+
         const auto& index = m_model->indexByProperty(tr("Keywords"), 1);
         if (!index.isValid())
                 return;
@@ -202,41 +234,45 @@ void NfMetadataKeywordSectionWidget::updateKeywordChips()
         m_keywordChipsWidget->setKeywords(std::move(keywords));
 }
 
-void NfMetadataKeywordSectionWidget::showKeywordPicker(const QModelIndex& index)
+void NfMetadataKeywordSectionWidget::refreshKeywordMatches()
 {
-        /*if (!m_model)
+        m_keywordMatches->clear();
+        const auto query = m_keywordInput->text().trimmed();
+        if (query.isEmpty() || !m_keywordHierarchyModel) {
+                m_keywordMatches->hide();
                 return;
+        }
 
-        if (m_keywordPicker)
-                m_keywordPicker->close();
+        const auto matches = m_keywordHierarchyModel->searchMatches(query);
+        for (const auto& index : matches) {
+                auto* item = new QListWidgetItem(m_keywordHierarchyModel->keywordPath(index),
+                                                 m_keywordMatches);
+                item->setData(Qt::UserRole,
+                              QVariant::fromValue<qlonglong>(
+                                      m_keywordHierarchyModel->keywordId(index)));
+                if (index.data(NfKeywordHierarchyModel::KeywordAssignedRole).toBool()) {
+                        item->setText(tr("%1 (already assigned)").arg(item->text()));
+                        item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
+                }
+        }
 
-        m_keywordPicker = new NfKeywordPicker(m_keywordAdapter,
-                                              m_model->photoId(),
-                                              this);
-        m_keywordPicker->setAttribute(Qt::WA_DeleteOnClose);
-
-        auto* const picker = m_keywordPicker;
-        QObject::connect(m_keywordPicker,
-                         &QObject::destroyed,
-                         this, [this, picker] {
-                                 if (m_keywordPicker == picker)
-                                         m_keywordPicker = nullptr;
-                         });
-        auto anchorRect = m_tableView->visualRect(index);
-        anchorRect.moveTopLeft(m_tableView->viewport()
-        ->mapToGlobal(anchorRect.topLeft()));
-        m_keywordPicker->showBelow(anchorRect, m_tableView->screen());*/
+        m_keywordMatches->setVisible(!matches.isEmpty());
 }
 
-void NfMetadataKeywordSectionWidget::onAddKeyword()
+void NfMetadataKeywordSectionWidget::onKeywordSuggestionClicked(QListWidgetItem* item)
 {
-        if (!m_model)
+        if (!m_keywordHierarchyModel || !item)
                 return;
 
-        if (auto result = m_model->addKeyword(m_keywordInput->text()); !result) {
-                m_errorLabel->setText(result.error());
+        const auto keywordId = item->data(Qt::UserRole).toLongLong();
+        if (!m_keywordHierarchyModel->assignKeyword(keywordId, true)) {
+                m_errorLabel->setText(tr("Could not assign the keyword."));
                 m_errorLabel->show();
+                return;
         }
+
+        m_keywordInput->clear();
+        m_keywordInput->setFocus(Qt::ShortcutFocusReason);
 }
 
 } // namespace NfDesktop

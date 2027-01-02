@@ -31,6 +31,8 @@ class QToolButton;
 class QKeyEvent;
 class QLabel;
 class QString;
+class QListWidget;
+class QListWidgetItem;
 
 namespace NfUi {
 class NfKeywordHierarchyAdapter;
@@ -40,7 +42,7 @@ namespace NfDesktop {
 
 class NfPhotoMetadataModel;
 class NfKeywordChipsWidget;
-class NfKeywordPicker;
+class NfKeywordHierarchyModel;
 
 class NfMetadataKeywordSectionWidget : public QWidget
 {
@@ -55,20 +57,22 @@ public:
 protected slots:
         void showKeywordInput();
         void closeKeywordInput();
-        void onAddKeyword();
+        void onKeywordSuggestionClicked(QListWidgetItem* item);
         bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
         void setupUi();
         void updateKeywordChips();
-        void showKeywordPicker(const QModelIndex& index);
+        void refreshKeywordMatches();
 
-        NfPhotoMetadataModel* m_model;
+        NfPhotoMetadataModel* m_model{nullptr};
+        NfUi::NfKeywordHierarchyAdapter* m_keywordAdapter{nullptr};
+        NfKeywordHierarchyModel* m_keywordHierarchyModel{nullptr};
         QToolButton* m_addButton{nullptr};
         QLineEdit* m_keywordInput{nullptr};
+        QListWidget* m_keywordMatches{nullptr};
         QLabel* m_errorLabel{nullptr};
         NfKeywordChipsWidget* m_keywordChipsWidget{nullptr};
-        NfKeywordPicker* m_keywordPicker{nullptr};
 };
 
 } // namespace NfDesktop

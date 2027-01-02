@@ -41,6 +41,25 @@ QLineEdit#KeywordChipInput {
     padding: 4px;
 }
 
+QListWidget#KeywordSuggestions {
+    background-color: #242632;
+    border: 1px solid #404452;
+    border-radius: 4px;
+    color: #c5c7d3;
+    outline: none;
+}
+
+QListWidget#KeywordSuggestions::item {
+    min-height: 20px;
+    padding: 4px 6px;
+}
+
+QListWidget#KeywordSuggestions::item:hover,
+QListWidget#KeywordSuggestions::item:selected {
+    background-color: #323546;
+    color: #e6eaf2;
+}
+
 QLabel#KeywordChipError {
     padding: 4px;
     color: #d97878;
