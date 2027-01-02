@@ -967,9 +967,8 @@ bool NfDatabase::setImageKeyword(std::uint64_t photoId,
         return updated;
 }
 
-std::optional<int64_t> NfDatabase::findKeyword(
-        std::string_view name,
-        int64_t parentId) const
+std::optional<int64_t> NfDatabase::findKeyword(std::string_view name,
+                                               int64_t parentId) const
 {
         if (!m_db || name.empty())
                 return std::nullopt;
@@ -1007,6 +1006,42 @@ std::optional<int64_t> NfDatabase::findKeyword(
         else if (result != SQLITE_DONE)
                 NF_LOG_ERROR("can't find keyword: " << sqlite3_errmsg(m_db));
         sqlite3_finalize(stmt);
+        return keywordId;
+}
+
+std::optional<int64_t> NfDatabase::findKeywordByPath(std::string_view path) const
+{
+        if (path.empty())
+                return std::nullopt;
+
+        auto parentId = int64_t{-1};
+        std::optional<int64_t> keywordId;
+        auto segmentStart = std::size_t{0};
+        while (segmentStart < path.size()) {
+                const auto separator = path.find('/', segmentStart);
+                auto segment = path.substr(
+                        segmentStart,
+                        separator == std::string_view::npos
+                                ? std::string_view::npos
+                                : separator - segmentStart);
+                const auto first = segment.find_first_not_of(" \t\r\n");
+                const auto last = segment.find_last_not_of(" \t\r\n");
+                if (first == std::string_view::npos)
+                        return std::nullopt;
+                segment = segment.substr(first, last - first + 1);
+
+                keywordId = findKeyword(segment, parentId);
+                if (!keywordId)
+                        return std::nullopt;
+                parentId = *keywordId;
+
+                if (separator == std::string_view::npos)
+                        break;
+                segmentStart = separator + 1;
+                if (segmentStart == path.size())
+                        return std::nullopt;
+        }
+
         return keywordId;
 }
 

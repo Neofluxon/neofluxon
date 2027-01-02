@@ -58,18 +58,10 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
                          &NfMetadataAdapter::metadataReady,
                          this,
                          &NfPhotoMetadataModel::metadataUpdated);
-        QObject::connect(
-                m_context->metadataAdapter,
-                &NfMetadataAdapter::metadataUpdated,
-                this,
-                [this](const NfPhotoId& photoId,
-                       const NfPhotoMetadataUpdate& update,
-                       NfMetadataUpdateError error) {
-                        if (photoId == m_photo.id()
-                            && error == NfMetadataUpdateError::None
-                            && !update.keywordPaths.empty())
-                                m_context->metadataAdapter->getMetadata(m_photo);
-                });
+        QObject::connect(m_context->metadataAdapter,
+                         &NfMetadataAdapter::metadataUpdated,
+                         this,
+                         &NfPhotoMetadataModel::metadataUpdateCompleted);
 
         QObject::connect(m_context->uiState->folderModeState()->browser(),
                          &NfUiBrowserState::currentPhotoChanged,
@@ -256,17 +248,9 @@ NfPhotoMetadataModel::addKeyword(const QString& keywordPath)
         if (keywordPath.isEmpty())
                 return std::unexpected(tr("Keyword cannot be empty"));
 
-        const auto keywordId = m_keywordHierarchyAdapter->createKeyword(
-                keywordPath.toStdString(),
-                -1,
-                m_photo.id().value(),
-                false);
-        if (keywordId <= 0)
-                return std::unexpected(tr("Could not create keyword"));
-
         NfPhotoMetadataUpdate update;
         update.keywordPaths.push_back(
-                {keywordId, keywordPath.toStdString()});
+                {0, keywordPath.toStdString()});
         update.addKeywords = true;
         m_context->metadataAdapter->updateMetadata(m_photo, update);
 
@@ -286,6 +270,33 @@ void NfPhotoMetadataModel::removeKeyword(qint64 keywordId)
         NfPhotoMetadataUpdate update;
         update.keywordPaths.push_back(*it);
         m_context->metadataAdapter->updateMetadata(m_photo, update);
+}
+
+QString NfPhotoMetadataModel::metadataUpdateErrorMessage(NfMetadataUpdateError error) const
+{
+        switch (error) {
+        case NfMetadataUpdateError::None:
+                return {};
+        case NfMetadataUpdateError::SidecarAccess:
+                return tr("Could not access the metadata sidecar.");
+        case NfMetadataUpdateError::SidecarWrite:
+                return tr("Could not write the metadata sidecar.");
+        case NfMetadataUpdateError::DatabaseRatingUpdate:
+                return tr("Could not update the photo rating.");
+        case NfMetadataUpdateError::DatabaseFavoriteUpdate:
+                return tr("Could not update the photo favorite status.");
+        case NfMetadataUpdateError::DatabaseIptcUpdate:
+                return tr("Could not update IPTC metadata.");
+        case NfMetadataUpdateError::KeywordUpdate:
+                return tr("Keyword path was not found or the photo keyword "
+                          "assignment failed.");
+        case NfMetadataUpdateError::Cancelled:
+                return tr("Metadata update was cancelled.");
+        case NfMetadataUpdateError::Unknown:
+                return tr("Could not update metadata.");
+        }
+
+        return tr("Could not update metadata.");
 }
 
 QVariant NfPhotoMetadataModel::headerData(int section,
@@ -328,6 +339,21 @@ void NfPhotoMetadataModel::metadataUpdated(const NfPhotoId &photoId,
         beginResetModel();
         setupMetadata(metadata);
         endResetModel();
+}
+
+void NfPhotoMetadataModel::metadataUpdateCompleted(const NfPhotoId& photoId,
+                                                   const NfPhotoMetadataUpdate& update,
+                                                   NfMetadataUpdateError error)
+{
+        if (photoId != m_photo.id() || update.keywordPaths.empty())
+                return;
+
+        if (error != NfMetadataUpdateError::None) {
+                emit keywordUpdateFailed(metadataUpdateErrorMessage(error));
+                return;
+        }
+
+        m_context->metadataAdapter->getMetadata(m_photo);
 }
 
 void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata)

@@ -43,6 +43,8 @@ public:
         NfMetadataUpdateError error() const;
 
 private:
+        bool updateKeywordAssignments();
+
         NfPhoto m_photo;
         NfPhotoMetadataUpdate m_update;
         NfDatabase* m_database;

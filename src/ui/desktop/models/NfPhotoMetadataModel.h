@@ -87,6 +87,13 @@ public:
 protected slots:
         void metadataUpdated(const NfCore::NfPhotoId &photoId,
                              const NfCore::NfPhotoMetadata &metadata);
+        void metadataUpdateCompleted(
+                const NfCore::NfPhotoId& photoId,
+                const NfCore::NfPhotoMetadataUpdate& update,
+                NfCore::NfMetadataUpdateError error);
+
+signals:
+        void keywordUpdateFailed(const QString& errorMessage);
 
 protected:
         void setupMetadata(const NfCore::NfPhotoMetadata& metadata);
@@ -95,6 +102,9 @@ protected:
         QString formatShutterSpeed(double seconds);
 
 private:
+        QString metadataUpdateErrorMessage(
+                NfCore::NfMetadataUpdateError error) const;
+
         struct MetadataItem {
                 QString property;
                 QString value;

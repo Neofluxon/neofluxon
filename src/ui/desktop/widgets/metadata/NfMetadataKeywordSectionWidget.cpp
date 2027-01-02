@@ -78,6 +78,13 @@ void NfMetadataKeywordSectionWidget::setModel(NfPhotoMetadataModel* model)
                          &NfPhotoMetadataModel::modelReset,
                          this,
                          &NfMetadataKeywordSectionWidget::updateKeywordChips);
+        QObject::connect(m_model,
+                         &NfPhotoMetadataModel::keywordUpdateFailed,
+                         this,
+                         [this](const QString& errorMessage) {
+                                 m_errorLabel->setText(errorMessage);
+                                 m_errorLabel->show();
+                         });
         QObject::connect(m_keywordChipsWidget,
                          &NfKeywordChipsWidget::removeKeywordRequested,
                          m_model,

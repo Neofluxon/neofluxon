@@ -52,6 +52,7 @@ NfPhotoMetadataUpdateTask::execute()
                 || m_update.description
                 || m_update.author
                 || m_update.license;
+
         if (hasSidecarUpdate) {
                 const NfSidecar sidecar(m_photo);
                 std::error_code error;
@@ -77,46 +78,45 @@ NfPhotoMetadataUpdateTask::execute()
         }
 
         const bool updateDatabase = m_persistence
-                        == NfMetadataPersistence::SidecarAndDatabase
+                == NfMetadataPersistence::SidecarAndDatabase
                 && hasSidecarUpdate;
         const bool updateKeywords = !m_update.keywordPaths.empty();
         if (!updateDatabase && !updateKeywords)
                 return TaskStatus::Success;
 
         NfDatabase::Transaction transaction(m_database);
-        bool persisted = true;
-        if (updateDatabase && m_update.rating)
-                persisted = m_database->setImagesRating(
-                        {m_photo.id()}, *m_update.rating);
-        if (updateDatabase && persisted && m_update.favorite)
-                persisted = m_database->setImagesFavorite(
-                        {m_photo.id()}, *m_update.favorite);
-        if (updateDatabase
-            && persisted
-            && (m_update.title || m_update.description
-                || m_update.author || m_update.license))
-                persisted = m_database->updateImageIptcMetadata(
-                        m_photo.id().value(), m_update);
 
-        if (!persisted) {
-                NF_LOG_ERROR("can't persist edited metadata for photo id: "
+        if (updateDatabase && m_update.rating
+            && !m_database->setImagesRating(
+                    {m_photo.id()}, *m_update.rating)) {
+                NF_LOG_ERROR("can't update rating for photo id: "
                              << m_photo.id().value());
-                m_error = NfMetadataUpdateError::DatabaseUpdate;
+                m_error = NfMetadataUpdateError::DatabaseRatingUpdate;
                 return TaskStatus::Failed;
         }
 
-        for (const auto& keyword : m_update.keywordPaths) {
-                if (keyword.id <= 0
-                    || !m_database->setImageKeyword(
-                            m_photo.id().value(),
-                            keyword.id,
-                            m_update.addKeywords)) {
-                        NF_LOG_ERROR("can't update photo keyword assignment for photo id: "
-                                     << m_photo.id().value());
-                        m_error = NfMetadataUpdateError::KeywordUpdate;
-                        return TaskStatus::Failed;
-                }
+        if (updateDatabase && m_update.favorite
+            && !m_database->setImagesFavorite(
+                    {m_photo.id()}, *m_update.favorite)) {
+                NF_LOG_ERROR("can't update favorite for photo id: "
+                             << m_photo.id().value());
+                m_error = NfMetadataUpdateError::DatabaseFavoriteUpdate;
+                return TaskStatus::Failed;
         }
+
+        if (updateDatabase
+            && (m_update.title || m_update.description
+                || m_update.author || m_update.license)
+            && !m_database->updateImageIptcMetadata(
+                    m_photo.id().value(), m_update)) {
+                NF_LOG_ERROR("can't update IPTC metadata for photo id: "
+                             << m_photo.id().value());
+                m_error = NfMetadataUpdateError::DatabaseIptcUpdate;
+                return TaskStatus::Failed;
+        }
+
+        if (!updateKeywordAssignments())
+                return TaskStatus::Failed;
 
         transaction.commit();
 
@@ -131,6 +131,37 @@ const NfPhoto& NfPhotoMetadataUpdateTask::photo() const
 NfMetadataUpdateError NfPhotoMetadataUpdateTask::error() const
 {
         return m_error;
+}
+
+bool NfPhotoMetadataUpdateTask::updateKeywordAssignments()
+{
+        for (const auto& keyword : m_update.keywordPaths) {
+                auto keywordId = keyword.id;
+                if (m_update.addKeywords && keywordId <= 0) {
+                        const auto foundKeywordId =
+                                m_database->findKeywordByPath(keyword.path);
+                        if (!foundKeywordId) {
+                                NF_LOG_ERROR("keyword path does not exist: "
+                                             << keyword.path);
+                                m_error = NfMetadataUpdateError::KeywordUpdate;
+                                return false;
+                        }
+                        keywordId = *foundKeywordId;
+                }
+
+                if (keywordId <= 0
+                    || !m_database->setImageKeyword(
+                            m_photo.id().value(),
+                            keywordId,
+                            m_update.addKeywords)) {
+                        NF_LOG_ERROR("can't update photo keyword assignment for photo id: "
+                                     << m_photo.id().value());
+                        m_error = NfMetadataUpdateError::KeywordUpdate;
+                        return false;
+                }
+        }
+
+        return true;
 }
 
 } // namespace NfCore

@@ -121,6 +121,7 @@ public:
                              bool assigned);
         std::optional<int64_t> findKeyword(std::string_view name,
                                            int64_t parentId) const;
+        std::optional<int64_t> findKeywordByPath(std::string_view path) const;
         int64_t addKeyword(std::string_view name, int64_t parentId);
         bool renameKeyword(int64_t keywordId, std::string_view name);
         bool moveKeyword(int64_t keywordId, int64_t parentId);

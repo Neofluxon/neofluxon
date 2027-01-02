@@ -47,7 +47,9 @@ enum class NfMetadataUpdateError {
         None,
         SidecarAccess,
         SidecarWrite,
-        DatabaseUpdate,
+        DatabaseRatingUpdate,
+        DatabaseFavoriteUpdate,
+        DatabaseIptcUpdate,
         KeywordUpdate,
         Cancelled,
         Unknown
