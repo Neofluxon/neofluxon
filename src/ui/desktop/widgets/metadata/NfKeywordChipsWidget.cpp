@@ -34,6 +34,8 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <unordered_map>
+
 using namespace NfCore;
 
 namespace NfDesktop {
@@ -57,47 +59,50 @@ NfKeywordChipsWidget::NfKeywordChipsWidget(QWidget* parent)
 void NfKeywordChipsWidget::setKeywords(const std::vector<NfKeywordPath>& keywords)
 {
         m_flowContainer->clear();
-        for (const auto& keyword : keywords)
-                m_flowContainer->addItem(createChip(keyword));
+        std::unordered_map<QString, int> leafCounts;
+        for (const auto& keyword : keywords) {
+                const auto segments = QString::fromStdString(keyword.path)
+                        .split(QStringLiteral(" > "));
+                if (!segments.isEmpty())
+                        ++leafCounts[segments.constLast()];
+        }
+
+        for (const auto& keyword : keywords) {
+                const auto segments = QString::fromStdString(keyword.path)
+                        .split(QStringLiteral(" > "));
+                const auto leaf = segments.isEmpty()
+                        ? QString{}
+                        : segments.constLast();
+                const auto parent = !segments.isEmpty()
+                        && leafCounts.at(leaf) > 1
+                        && segments.size() > 1
+                        ? segments.at(segments.size() - 2)
+                        : QString{};
+                m_flowContainer->addItem(createChip(keyword, leaf, parent));
+        }
 
         updateGeometry();
 }
 
-QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
+QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword,
+                                          const QString& leaf,
+                                          const QString& parent)
 {
         const auto path = QString::fromStdString(keyword.path);
         auto* chip = new QFrame(m_flowContainer);
         chip->setObjectName(QStringLiteral("KeywordChip"));
         chip->setToolTip(path);
 
-        const auto segments = path.split(QStringLiteral(" > "));
-        const auto leaf = segments.isEmpty() ? QString{} : segments.constLast();
-
         if (leaf.isEmpty())
                 return nullptr;
 
-        auto* chipContainer = new NfFlowContainer(chip);
-        chipContainer->setSizePolicy(QSizePolicy::Expanding,
-                                     QSizePolicy::Preferred);
-        const auto separatorIcon = QIcon(NfDesktop::icon("breadcrumb-chevron.svg"))
-                .pixmap(QSize{8, 12});
-        for (qsizetype i = 0; i < segments.size() - 1; i++) {
-                auto* breadcrumb = new QLabel(segments.at(i), chipContainer);
-                breadcrumb->setWordWrap(false);
-                breadcrumb->setObjectName("KeywordChipBreadcrumb");
-                chipContainer->addItem(breadcrumb);
-
-                auto* separator = new QLabel(chipContainer);
-                separator->setObjectName("KeywordChipSeparator");
-                separator->setPixmap(separatorIcon);
-                chipContainer->addItem(separator);
-        }
-
-        auto* label = new QLabel(leaf, chipContainer);
+        const auto labelText = parent.isEmpty()
+                ? leaf
+                : parent + QStringLiteral(" > ") + leaf;
+        auto* label = new QLabel(labelText, chip);
         label->setObjectName(QStringLiteral("KeywordChipLabel"));
         label->setWordWrap(false);
         label->setMinimumWidth(0);
-        chipContainer->addItem(label);
 
         auto* chipLayout = new QHBoxLayout(chip);
         chipLayout->setContentsMargins(4, 4, 4, 4);
@@ -112,7 +117,7 @@ QWidget* NfKeywordChipsWidget::createChip(const NfKeywordPath& keyword)
         removeButton->setAutoRaise(true);
         removeButton->setCursor(Qt::PointingHandCursor);
 
-        chipLayout->addWidget(chipContainer, 1, Qt::AlignVCenter);
+        chipLayout->addWidget(label, 1, Qt::AlignVCenter);
         chipLayout->addWidget(removeButton, 0, Qt::AlignVCenter);
 
         QObject::connect(removeButton,

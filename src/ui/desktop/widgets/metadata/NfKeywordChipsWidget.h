@@ -26,6 +26,7 @@
 #include "NfPhotoMetadataModel.h"
 //#include "core/metadata/NfPhotoMetadata.h"
 
+#include <QString>
 #include <QWidget>
 
 #include <vector>
@@ -52,7 +53,9 @@ signals:
         void removeKeywordRequested(qint64 keywordId);
 
 private:
-        QWidget* createChip(const NfCore::NfKeywordPath& keyword);
+        QWidget* createChip(const NfCore::NfKeywordPath& keyword,
+                            const QString& leaf,
+                            const QString& parent);
 
         NfFlowContainer* m_flowContainer{nullptr};
 };
