@@ -45,6 +45,8 @@ NfMetadataAdapter::NfMetadataAdapter(NeofluxonCore *core,
         : QObject(parent)
         , m_metadataManager{core->metadataManager()}
 {
+        qRegisterMetaType<NfPhotoMetadataUpdate>();
+        qRegisterMetaType<NfMetadataUpdateError>();
         auto timer = new QTimer(this);
         QObject::connect(timer,
                          &QTimer::timeout,
@@ -60,13 +62,22 @@ NfMetadataAdapter::~NfMetadataAdapter()
 
 void NfMetadataAdapter::getMetadata(const NfPhoto &photo) const
 {
-        m_metadataManager->requestMetadata(photo);
+        m_metadataManager->requestMetadataAsync(photo);
 }
 
 void NfMetadataAdapter::updateMetadata(const NfPhoto& photo,
-                                       const NfPhotoMetadata& metadata) const
+                                       const NfPhotoMetadataUpdate& update,
+                                       NfMetadataPersistence persistence)
 {
-        m_metadataManager->updateMetadata(photo, metadata);
+        m_metadataManager->updateMetadataAsync(
+                photo,
+                update,
+                persistence,
+                [this, update](const NfPhotoId& photoId,
+                       const NfPhotoMetadataUpdate&,
+                       NfMetadataUpdateError error) {
+                        emit metadataUpdated(photoId, update, error);
+                });
 }
 
 void NfMetadataAdapter::onTimeout()
@@ -77,12 +88,8 @@ void NfMetadataAdapter::onTimeout()
 void NfMetadataAdapter::processMetadata()
 {
         auto metadataList = m_metadataManager->takeMetadata();
-        for (const auto &metadata: metadataList) {
-                // TODO: maybe optimize this to send updates only
-                // to a perticular requester.
-                NF_LOG_DEBUG("emit metadata");
-                emit metadataUpdated(metadata.first, metadata.second);
-        }
+        for (const auto &metadata: metadataList)
+                emit metadataReady(metadata.first, metadata.second);
 }
 
 } // namespace NfUi

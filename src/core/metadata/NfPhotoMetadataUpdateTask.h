@@ -27,38 +27,27 @@
 #include "NfPhotoMetadata.h"
 #include "NfTask.h"
 
-#include <cstdint>
-#include <optional>
-
 namespace NfCore {
 
 class NfDatabase;
 
 class NfPhotoMetadataUpdateTask : public NfTask {
 public:
-        enum class Operation {
-                UpdateIptcMetadata,
-                SetRating,
-                SetFavorite,
-                AddKeyword,
-                RemoveKeyword,
-                All
-        };
-
         NfPhotoMetadataUpdateTask(const NfPhoto& photo,
-                                  const NfPhotoMetadata& metadata,
+                                  const NfPhotoMetadataUpdate& update,
                                   NfDatabase* database,
-                                  Operation operation = Operation::All,
-                                  std::optional<std::int64_t> keywordId = std::nullopt);
+                                  NfMetadataPersistence persistence =
+                                          NfMetadataPersistence::SidecarAndDatabase);
         TaskStatus execute() override;
         const NfPhoto& photo() const;
+        NfMetadataUpdateError error() const;
 
 private:
         NfPhoto m_photo;
-        NfPhotoMetadata m_metadata;
+        NfPhotoMetadataUpdate m_update;
         NfDatabase* m_database;
-        Operation m_operation;
-        std::optional<std::int64_t> m_keywordId;
+        NfMetadataPersistence m_persistence;
+        NfMetadataUpdateError m_error{NfMetadataUpdateError::None};
 };
 
 } // namespace NfCore

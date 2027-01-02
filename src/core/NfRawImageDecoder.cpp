@@ -82,8 +82,8 @@ std::optional<NfPhotoMetadata> NfRawImageDecoder::metadata() const
                 metadata.dateTaken =
                         std::chrono::system_clock::from_time_t(other.timestamp);
 
-        metadata.iptc_description = other.desc;
-        metadata.iptc_author = other.artist;
+        metadata.description = other.desc;
+        metadata.author = other.artist;
         if (color.raw_bps > 0)
                 metadata.bitDepth = static_cast<int>(color.raw_bps);
         metadata.colorSpace = color.ExifColorSpace == 1

@@ -36,6 +36,7 @@
 
 #include <vector>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <utility>
 #include <unordered_map>
@@ -49,44 +50,32 @@ class NfCache;
 
 using NfPhotoMetadataManagerContext = NfPhotoLoaderContext;
 
-struct NfPhotoMetadataUpdateResult {
-        NfPhotoId photoId;
-        NfPhotoMetadata metadata;
-        bool succeeded{false};
-};
-
 class NfPhotoMetadataManager {
 public:
+        using MetadataUpdateCallback =
+                std::function<void(const NfPhotoId&,
+                                   const NfPhotoMetadataUpdate&,
+                                   NfMetadataUpdateError)>;
+
         NfPhotoMetadataManager(NfPhotoMetadataManagerContext ctx);
         ~NfPhotoMetadataManager();
-        void requestMetadata(const NfPhoto &photo,
-                             NfRequestType request = NfRequestType::SelectedMetadata);
-        void updateMetadata(NfPhoto photo,
-                            NfPhotoMetadata metadata,
-                            NfRequestType request = NfRequestType::SelectedMetadata);
+        void requestMetadataAsync(const NfPhoto& photo,
+                                  NfRequestType request = NfRequestType::SelectedMetadata);
+        void updateMetadataAsync(const NfPhoto& photo,
+                                 const NfPhotoMetadataUpdate& update,
+                                 NfMetadataPersistence persistence,
+                                 MetadataUpdateCallback callback,
+                                 NfRequestType request = NfRequestType::SelectedMetadata);
         std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> takeMetadata();
-        std::vector<NfPhotoMetadataUpdateResult> takeMetadataUpdates();
 
  protected:
 
  private:
-         struct PendingSidecarUpdate {
-                 NfPhoto photo;
-                 std::optional<NfPhotoMetadata> queuedMetadata;
-                 bool queuedIptcUpdate{false};
-         };
-
-         void submitSidecarUpdateTask(const NfPhoto& photo,
-                                      const NfPhotoMetadata& metadata,
-                                      bool updateIptc);
-
-         NfPhotoMetadataManagerContext m_context;
-         NfScheduler* m_scheduler;
-         std::mutex m_mutex;
-         std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> m_metadataQueue;
-         std::vector<NfPhotoMetadataUpdateResult> m_metadataUpdateQueue;
-         std::unordered_map<NfPhotoId, NfTask::TaskId> m_pendingRequests;
-         std::unordered_map<NfPhotoId, PendingSidecarUpdate> m_pendingSidecarUpdates;
+        NfPhotoMetadataManagerContext m_context;
+        NfScheduler* m_scheduler;
+        std::mutex m_mutex;
+        std::vector<std::pair<NfPhotoId, NfPhotoMetadata>> m_metadataQueue;
+        std::unordered_map<NfPhotoId, NfTask::TaskId> m_pendingRequests;
  };
 
 } // namespace NfCore

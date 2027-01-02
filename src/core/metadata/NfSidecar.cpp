@@ -56,10 +56,20 @@ bool NfSidecar::write(const NfPhotoMetadata& metadata,
         return NfXmpWriter::write(metadata, m_path, replaceIptc);
 }
 
+bool NfSidecar::write(const NfPhotoMetadataUpdate& update) const
+{
+        return NfXmpWriter::write(update, m_path);
+}
+
 bool NfSidecar::update(const NfPhotoMetadata& metadata,
                        bool replaceIptc) const
 {
         return NfXmpWriter::update(metadata, m_path, replaceIptc);
+}
+
+bool NfSidecar::update(const NfPhotoMetadataUpdate& update) const
+{
+        return NfXmpWriter::update(update, m_path);
 }
 
 } // namespace NfCore

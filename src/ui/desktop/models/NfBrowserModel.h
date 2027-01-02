@@ -40,8 +40,11 @@ Q_DECLARE_METATYPE(std::vector<NfCore::NfPhoto>)
 Q_DECLARE_METATYPE(std::vector<NfCore::NfPhotoId>)
 
 namespace NfUi {
+enum class NfUiMode;
 struct NfContext;
+class NfMetadataAdapter;
 class NfPhotoProvider;
+class NfProjectsAdapter;
 }
 
 using namespace NfCore;
@@ -99,15 +102,13 @@ protected slots:
         void onPhotosLoaded(const std::vector<NfPhoto> &newPhotos);
         void onThumbnailsLoaded(const std::vector<NfPhotoId> &ids);
         void onPreviewsLoaded(const std::vector<NfPhotoId> &ids);
-        void onMetadataUpdateFinished(const NfPhotoId& photoId,
-                                      const NfPhotoMetadata& metadata,
-                                      bool succeeded);
+        void onMetadataUpdated(const NfPhotoId& photoId,
+                               const NfPhotoMetadataUpdate& update,
+                               NfMetadataUpdateError error);
 
 private:
         QPixmap getPreview(const QModelIndex& index) const;
         bool acceptsPhoto(const NfPhoto& photo) const;
-        bool updatePhotoSidecar(const NfPhoto& photo,
-                                const NfPhotoMetadata& metadata) const;
         void rebuildVisiblePhotos();
         void rebuildIndexMap();
         void refreshPhotoIndex(const QModelIndex& index, bool rebuild);
@@ -115,6 +116,9 @@ private:
         const NfPhoto& photoByIndex(size_t i) const;
 
         NfContext* m_context;
+        NfUiMode m_uiMode;
+        NfMetadataAdapter* m_metadataAdapter;
+        NfProjectsAdapter* m_projectsAdapter;
         NfPhotoProvider *m_photoProvider;
         // Owns all loaded photos, whether or not they pass the active filter.
         // This vector is kept stable.
@@ -131,9 +135,6 @@ private:
          * When thumbnails or previews finish loading asynchronously, the
          * provider reports photo IDs. This map lets the model find the
          * corresponding index and emit dataChanged() for that row.
-         * QPersistentModelIndex keeps indexes valid as rows are inserted or
-         * moved. The map is cleared and rebuilt when the model resets or the
-         * filter changes.
          */
         std::unordered_map<NfPhotoId, size_t> m_itemsMap;
         const int m_previewRange;

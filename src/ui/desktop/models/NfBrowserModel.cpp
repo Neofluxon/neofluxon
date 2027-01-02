@@ -43,6 +43,9 @@ namespace NfDesktop {
 NfBrowserModel::NfBrowserModel(NfContext *ctx, QObject* parent)
         : QAbstractListModel(parent)
         , m_context{ctx}
+        , m_uiMode{m_context->uiState->mode()}
+        , m_metadataAdapter{m_context->metadataAdapter}
+        , m_projectsAdapter{m_context->projectsAdapter}
         , m_photoProvider{m_context->photoProvider}
         , m_previewRange{10}
 {
@@ -58,12 +61,14 @@ NfBrowserModel::NfBrowserModel(NfContext *ctx, QObject* parent)
                          &NfPhotoProvider::previewsLoaded,
                          this,
                          &NfBrowserModel::onPreviewsLoaded);
-        if (m_context->metadataAdapter) {
-                QObject::connect(m_context->metadataAdapter,
-                                 &NfMetadataAdapter::metadataUpdateFinished,
-                                 this,
-                                 &NfBrowserModel::onMetadataUpdateFinished);
-        }
+        QObject::connect(m_metadataAdapter,
+                         &NfMetadataAdapter::metadataUpdated,
+                         this,
+                         &NfBrowserModel::onMetadataUpdated);
+        QObject::connect(m_context->uiState,
+                         &NfUiState::modeChanged,
+                         this,
+                         [this](NfUiMode mode) { m_uiMode = mode; });
  }
 
 void NfBrowserModel::setSource(NfPhotoSource source)
@@ -173,61 +178,22 @@ NfPhotoSource NfBrowserModel::getSource() const
         return m_photoProvider->getSource();
 }
 
-bool NfBrowserModel::updateFavorite(const NfPhotoId& photoId, bool favorite)
+bool NfBrowserModel::updateFavorite(const NfPhotoId& photoId,
+                                    bool favorite)
 {
         const auto photoIndex = indexForPhotoId(photoId);
         if (!photoIndex.isValid())
                 return false;
 
         const auto positionIndex = m_visibleIndexes[photoIndex.row()];
-
-        if (!m_context->uiState) {
-                NF_LOG_ERROR("cannot set favorite without UI state and library adapter");
-                return false;
-        }
-        if (!m_context->metadataAdapter) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
-                return false;
-        }
-
-        switch(m_context->uiState->mode()) {
-        case NfUiMode::Project:
-                {
-                        const auto state = m_context->uiState->projectModeState();
-                        const auto projectId = state->projectId();
-                        auto* projectsAdapter = m_context->projectsAdapter;
-                        if (!projectsAdapter->setImageFavorite(projectId,
-                                                               photoId,
-                                                               favorite)) {
-                                return false;
-                        }
-                        break;
-                }
-        case NfUiMode::Library:
-                {
-                        const auto state = m_context->uiState->libraryModeState();
-                        const auto libraryId = state->currentLibrary();
-                        auto library = m_context->library;
-                        if (!library->setImageFavorite(libraryId,
-                                                       photoId,
-                                                       favorite)) {
-                                return false;
-                        }
-                        break;
-                }
-        case NfUiMode::Folders:
-                break;
-        default:
-                return false;
-        }
-
-        NfPhotoMetadata metadata;
-        metadata.favorite = favorite;
-        if (!updatePhotoSidecar(m_allPhotos[positionIndex], metadata))
-                return false;
-
-        if (m_context->uiState->mode() == NfUiMode::Folders)
-                return true;
+        NfPhotoMetadataUpdate update;
+        update.favorite = favorite;
+        const auto persistence = m_uiMode == NfUiMode::Folders
+                ? NfMetadataPersistence::SidecarOnly
+                : NfMetadataPersistence::SidecarAndDatabase;
+        m_metadataAdapter->updateMetadata(m_allPhotos[positionIndex],
+                                          update,
+                                          persistence);
 
         m_allPhotos[positionIndex].setFavorite(favorite);
         refreshPhotoIndex(photoIndex, m_favoriteFilter);
@@ -241,60 +207,15 @@ bool NfBrowserModel::updateRating(const NfPhotoId& photoId, int rating)
         if (!photoIndex.isValid())
                 return false;
 
-        if (!m_context->uiState) {
-                NF_LOG_ERROR("cannot set rating without UI state and library adapter");
-                return false;
-        }
-        if (!m_context->metadataAdapter) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
-                return false;
-        }
-
         const auto positionIndex = m_visibleIndexes[photoIndex.row()];
-        if (m_context->uiState->mode() != NfUiMode::Folders
-            && !m_context->library) {
-                NF_LOG_ERROR("cannot set rating without library adapter");
-                return false;
-        }
-
-        switch(m_context->uiState->mode()) {
-        case NfUiMode::Project:
-                {
-                        const auto state = m_context->uiState->projectModeState();
-                        const auto projectId = state->projectId();
-                        auto* projectsAdapter = m_context->projectsAdapter;
-                        if (!projectsAdapter->setImageRating(projectId,
-                                                             photoId,
-                                                             rating)) {
-                                return false;
-                        }
-                        break;
-                }
-        case NfUiMode::Library:
-                {
-                        const auto state = m_context->uiState->libraryModeState();
-                        const auto libraryId = state->currentLibrary();
-                        auto library = m_context->library;
-                        if (!library->setImageRating(libraryId,
-                                                     photoId,
-                                                     rating)) {
-                                return false;
-                        }
-                        break;
-                }
-        case NfUiMode::Folders:
-                break;
-        default:
-                return false;
-        }
-
-        NfPhotoMetadata metadata;
-        metadata.rating = std::clamp(rating, 0, 5);
-        if (!updatePhotoSidecar(m_allPhotos[positionIndex], metadata))
-                return false;
-
-        if (m_context->uiState->mode() == NfUiMode::Folders)
-                return true;
+        NfPhotoMetadataUpdate update;
+        update.rating = std::clamp(rating, 0, 5);
+        const auto persistence = m_uiMode == NfUiMode::Folders
+                ? NfMetadataPersistence::SidecarOnly
+                : NfMetadataPersistence::SidecarAndDatabase;
+        m_metadataAdapter->updateMetadata(m_allPhotos[positionIndex],
+                                          update,
+                                          persistence);
 
         m_allPhotos[positionIndex].setRating(rating);
         refreshPhotoIndex(photoIndex, !m_ratingFilter.empty());
@@ -302,94 +223,57 @@ bool NfBrowserModel::updateRating(const NfPhotoId& photoId, int rating)
         return true;
 }
 
-bool NfBrowserModel::updatePickStatus(const NfPhotoId& photoId, int pickStatus)
+bool NfBrowserModel::updatePickStatus(const NfPhotoId& photoId,
+                                      int pickStatus)
 {
         const auto photoIndex = indexForPhotoId(photoId);
         if (!photoIndex.isValid())
                 return false;
 
-        if (!m_context->uiState) {
-                NF_LOG_ERROR("cannot set pick status without UI state and projects adapter");
-                return false;
-        }
-        if (!m_context->metadataAdapter) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
-                return false;
-        }
-
         const auto positionIndex = m_visibleIndexes[photoIndex.row()];
-        const auto mode = m_context->uiState->mode();
-        if (mode == NfUiMode::Project) {
-                if (!m_context->projectsAdapter) {
-                        NF_LOG_ERROR("cannot set pick status without projects adapter");
-                        return false;
-                }
-
-                const auto state = m_context->uiState->projectModeState();
-                if (!m_context->projectsAdapter->setImagePickStatus(state->projectId(),
-                                                                    photoId,
-                                                                    pickStatus))
-                        return false;
-        } else if (mode != NfUiMode::Folders && mode != NfUiMode::Library) {
-                return false;
-        }
-
-        NfPhotoMetadata metadata;
-        metadata.pickStatus = std::clamp(pickStatus, -1, 1);
-        if (!updatePhotoSidecar(m_allPhotos[positionIndex], metadata))
+        if (m_uiMode != NfUiMode::Project)
                 return false;
 
-        if (mode == NfUiMode::Folders || mode == NfUiMode::Library)
-                return true;
+        const auto state = m_context->uiState->projectModeState();
+        const auto clampedPickStatus = std::clamp(pickStatus, -1, 1);
+        if (!m_projectsAdapter->setImagePickStatus(state->projectId(),
+                                                   photoId,
+                                                   clampedPickStatus))
+                return false;
 
-        m_allPhotos[positionIndex].setPickStatus(pickStatus);
+        m_allPhotos[positionIndex].setPickStatus(clampedPickStatus);
         refreshPhotoIndex(photoIndex, !m_pickStatusFilter.empty());
 
         return true;
 }
 
-bool NfBrowserModel::updatePhotoSidecar(
-        const NfPhoto& photo,
-        const NfPhotoMetadata& metadata) const
+void NfBrowserModel::onMetadataUpdated(const NfPhotoId& photoId,
+                                       const NfPhotoMetadataUpdate& update,
+                                       NfMetadataUpdateError error)
 {
-        if (!m_context->metadataAdapter) {
-                NF_LOG_ERROR("cannot update photo sidecar without metadata adapter");
-                return false;
-        }
-
-        m_context->metadataAdapter->updateMetadata(photo, metadata);
-        return true;
-}
-
-void NfBrowserModel::onMetadataUpdateFinished(
-        const NfPhotoId& photoId,
-        const NfPhotoMetadata& metadata,
-        bool succeeded)
-{
-        if (!succeeded) {
+        if (error != NfMetadataUpdateError::None) {
                 NF_LOG_ERROR("failed to update metadata sidecar for photo id: "
-                             << photoId.value());
+                             << photoId.value()
+                             << " with error code: "
+                             << static_cast<int>(error));
                 return;
         }
 
-        const auto photo = std::ranges::find_if(
-                m_allPhotos,
-                [&photoId](const NfPhoto& item) { return item.id() == photoId; });
-        if (photo == m_allPhotos.end())
+        const auto item = m_itemsMap.find(photoId);
+        if (item == m_itemsMap.end())
                 return;
 
-        const auto visibleIndex = indexForPhotoId(photoId);
-        if (metadata.rating)
-                photo->setRating(*metadata.rating);
-        if (metadata.favorite)
-                photo->setFavorite(*metadata.favorite);
-        if (metadata.pickStatus)
-                photo->setPickStatus(*metadata.pickStatus);
+        const auto row = static_cast<int>(item->second);
+        auto& photo = m_allPhotos[m_visibleIndexes[item->second]];
+        const auto visibleIndex = index(row);
+        if (update.rating)
+                photo.setRating(*update.rating);
+        if (update.favorite)
+                photo.setFavorite(*update.favorite);
 
         if (visibleIndex.isValid()) {
-                const bool rebuild = (metadata.rating && !m_ratingFilter.empty())
-                        || (metadata.favorite && m_favoriteFilter)
-                        || (metadata.pickStatus && !m_pickStatusFilter.empty());
+                const bool rebuild = (update.rating && !m_ratingFilter.empty())
+                        || (update.favorite && m_favoriteFilter);
                 refreshPhotoIndex(visibleIndex, rebuild);
         }
 }
@@ -411,15 +295,18 @@ void NfBrowserModel::refreshPhotoIndex(const QModelIndex& index, bool rebuild)
 
 bool NfBrowserModel::acceptsPhoto(const NfPhoto& photo) const
 {
-        if (!m_formatFilter.empty() && !m_formatFilter.contains(photo.format()))
+        if (!m_formatFilter.empty()
+            && !m_formatFilter.contains(photo.format()))
                 return false;
-        if (!m_ratingFilter.empty() && !m_ratingFilter.contains(photo.rating()))
+        if (!m_ratingFilter.empty()
+            && !m_ratingFilter.contains(photo.rating()))
                 return false;
         if (!m_pickStatusFilter.empty()
             && !m_pickStatusFilter.contains(photo.pickStatus()))
                 return false;
         if (m_favoriteFilter && !photo.isFavorite())
                 return false;
+
         return true;
 }
 
@@ -446,8 +333,13 @@ void NfBrowserModel::sortPhotos()
         const bool byFavorite = m_sortFields.contains(SortField::Favorite);
         const bool ascending = m_sortOrder == NfUiBrowserState::SortOrder::Ascending;
 
-        auto comparator = [this, byName, byDate, bySize, byRating, byFavorite, ascending](const auto indexA,
-                                                                                           const auto indexB) {
+        auto comparator = [this,
+                           byName,
+                           byDate,
+                           bySize,
+                           byRating,
+                           byFavorite,
+                           ascending](const auto indexA, const auto indexB) {
                 const auto& photoA = m_allPhotos[indexA];
                 const auto& photoB = m_allPhotos[indexB];
                 if (byName && photoA.name() != photoB.name())

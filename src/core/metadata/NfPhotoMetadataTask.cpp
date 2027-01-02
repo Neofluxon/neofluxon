@@ -53,15 +53,15 @@ NfPhotoMetadataTask::TaskStatus NfPhotoMetadataTask::execute()
                 NfPhotoMetadata databaseMetadata;
                 if (m_database->getImageIptcMetadata(
                             m_photo.id().value(), databaseMetadata)) {
-                        if (!databaseMetadata.iptc_title.empty())
-                                metadata->iptc_title = std::move(databaseMetadata.iptc_title);
-                        if (!databaseMetadata.iptc_author.empty())
-                                metadata->iptc_author = std::move(databaseMetadata.iptc_author);
-                        if (!databaseMetadata.iptc_license.empty())
-                                metadata->iptc_license = std::move(databaseMetadata.iptc_license);
-                        if (!databaseMetadata.iptc_description.empty())
-                                metadata->iptc_description =
-                                        std::move(databaseMetadata.iptc_description);
+                        if (!databaseMetadata.title.empty())
+                                metadata->title = std::move(databaseMetadata.title);
+                        if (!databaseMetadata.author.empty())
+                                metadata->author = std::move(databaseMetadata.author);
+                        if (!databaseMetadata.license.empty())
+                                metadata->license = std::move(databaseMetadata.license);
+                        if (!databaseMetadata.description.empty())
+                                metadata->description =
+                                        std::move(databaseMetadata.description);
                         metadata->keywordsPaths =
                                 std::move(databaseMetadata.keywordsPaths);
                 }

@@ -29,6 +29,7 @@
 #include "core/metadata/NfPhotoMetadata.h"
 
 #include <QObject>
+#include <QMetaType>
 
 #include <cstdint>
 #include <vector>
@@ -50,14 +51,16 @@ public:
         ~NfMetadataAdapter();
         void getMetadata(const NfCore::NfPhoto &photo) const;
         void updateMetadata(const NfCore::NfPhoto& photo,
-                            const NfCore::NfPhotoMetadata& metadata) const;
+                            const NfCore::NfPhotoMetadataUpdate& update,
+                            NfCore::NfMetadataPersistence persistence =
+                                    NfCore::NfMetadataPersistence::SidecarAndDatabase);
 
 signals:
-        void metadataUpdated(const NfCore::NfPhotoId &photoId,
-                             const NfCore::NfPhotoMetadata &metadata);
-        void metadataUpdateFinished(const NfCore::NfPhotoId& photoId,
-                                    const NfCore::NfPhotoMetadata& metadata,
-                                    bool succeeded);
+        void metadataReady(const NfCore::NfPhotoId &photoId,
+                           const NfCore::NfPhotoMetadata &metadata);
+        void metadataUpdated(const NfCore::NfPhotoId& photoId,
+                             const NfCore::NfPhotoMetadataUpdate& update,
+                             NfCore::NfMetadataUpdateError error);
 
 private slots:
         void onTimeout();
@@ -69,5 +72,8 @@ private:
 };
 
 } // namespace NfUi
+
+Q_DECLARE_METATYPE(NfCore::NfMetadataUpdateError)
+Q_DECLARE_METATYPE(NfCore::NfPhotoMetadataUpdate)
 
 #endif // NF_METADATA_ADAPTER_H

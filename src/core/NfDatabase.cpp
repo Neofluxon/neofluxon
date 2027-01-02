@@ -58,8 +58,8 @@ bool associateKeyword(sqlite3* db,
                       const std::string& keyword)
 {
         sqlite3_stmt* stmt = nullptr;
-        constexpr auto insertSql = "INSERT OR IGNORE INTO keywords
-                " (name, parent_id) VALUES (?, NULL);";
+        constexpr auto insertSql =
+                "INSERT OR IGNORE INTO keywords (name, parent_id) VALUES (?, NULL);";
         if (sqlite3_prepare_v2(db, insertSql, -1, &stmt, nullptr) != SQLITE_OK)
                 return false;
         auto result = sqlite3_bind_text(stmt, 1, keyword.c_str(), -1, SQLITE_TRANSIENT);
@@ -1151,10 +1151,10 @@ bool NfDatabase::saveImageIptcMetadata(
         sqlite3_finalize(stmt);
 
         const bool hasDescriptiveMetadata =
-                !metadata.iptc_title.empty()
-                || !metadata.iptc_author.empty()
-                || !metadata.iptc_license.empty()
-                || !metadata.iptc_description.empty();
+                !metadata.title.empty()
+                || !metadata.author.empty()
+                || !metadata.license.empty()
+                || !metadata.description.empty();
         if (hasDescriptiveMetadata) {
                 constexpr auto upsertIptcSql = R"(
                     INSERT INTO image_iptc
@@ -1198,13 +1198,13 @@ bool NfDatabase::saveImageIptcMetadata(
                 };
                 int bindResult = sqlite3_bind_int64(stmt, index++, imageId);
                 if (bindResult == SQLITE_OK)
-                        bindResult = bindText(metadata.iptc_title);
+                        bindResult = bindText(metadata.title);
                 if (bindResult == SQLITE_OK)
-                        bindResult = bindText(metadata.iptc_author);
+                        bindResult = bindText(metadata.author);
                 if (bindResult == SQLITE_OK)
-                        bindResult = bindText(metadata.iptc_license);
+                        bindResult = bindText(metadata.license);
                 if (bindResult == SQLITE_OK)
-                        bindResult = bindText(metadata.iptc_description);
+                        bindResult = bindText(metadata.description);
                 if (bindResult == SQLITE_OK)
                         bindResult = sqlite3_bind_int(
                                 stmt, index++, overwriteExisting ? 1 : 0);
@@ -1228,7 +1228,7 @@ bool NfDatabase::saveImageIptcMetadata(
                         return false;
         }
 
-        const auto& keywords = metadata.iptc_keywords;
+        const auto& keywords = metadata.keywords;
         if (replaceKeywords) {
                 constexpr auto deleteKeywordsSql =
                         "DELETE FROM image_keywords WHERE image_id = ?;";
@@ -1311,10 +1311,10 @@ bool NfDatabase::getImageIptcMetadata(
         };
         metadata.rating = sqlite3_column_int(stmt, 0);
         metadata.favorite = sqlite3_column_int(stmt, 1) != 0;
-        metadata.iptc_title = readText(2);
-        metadata.iptc_author = readText(3);
-        metadata.iptc_license = readText(4);
-        metadata.iptc_description = readText(5);
+        metadata.title = readText(2);
+        metadata.author = readText(3);
+        metadata.license = readText(4);
+        metadata.description = readText(5);
         metadata.keywordsPaths.clear();
         sqlite3_finalize(stmt);
 
@@ -1366,7 +1366,7 @@ bool NfDatabase::getImageIptcMetadata(
 }
 
 bool NfDatabase::updateImageIptcMetadata(std::uint64_t photoId,
-                                         const NfPhotoMetadata& metadata)
+                                         const NfPhotoMetadataUpdate& update)
 {
         if (!m_db || photoId == 0) {
                 NF_LOG_ERROR("cannot update IPTC metadata for an invalid photo");
@@ -1374,8 +1374,8 @@ bool NfDatabase::updateImageIptcMetadata(std::uint64_t photoId,
         }
 
         sqlite3_stmt* stmt = nullptr;
-        constexpr auto imageIdSql = "SELECT id FROM images
-                                    " WHERE photo_id = ? LIMIT 1;";
+        constexpr auto imageIdSql =
+                "SELECT id FROM images WHERE photo_id = ? LIMIT 1;";
         if (sqlite3_prepare_v2(m_db,
                                imageIdSql,
                                -1,
@@ -1409,10 +1409,10 @@ bool NfDatabase::updateImageIptcMetadata(std::uint64_t photoId,
                 (image_id, title, creator, copyright, caption)
             VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(image_id) DO UPDATE SET
-                title = excluded.title,
-                creator = excluded.creator,
-                copyright = excluded.copyright,
-                caption = excluded.caption;
+                title = COALESCE(excluded.title, image_iptc.title),
+                creator = COALESCE(excluded.creator, image_iptc.creator),
+                copyright = COALESCE(excluded.copyright, image_iptc.copyright),
+                caption = COALESCE(excluded.caption, image_iptc.caption);
         )";
 
         if (sqlite3_prepare_v2(m_db, upsertIptcSql, -1, &stmt, nullptr)
@@ -1422,33 +1422,27 @@ bool NfDatabase::updateImageIptcMetadata(std::uint64_t photoId,
                 return false;
         }
         result = sqlite3_bind_int64(stmt, 1, imageId);
+        const auto bindText = [stmt](int index,
+                                     const std::optional<std::string>& value) {
+                if (!value)
+                        return sqlite3_bind_null(stmt, index);
+                return sqlite3_bind_text(stmt,
+                                         index,
+                                         value->c_str(),
+                                         -1,
+                                         SQLITE_TRANSIENT);
+        };
         if (result == SQLITE_OK) {
-                result = sqlite3_bind_text(stmt,
-                                           2,
-                                           metadata.iptc_title.c_str(),
-                                           -1,
-                                           SQLITE_TRANSIENT);
+                result = bindText(2, update.title);
         }
         if (result == SQLITE_OK) {
-                result = sqlite3_bind_text(stmt,
-                                           3,
-                                           metadata.iptc_author.c_str(),
-                                           -1,
-                                           SQLITE_TRANSIENT);
+                result = bindText(3, update.author);
         }
         if (result == SQLITE_OK) {
-                result = sqlite3_bind_text(stmt,
-                                           4,
-                                           metadata.iptc_license.c_str(),
-                                           -1,
-                                           SQLITE_TRANSIENT);
+                result = bindText(4, update.license);
         }
         if (result == SQLITE_OK) {
-                result = sqlite3_bind_text(stmt,
-                                           5,
-                                           metadata.iptc_description.c_str(),
-                                           -1,
-                                           SQLITE_TRANSIENT);
+                result = bindText(5, update.description);
         }
         if (result == SQLITE_OK)
                 result = sqlite3_step(stmt);

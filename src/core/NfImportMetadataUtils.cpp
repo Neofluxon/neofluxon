@@ -62,7 +62,7 @@ std::vector<std::string> splitKeywords(std::string_view keywordText)
 
 void setKeywords(NfPhotoMetadata& metadata, const std::string& keywordText)
 {
-        metadata.iptc_keywords = splitKeywords(keywordText);
+        metadata.keywords = splitKeywords(keywordText);
 }
 
 } // namespace
@@ -88,15 +88,15 @@ void applyImportOptions(NfPhoto& photo,
                 metadata.favorite = photo.isFavorite();
         }
         if (options.title)
-                metadata.iptc_title = *options.title;
+                metadata.title = *options.title;
         if (options.creator)
-                metadata.iptc_author = *options.creator;
+                metadata.author = *options.creator;
         if (options.copyright)
-                metadata.iptc_license = *options.copyright;
+                metadata.license = *options.copyright;
         if (options.keywords)
                 setKeywords(metadata, *options.keywords);
         if (options.caption)
-                metadata.iptc_description = *options.caption;
+                metadata.description = *options.caption;
 }
 
 bool writeImportSidecar(const NfPhoto& photo,
@@ -111,15 +111,15 @@ bool writeImportSidecar(const NfPhoto& photo,
         metadata.rating = options.rating;
         metadata.favorite = options.favorite;
         if (options.title)
-                metadata.iptc_title = *options.title;
+                metadata.title = *options.title;
         if (options.creator)
-                metadata.iptc_author = *options.creator;
+                metadata.author = *options.creator;
         if (options.copyright)
-                metadata.iptc_license = *options.copyright;
+                metadata.license = *options.copyright;
         if (options.keywords)
                 setKeywords(metadata, *options.keywords);
         if (options.caption)
-                metadata.iptc_description = *options.caption;
+                metadata.description = *options.caption;
 
         const NfSidecar sidecar(photo);
         std::error_code error;

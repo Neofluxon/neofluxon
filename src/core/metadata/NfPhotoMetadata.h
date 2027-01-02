@@ -38,6 +38,21 @@ struct NfKeywordPath
         std::string path;
 };
 
+enum class NfMetadataPersistence {
+        SidecarOnly,
+        SidecarAndDatabase
+};
+
+enum class NfMetadataUpdateError {
+        None,
+        SidecarAccess,
+        SidecarWrite,
+        DatabaseUpdate,
+        KeywordUpdate,
+        Cancelled,
+        Unknown
+};
+
 struct NfPhotoMetadata
 {
         // Image
@@ -65,19 +80,16 @@ struct NfPhotoMetadata
 
         // Organization
         std::optional<int> rating;
-        bool keywordsChanged{false};
         std::optional<bool> favorite;
         std::optional<int> pickStatus;
-
-        // Description (IPTC)
-        std::string iptc_title{};
-        std::string iptc_description{};
-        std::string iptc_author{};
-        std::string iptc_license{};
-
-        // Database keyword paths used to display
-        // the assigned hierarchy.
+        std::vector<std::string> keywords;
         std::vector<NfKeywordPath> keywordsPaths;
+
+        // Description
+        std::string title{};
+        std::string description{};
+        std::string author{};
+        std::string license{};
 
         // Technical
         std::optional<int> bitDepth;
@@ -86,6 +98,18 @@ struct NfPhotoMetadata
 
         // Availability
         bool hasExif = false;
+};
+
+struct NfPhotoMetadataUpdate
+{
+        std::optional<int> rating;
+        std::optional<bool> favorite;
+        std::optional<std::string> title;
+        std::optional<std::string> description;
+        std::optional<std::string> author;
+        std::optional<std::string> license;
+        std::vector<NfKeywordPath> keywordPaths;
+        bool addKeywords{false};
 };
 
 } // namespace NfCore

@@ -445,7 +445,7 @@ bool NfProjectsManager::setPhotosRating(int64_t projectId,
                                         std::vector<NfPhotoId> photoIds,
                                         int rating)
 {
-        NF_LOG_DEBUG("set photos favorite ["
+        NF_LOG_DEBUG("set photos rating ["
                      << rating
                      << "] for project: "   << projectId);
 

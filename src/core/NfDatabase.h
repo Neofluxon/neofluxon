@@ -50,6 +50,7 @@ class NfLibraryQuery;
 class NfPhoto;
 class NfPhotoId;
 struct NfPhotoMetadata;
+struct NfPhotoMetadataUpdate;
 
 class NfDatabase {
 public:
@@ -109,7 +110,7 @@ public:
                                    bool overwriteExisting,
                                    bool replaceKeywords);
         bool updateImageIptcMetadata(std::uint64_t photoId,
-                                     const NfPhotoMetadata& metadata);
+                                     const NfPhotoMetadataUpdate& update);
         bool getImageIptcMetadata(std::uint64_t photoId,
                                   NfPhotoMetadata& metadata) const;
         bool getKeywordEntries(std::vector<NfKeywordEntry>& entries) const;

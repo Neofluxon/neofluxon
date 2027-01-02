@@ -122,23 +122,19 @@ bool applyMetadata(Exiv2::XmpData& xmp,
         setIfNotEmpty(xmp, "Xmp.tiff.Make", metadata.cameraMaker);
         setIfNotEmpty(xmp, "Xmp.tiff.Model", metadata.cameraModel);
         setIfNotEmpty(xmp, "Xmp.exif.LensModel", metadata.lens);
-        if (replaceIptc || !metadata.iptc_title.empty())
-                xmp["Xmp.dc.title"] = metadata.iptc_title;
-        if (replaceIptc || !metadata.iptc_description.empty())
-                xmp["Xmp.dc.description"] = metadata.iptc_description;
-        if (replaceIptc || !metadata.iptc_author.empty())
-                xmp["Xmp.dc.creator"] = metadata.iptc_author;
-        if (replaceIptc || !metadata.iptc_license.empty())
-                xmp["Xmp.dc.rights"] = metadata.iptc_license;
-        if ((replaceIptc || metadata.keywordsChanged || !metadata.iptc_keywords.empty())
-            && !setKeywords(xmp, metadata.iptc_keywords))
+        if (replaceIptc || !metadata.title.empty())
+                xmp["Xmp.dc.title"] = metadata.title;
+        if (replaceIptc || !metadata.description.empty())
+                xmp["Xmp.dc.description"] = metadata.description;
+        if (replaceIptc || !metadata.author.empty())
+                xmp["Xmp.dc.creator"] = metadata.author;
+        if (replaceIptc || !metadata.license.empty())
+                xmp["Xmp.dc.rights"] = metadata.license;
+        if ((replaceIptc || !metadata.keywords.empty())
+            && !setKeywords(xmp, metadata.keywords))
                 return false;
         if (metadata.favorite)
                 xmp["Xmp.nfx.Favorite"] = *metadata.favorite ? "True" : "False";
-        if (metadata.pickStatus
-            && *metadata.pickStatus >= -1
-            && *metadata.pickStatus <= 1)
-                xmp["Xmp.nfx.PickStatus"] = *metadata.pickStatus;
         if (metadata.rating && *metadata.rating >= 0 && *metadata.rating <= 5)
                 xmp["Xmp.xmp.Rating"] = *metadata.rating;
         if (metadata.dateTaken)
@@ -178,6 +174,24 @@ bool applyMetadata(Exiv2::XmpData& xmp,
                                 *metadata.altitude < 0.0 ? 1 : 0;
                 }
         }
+        return true;
+}
+
+bool applyMetadataUpdate(Exiv2::XmpData& xmp,
+                         const NfPhotoMetadataUpdate& update)
+{
+        if (update.title)
+                xmp["Xmp.dc.title"] = *update.title;
+        if (update.description)
+                xmp["Xmp.dc.description"] = *update.description;
+        if (update.author)
+                xmp["Xmp.dc.creator"] = *update.author;
+        if (update.license)
+                xmp["Xmp.dc.rights"] = *update.license;
+        if (update.favorite)
+                xmp["Xmp.nfx.Favorite"] = *update.favorite ? "True" : "False";
+        if (update.rating && *update.rating >= 0 && *update.rating <= 5)
+                xmp["Xmp.xmp.Rating"] = *update.rating;
         return true;
 }
 
@@ -237,6 +251,30 @@ bool NfXmpWriter::write(const NfPhotoMetadata& metadata,
         return false;
 }
 
+bool NfXmpWriter::write(const NfPhotoMetadataUpdate& update,
+                        const std::filesystem::path& outputFile)
+{
+        try {
+                registerNfXmpNamespace();
+                Exiv2::XmpData xmp;
+                if (!applyMetadataUpdate(xmp, update))
+                        return false;
+                return writePacket(xmp, outputFile);
+        }
+        catch (const Exiv2::Error& error) {
+                NF_LOG_ERROR("can't generate XMP metadata for "
+                             << outputFile
+                             << ": " << error.what());
+        }
+        catch (const std::exception& error) {
+                NF_LOG_ERROR("can't write XMP metadata to "
+                             << outputFile
+                             << ": " << error.what());
+        }
+
+        return false;
+}
+
 bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
                          const std::filesystem::path& outputFile,
                          bool replaceIptc)
@@ -270,6 +308,52 @@ bool NfXmpWriter::update(const NfPhotoMetadata& metadata,
                 if (!applyMetadata(xmp, metadata, replaceIptc))
                         return false;
 
+                return writePacket(xmp, outputFile);
+        }
+        catch (const Exiv2::Error& error) {
+                NF_LOG_ERROR("can't update XMP metadata in "
+                             << outputFile
+                             << ": " << error.what());
+        }
+        catch (const std::exception& error) {
+                NF_LOG_ERROR("can't update XMP metadata in "
+                             << outputFile
+                             << ": " << error.what());
+        }
+
+        return false;
+}
+
+bool NfXmpWriter::update(const NfPhotoMetadataUpdate& update,
+                         const std::filesystem::path& outputFile)
+{
+        try {
+                registerNfXmpNamespace();
+                std::ifstream input(outputFile, std::ios::binary);
+                if (!input) {
+                        NF_LOG_ERROR("can't open XMP input file "
+                                     << outputFile);
+                        return false;
+                }
+
+                const std::string packet{
+                        std::istreambuf_iterator<char>{input},
+                        std::istreambuf_iterator<char>{}};
+                if (input.bad()) {
+                        NF_LOG_ERROR("can't read XMP input file "
+                                     << outputFile);
+                        return false;
+                }
+                input.close();
+
+                Exiv2::XmpData xmp;
+                if (Exiv2::XmpParser::decode(xmp, packet) != 0) {
+                        NF_LOG_ERROR("can't decode XMP metadata from "
+                                     << outputFile);
+                        return false;
+                }
+                if (!applyMetadataUpdate(xmp, update))
+                        return false;
                 return writePacket(xmp, outputFile);
         }
         catch (const Exiv2::Error& error) {

@@ -28,31 +28,6 @@
 
 namespace NfCore {
 
-namespace {
-
-void mergeSidecarUpdate(NfPhotoMetadata& queued,
-                        const NfPhotoMetadata& update,
-                        bool updateIptc)
-{
-        if (updateIptc) {
-                queued.iptc_author = update.iptc_author;
-                queued.iptc_license = update.iptc_license;
-                queued.iptc_description = update.iptc_description;
-        }
-        if (update.keywordsChanged) {
-                queued.iptc_keywords = update.iptc_keywords;
-                queued.keywordsChanged = true;
-        }
-        if (update.rating)
-                queued.rating = update.rating;
-        if (update.favorite)
-                queued.favorite = update.favorite;
-        if (update.pickStatus)
-                queued.pickStatus = update.pickStatus;
-}
-
-} // namespace
-
 NfPhotoMetadataManager::NfPhotoMetadataManager(NfPhotoMetadataManagerContext ctx)
         : m_context {std::move(ctx)}
         , m_scheduler{m_context.scheduler}
@@ -64,8 +39,8 @@ NfPhotoMetadataManager::~NfPhotoMetadataManager()
         NF_LOG_DEBUG("called");
 }
 
-void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
-                                             NfRequestType request)
+void NfPhotoMetadataManager::requestMetadataAsync(const NfPhoto& photo,
+                                                  NfRequestType request)
 {
         std::scoped_lock lock(m_mutex);
 
@@ -111,24 +86,38 @@ void NfPhotoMetadataManager::requestMetadata(const NfPhoto &photo,
                      << NfFileUtils::pathToUtf8(photo.path()));
 }
 
-void NfPhotoMetadataManager::updateMetadata(NfPhoto photo,
-                                            NfPhotoMetadata metadata,
-                                            NfRequestType request)
+void NfPhotoMetadataManager::updateMetadataAsync(const NfPhoto& photo,
+                                                 const NfPhotoMetadataUpdate& update,
+                                                 NfMetadataPersistence persistence,
+                                                 MetadataUpdateCallback callback,
+                                                 NfRequestType request)
 {
         NF_LOG_DEBUG("called");
 
         const auto priority = NfRequestUtils::getTaskPriority(request);
-        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(std::move(photo),
-                                                                std::move(metadata),
-                                                                m_context.database);
+        auto task = std::make_unique<NfPhotoMetadataUpdateTask>(photo,
+                                                                update,
+                                                                m_context.database,
+                                                                persistence);
         task->setPriority(priority);
-        task->setResult([this](NfTask* result, NfTask::TaskStatus status) {
-                auto* metadataTask = dynamic_cast<NfPhotoMetadataUpdateTask*>(result);
-                if (!metadataTask)
-                        return;
-
-                NF_LOG_DEBUG("metadata updated for photo: "
-                             << metadataTask->photo().path());
+        const auto photoId = photo.id();
+        task->setResult([photoId,
+                         update,
+                         callback = std::move(callback)](
+                                NfTask* result,
+                                NfTask::TaskStatus status) mutable {
+                const auto* metadataTask =
+                        dynamic_cast<NfPhotoMetadataUpdateTask*>(result);
+                auto error = metadataTask
+                        ? metadataTask->error()
+                        : NfMetadataUpdateError::Unknown;
+                if (status == NfTask::TaskStatus::Cancelled)
+                        error = NfMetadataUpdateError::Cancelled;
+                else if (status == NfTask::TaskStatus::Failed
+                         && error == NfMetadataUpdateError::None)
+                        error = NfMetadataUpdateError::Unknown;
+                if (callback)
+                        callback(photoId, update, error);
         });
 
         m_scheduler->submit(std::move(task));
@@ -142,15 +131,6 @@ NfPhotoMetadataManager::takeMetadata()
         for (const auto& item : metadata)
                 m_pendingRequests.erase(item.first);
         return metadata;
-}
-
-std::vector<NfPhotoMetadataUpdateResult>
-NfPhotoMetadataManager::takeMetadataUpdates()
-{
-        std::scoped_lock lock(m_mutex);
-        auto updates = std::move(m_metadataUpdateQueue);
-        m_metadataUpdateQueue.clear();
-        return updates;
 }
 
 } // namespace NfCore

@@ -55,9 +55,21 @@ NfPhotoMetadataModel::NfPhotoMetadataModel(NfContext* ctx, QObject* parent)
         , m_keywordHierarchyAdapter{m_context->keywordHierarchyAdapter}
 {
         QObject::connect(m_context->metadataAdapter,
-                         &NfMetadataAdapter::metadataUpdated,
+                         &NfMetadataAdapter::metadataReady,
                          this,
                          &NfPhotoMetadataModel::metadataUpdated);
+        QObject::connect(
+                m_context->metadataAdapter,
+                &NfMetadataAdapter::metadataUpdated,
+                this,
+                [this](const NfPhotoId& photoId,
+                       const NfPhotoMetadataUpdate& update,
+                       NfMetadataUpdateError error) {
+                        if (photoId == m_photo.id()
+                            && error == NfMetadataUpdateError::None
+                            && !update.keywordPaths.empty())
+                                m_context->metadataAdapter->getMetadata(m_photo);
+                });
 
         QObject::connect(m_context->uiState->folderModeState()->browser(),
                          &NfUiBrowserState::currentPhotoChanged,
@@ -130,13 +142,13 @@ QVariant NfPhotoMetadataModel::data(const QModelIndex& index, int role) const
                                 ? QVariant(*m_metadata.favorite)
                                 : QVariant{};
                 if (item.property == tr("Title"))
-                        return QString::fromStdString(m_metadata.iptc_title);
+                        return QString::fromStdString(m_metadata.title);
                 if (item.property == tr("Creator"))
-                        return QString::fromStdString(m_metadata.iptc_author);
+                        return QString::fromStdString(m_metadata.author);
                 if (item.property == tr("Copyright"))
-                        return QString::fromStdString(m_metadata.iptc_license);
+                        return QString::fromStdString(m_metadata.license);
                 if (item.property == tr("Caption"))
-                        return QString::fromStdString(m_metadata.iptc_description);
+                        return QString::fromStdString(m_metadata.description);
         } else if (role == IsKeywordRowRole) {
                 return item.property == tr("Keywords");
         } else if (role == KeywordChipsRole
@@ -160,38 +172,49 @@ bool NfPhotoMetadataModel::setData(const QModelIndex& index,
                 return false;
 
         const auto property = m_items.at(index.row()).property;
+        NfPhotoMetadataUpdate update;
         if (property == tr("Rating")) {
                 bool ok = false;
                 const auto rating = value.toInt(&ok);
                 if (!ok || rating < 0 || rating > 5)
                         return false;
                 m_metadata.rating = rating;
+                update.rating = rating;
                 const auto stars = rating;
                 m_items[index.row()].value =
                         QString(stars, QChar(u'★'))
                         + QString(5 - stars, QChar(u'☆'));
         } else if (property == tr("Favorite")) {
                 m_metadata.favorite = value.toBool();
+                update.favorite = m_metadata.favorite;
                 m_items[index.row()].value = *m_metadata.favorite
                         ? QStringLiteral("♥") : QStringLiteral("♡");
         } else if (property == tr("Title")) {
-                m_metadata.iptc_title = value.toString().toStdString();
+                m_metadata.title = value.toString().toStdString();
+                update.title = m_metadata.title;
                 m_items[index.row()].value = value.toString();
         } else if (property == tr("Creator")) {
-                m_metadata.iptc_author = value.toString().toStdString();
+                m_metadata.author = value.toString().toStdString();
+                update.author = m_metadata.author;
                 m_items[index.row()].value = value.toString();
         } else if (property == tr("Copyright")) {
-                m_metadata.iptc_license = value.toString().toStdString();
+                m_metadata.license = value.toString().toStdString();
+                update.license = m_metadata.license;
                 m_items[index.row()].value = value.toString();
         } else if (property == tr("Caption")) {
-                m_metadata.iptc_description = value.toString().toStdString();
+                m_metadata.description = value.toString().toStdString();
+                update.description = m_metadata.description;
                 m_items[index.row()].value = value.toString();
         } else {
                 return false;
         }
 
         emit dataChanged(index, index, {Qt::DisplayRole, Qt::EditRole});
-        m_context->metadataAdapter->updateMetadata(m_photo, m_metadata, true);
+        const auto persistence =
+                m_context->uiState->mode() == NfUiMode::Folders
+                ? NfMetadataPersistence::SidecarOnly
+                : NfMetadataPersistence::SidecarAndDatabase;
+        m_context->metadataAdapter->updateMetadata(m_photo, update, persistence);
 
         return true;
 }
@@ -233,26 +256,36 @@ NfPhotoMetadataModel::addKeyword(const QString& keywordPath)
         if (keywordPath.isEmpty())
                 return std::unexpected(tr("Keyword cannot be empty"));
 
-        auto metadata = m_metadata;
-        metadata.keywordsPaths.emplace_back(NfKeywordPath{{},
-                                keywordPath.toStdString()});
-        m_context->metadataAdapter->updateMetadata(m_photo, std::move(metadata));
+        const auto keywordId = m_keywordHierarchyAdapter->createKeyword(
+                keywordPath.toStdString(),
+                -1,
+                m_photo.id().value(),
+                false);
+        if (keywordId <= 0)
+                return std::unexpected(tr("Could not create keyword"));
+
+        NfPhotoMetadataUpdate update;
+        update.keywordPaths.push_back(
+                {keywordId, keywordPath.toStdString()});
+        update.addKeywords = true;
+        m_context->metadataAdapter->updateMetadata(m_photo, update);
 
         return true;
 }
 
 void NfPhotoMetadataModel::removeKeyword(qint64 keywordId)
 {
-        auto metadata = m_metadata;
-        auto it = std::ranges::find_if(metadata.keywordsPaths,
+        const auto it = std::ranges::find_if(m_metadata.keywordsPaths,
                                        [keywordId](const auto &keyword) {
                                                return keyword.id == keywordId;
                                        });
 
-        if (it != metadata.keywordsPaths.end()) {
-                metadata.keywordsPaths.erase(it);
-                m_context->metadataAdapter->updateMetadata(m_photo, std::move(metadata));
-        }
+        if (it == m_metadata.keywordsPaths.end())
+                return;
+
+        NfPhotoMetadataUpdate update;
+        update.keywordPaths.push_back(*it);
+        m_context->metadataAdapter->updateMetadata(m_photo, update);
 }
 
 QVariant NfPhotoMetadataModel::headerData(int section,
@@ -406,13 +439,13 @@ void NfPhotoMetadataModel::setupMetadata(const NfCore::NfPhotoMetadata& metadata
 
         // Description
         m_items.emplaceBack(tr("Title"),
-                            QString::fromStdString(metadata.iptc_title));
+                            QString::fromStdString(metadata.title));
         m_items.emplaceBack(tr("Caption"),
-                            QString::fromStdString(metadata.iptc_description));
+                            QString::fromStdString(metadata.description));
         m_items.emplaceBack(tr("Creator"),
-                            QString::fromStdString(metadata.iptc_author));
+                            QString::fromStdString(metadata.author));
         m_items.emplaceBack(tr("Copyright"),
-                            QString::fromStdString(metadata.iptc_license));
+                            QString::fromStdString(metadata.license));
         QStringList keywordPaths;
         for (const auto& keywordPath : metadata.keywordsPaths)
                 keywordPaths.push_back(QString::fromStdString(keywordPath.path));

@@ -80,15 +80,15 @@ void mergeSidecarMetadata(NfPhotoMetadata& metadata,
         merge(metadata.longitude, sidecarMetadata.longitude);
         merge(metadata.altitude, sidecarMetadata.altitude);
         merge(metadata.rating, sidecarMetadata.rating);
-        if (!sidecarMetadata.iptc_keywords.empty()
-            && (overwriteExisting || metadata.iptc_keywords.empty()))
-                metadata.iptc_keywords = sidecarMetadata.iptc_keywords;
+        if (!sidecarMetadata.keywords.empty()
+            && (overwriteExisting || metadata.keywords.empty()))
+                metadata.keywords = sidecarMetadata.keywords;
         merge(metadata.favorite, sidecarMetadata.favorite);
         merge(metadata.pickStatus, sidecarMetadata.pickStatus);
-        mergeString(metadata.iptc_title, sidecarMetadata.iptc_title);
-        mergeString(metadata.iptc_description, sidecarMetadata.iptc_description);
-        mergeString(metadata.iptc_author, sidecarMetadata.iptc_author);
-        mergeString(metadata.iptc_license, sidecarMetadata.iptc_license);
+        mergeString(metadata.title, sidecarMetadata.title);
+        mergeString(metadata.description, sidecarMetadata.description);
+        mergeString(metadata.author, sidecarMetadata.author);
+        mergeString(metadata.license, sidecarMetadata.license);
         merge(metadata.bitDepth, sidecarMetadata.bitDepth);
         mergeString(metadata.colorSpace, sidecarMetadata.colorSpace);
         merge(metadata.orientation, sidecarMetadata.orientation);
