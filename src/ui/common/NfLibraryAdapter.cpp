@@ -98,18 +98,4 @@ void NfLibraryAdapter::requestLibraryBranch(int64_t libraryId,
                                           request);
 }
 
-bool NfLibraryAdapter::setImageFavorite(int64_t libraryId,
-                                        const NfPhotoId& photoId,
-                                        bool favorite)
-{
-        return m_library->setImageFavorite(libraryId, photoId, favorite);
-}
-
-bool NfLibraryAdapter::setImageRating(int64_t libraryId,
-                                      const NfPhotoId& photoId,
-                                      int rating)
-{
-        return m_library->setImageRating(libraryId, photoId, rating);
-}
-
 } // namespace NfUi

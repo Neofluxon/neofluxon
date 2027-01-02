@@ -194,33 +194,6 @@ bool NfLibrary::folderExists(std::filesystem::path &folder) const
         return m_db->getFolderIdByPath(folder, id()) != -1;
 }
 
-bool NfLibrary::setImageFavorite(const NfPhotoId& photoId, bool favorite)
-{
-        NfDatabase::Transaction tx(m_db);
-        if (!m_db->setImagesFavorite({photoId}, favorite)) {
-                NF_LOG_ERROR("Failed to set favorite for photo id: "
-                             << photoId.value());
-                return false;
-        }
-
-        tx.commit();
-
-        return true;
-}
-
-bool NfLibrary::setImageRating(const NfPhotoId& photoId, int rating)
-{
-        NfDatabase::Transaction tx(m_db);
-        if (!m_db->setImagesRating({photoId}, rating)) {
-                NF_LOG_ERROR("Failed to set rating for photo id: "
-                             << photoId.value());
-                return false;
-        }
-
-        tx.commit();
-        return true;
-}
-
 int64_t NfLibrary::storeCamera(std::string_view maker,
                                std::string_view model)
 {

@@ -108,24 +108,6 @@ void NfProjectsAdapter::importSource(uint64_t projectId,
         m_projectsManager->importSource(projectId, source, std::move(options));
 }
 
-bool NfProjectsAdapter::setImageFavorite(uint64_t projectId,
-                                         const NfCore::NfPhotoId& photoId,
-                                         bool favorite)
-{
-        return m_projectsManager->setPhotosFavorite(projectId,
-                                                    {photoId},
-                                                    favorite);
-}
-
-bool NfProjectsAdapter::setImageRating(uint64_t projectId,
-                                       const NfCore::NfPhotoId& photoId,
-                                       int rating)
-{
-        return m_projectsManager->setPhotosRating(projectId,
-                                                  {photoId},
-                                                  rating);
-}
-
 bool NfProjectsAdapter::setImagePickStatus(uint64_t projectId,
                                            const NfCore::NfPhotoId& photoId,
                                            int pickStatus)

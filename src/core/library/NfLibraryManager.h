@@ -75,12 +75,6 @@ public:
                 LibraryResultCallback resultCb,
                 NfRequestType request = NfRequestType::VisibleLibraryTree);
         void setLibraryTreeUpdatedCallback(LibraryTreeUpdatedCallback cb);
-        bool setImageFavorite(int64_t libraryId,
-                              const NfPhotoId& photoId,
-                              bool favorite = true);
-        bool setImageRating(int64_t libraryId,
-                            const NfPhotoId& photoId,
-                            int rating);
 
 private:
         NfScheduler* m_backgroundScheduler;

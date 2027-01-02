@@ -81,12 +81,6 @@ public:
         bool relocatePhoto(const NfPhotoId& sourcePhotoId,
                            const NfPhoto& destinationPhoto);
         bool removePhotoFromProject(int64_t projectId, const NfPhotoId& photoId);
-        bool setPhotosFavorite(int64_t projectId,
-                               std::vector<NfPhotoId> photoIds,
-                               bool favorite = true);
-        bool setPhotosRating(int64_t projectId,
-                             std::vector<NfPhotoId> photoIds,
-                             int rating);
         bool setPhotosPickStatus(int64_t projectId,
                                  std::vector<NfPhotoId> photoIds,
                                  int pickStatus);

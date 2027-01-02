@@ -241,26 +241,4 @@ void NfLibraryManager::setLibraryTreeUpdatedCallback(LibraryTreeUpdatedCallback 
         m_libraryTreeUpdatedCb = std::move(cb);
 }
 
-bool NfLibraryManager::setImageFavorite(int64_t libraryId,
-                                        const NfPhotoId& photoId,
-                                        bool favorite)
-{
-        auto library = getLibrary(libraryId);
-        if (library)
-                return library->setImageFavorite(photoId, favorite);
-
-        return false;
-}
-
-bool NfLibraryManager::setImageRating(int64_t libraryId,
-                                      const NfPhotoId& photoId,
-                                      int rating)
-{
-        auto library = getLibrary(libraryId);
-        if (library)
-                return library->setImageRating(photoId, rating);
-
-        return false;
-}
-
 } // namespace NfCore

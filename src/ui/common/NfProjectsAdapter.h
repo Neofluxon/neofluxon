@@ -64,12 +64,6 @@ public:
         void importSource(uint64_t projectId,
                           const NfCore::NfPhotoSource& source,
                           NfCore::NfImportOptions options = {});
-        bool setImageFavorite(uint64_t projectId,
-                              const NfCore::NfPhotoId& photoId,
-                              bool favorite = true);
-        bool setImageRating(uint64_t projectId,
-                            const NfCore::NfPhotoId& photoId,
-                            int rating);
         bool setImagePickStatus(uint64_t projectId,
                                 const NfCore::NfPhotoId& photoId,
                                 int pickStatus);
